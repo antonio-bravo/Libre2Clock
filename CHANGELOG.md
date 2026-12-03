@@ -1,5 +1,31 @@
 # Changelog
 
+## 2c6be43 (Dec 03, 2026 03:30:12)
+Update dependency com.google.devtools.ksp to v2.3.15 (#91)
+
+Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
+[detail](#2c6be43-details)
+
+<details id='2c6be43-details'>
+<summary>Changed files</summary>
+
+- gradle/libs.versions.toml [Modified]
+</details>
+
+
+---
+## d219d0f (Nov 27, 2026 21:17:34)
+Update changelog — github-actions[bot]
+[detail](#d219d0f-details)
+
+<details id='d219d0f-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## f4473f0 (Nov 27, 2026 22:17:23)
 Merge pull request #89 from antonio-bravo/renovate/gradle-9.x
 
@@ -722,30 +748,6 @@ Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> 
 <summary>Changed files</summary>
 
 - gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## d3c717b (Nov 22, 2026 22:02:51)
-Update changelog — github-actions[bot]
-[detail](#d3c717b-details)
-
-<details id='d3c717b-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## c540a5f (Nov 22, 2026 23:02:38)
-add renovate — antonio-bravo
-[detail](#c540a5f-details)
-
-<details id='c540a5f-details'>
-<summary>Changed files</summary>
-
-- renovate.json [Deleted]
 </details>
 
 
