@@ -1,5 +1,31 @@
 # Changelog
 
+## 0f685d1 (Dec 03, 2026 13:45:43)
+Update dependency androidx.compose:compose-bom to v2026.12.00 (#92)
+
+Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
+[detail](#0f685d1-details)
+
+<details id='0f685d1-details'>
+<summary>Changed files</summary>
+
+- gradle/libs.versions.toml [Modified]
+</details>
+
+
+---
+## 4e0cb33 (Dec 03, 2026 03:30:24)
+Update changelog — github-actions[bot]
+[detail](#4e0cb33-details)
+
+<details id='4e0cb33-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 2c6be43 (Dec 03, 2026 03:30:12)
 Update dependency com.google.devtools.ksp to v2.3.15 (#91)
 
@@ -719,32 +745,6 @@ Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> 
 [detail](#0423803-details)
 
 <details id='0423803-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## feadf6b (Nov 23, 2026 00:42:11)
-Update changelog — github-actions[bot]
-[detail](#feadf6b-details)
-
-<details id='feadf6b-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 395df48 (Nov 23, 2026 00:41:58)
-Update dependency androidx.camera:camera-core to v1.7.0 (#69)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#395df48-details)
-
-<details id='395df48-details'>
 <summary>Changed files</summary>
 
 - gradle/libs.versions.toml [Modified]
