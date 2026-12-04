@@ -1,5 +1,32 @@
 # Changelog
 
+## c8909f6 (Dec 04, 2026 21:17:52)
+Merge pull request #103 from antonio-bravo/renovate/typescript-7.x
+
+Update dependency typescript to v7 — antonio-bravo
+[detail](#c8909f6-details)
+
+<details id='c8909f6-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+- docker/frontend/package.json [Modified]
+</details>
+
+
+---
+## 7a1ef2f (Dec 04, 2026 20:16:24)
+Update changelog — github-actions[bot]
+[detail](#7a1ef2f-details)
+
+<details id='7a1ef2f-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## e77b34e (Dec 04, 2026 21:16:08)
 fix(docker) package and workflow — antonio-bravo
 [detail](#e77b34e-details)
@@ -8,6 +35,19 @@ fix(docker) package and workflow — antonio-bravo
 <summary>Changed files</summary>
 
 - .github/workflows/docker-publish.yml [Modified]
+- docker/frontend/package-lock.json [Modified]
+- docker/frontend/package.json [Modified]
+</details>
+
+
+---
+## b2f67f6 (Dec 04, 2026 19:49:44)
+Update dependency typescript to v7 — renovate[bot]
+[detail](#b2f67f6-details)
+
+<details id='b2f67f6-details'>
+<summary>Changed files</summary>
+
 - docker/frontend/package-lock.json [Modified]
 - docker/frontend/package.json [Modified]
 </details>
@@ -735,49 +775,6 @@ Update dependency androidx.activity:activity-compose to v1.13.0 — renovate[bot
 <summary>Changed files</summary>
 
 - gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## 706325f (Nov 26, 2026 09:42:56)
-Update changelog — github-actions[bot]
-[detail](#706325f-details)
-
-<details id='706325f-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 71172e9 (Nov 26, 2026 10:42:21)
-simplify UI for intelligence per sensor offset on ranges — antonio-bravo
-[detail](#71172e9-details)
-
-<details id='71172e9-details'>
-<summary>Changed files</summary>
-
-- .idea/misc.xml [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsCalibrationScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsCloudScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsComponents.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsViewModel.kt [Modified]
-- app/src/main/res/values-es/strings.xml [Modified]
-- app/src/main/res/values/strings.xml [Modified]
-- gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## c1f33c4 (Nov 26, 2026 08:56:59)
-Update changelog — github-actions[bot]
-[detail](#c1f33c4-details)
-
-<details id='c1f33c4-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
 </details>
 
 
