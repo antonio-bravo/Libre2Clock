@@ -1,5 +1,32 @@
 # Changelog
 
+## cf3b055 (Dec 04, 2026 21:28:51)
+Merge pull request #98 from antonio-bravo/renovate/dotenv-18.x
+
+Update dependency dotenv to v18 — antonio-bravo
+[detail](#cf3b055-details)
+
+<details id='cf3b055-details'>
+<summary>Changed files</summary>
+
+- docker/backend/package-lock.json [Modified]
+- docker/backend/package.json [Modified]
+</details>
+
+
+---
+## bb11a13 (Dec 04, 2026 20:28:37)
+Update changelog — github-actions[bot]
+[detail](#bb11a13-details)
+
+<details id='bb11a13-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 08d98d1 (Dec 04, 2026 21:28:22)
 update packages — antonio-bravo
 [detail](#08d98d1-details)
@@ -90,6 +117,19 @@ Update dependency puppeteer to v26 — antonio-bravo
 <summary>Changed files</summary>
 
 - whatsapp-bot/package.json [Modified]
+</details>
+
+
+---
+## e1cdd9d (Dec 04, 2026 20:22:37)
+Update dependency dotenv to v18 — renovate[bot]
+[detail](#e1cdd9d-details)
+
+<details id='e1cdd9d-details'>
+<summary>Changed files</summary>
+
+- docker/backend/package-lock.json [Modified]
+- docker/backend/package.json [Modified]
 </details>
 
 
@@ -706,43 +746,6 @@ Ajuste automático activo: +16% — antonio-bravo
 - app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsComponents.kt [Modified]
 - app/src/main/res/values-es/strings.xml [Modified]
 - app/src/main/res/values/strings.xml [Modified]
-</details>
-
-
----
-## 26cc680 (Nov 26, 2026 12:12:25)
-Update changelog — github-actions[bot]
-[detail](#26cc680-details)
-
-<details id='26cc680-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## edb8dad (Nov 26, 2026 13:12:11)
-fix intelligence adjustment using % — antonio-bravo
-[detail](#edb8dad-details)
-
-<details id='edb8dad-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/data/repository/GlucoseProcessor.kt [Modified]
-- app/src/test/java/com/tonio/libre2clock/ExampleUnitTest.kt [Modified]
-</details>
-
-
----
-## 1f9fe74 (Nov 26, 2026 11:15:35)
-Update changelog — github-actions[bot]
-[detail](#1f9fe74-details)
-
-<details id='1f9fe74-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
 </details>
 
 
