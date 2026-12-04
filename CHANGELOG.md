@@ -1,5 +1,29 @@
 # Changelog
 
+## b96723e (Dec 04, 2026 22:17:36)
+optimize dockerfile — antonio-bravo
+[detail](#b96723e-details)
+
+<details id='b96723e-details'>
+<summary>Changed files</summary>
+
+- docker/Dockerfile [Modified]
+</details>
+
+
+---
+## 38b063d (Dec 04, 2026 21:13:37)
+Update changelog — github-actions[bot]
+[detail](#38b063d-details)
+
+<details id='38b063d-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 2e9bb7a (Dec 04, 2026 22:13:22)
 fix build-relase just for apk — antonio-bravo
 [detail](#2e9bb7a-details)
@@ -653,30 +677,6 @@ Update Gradle to v9.9.3 — renovate[bot]
 <summary>Changed files</summary>
 
 - gradle/wrapper/gradle-wrapper.properties [Modified]
-</details>
-
-
----
-## f561b6a (Nov 26, 2026 22:06:26)
-Update changelog — github-actions[bot]
-[detail](#f561b6a-details)
-
-<details id='f561b6a-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 59ffbf9 (Nov 26, 2026 23:06:13)
-purge-releases just manual, it does on the main build — antonio-bravo
-[detail](#59ffbf9-details)
-
-<details id='59ffbf9-details'>
-<summary>Changed files</summary>
-
-- .github/workflows/purgar-releases.yml [Modified]
 </details>
 
 
