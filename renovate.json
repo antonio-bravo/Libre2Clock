@@ -12,6 +12,10 @@
     {
       "matchUpdateTypes": ["major"],
       "automerge": true
+    },
+    {
+      "groupName": "vite",
+      "matchPackageNames": ["vite", "@vitejs/plugin-react", "@tailwindcss/vite"]
     }
   ],
   "dependencyDashboard": {
