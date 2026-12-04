@@ -4,7 +4,6 @@ import {
   collection,
   deleteDoc,
   doc,
-  documentId,
   getDoc,
   getDocs,
   limit,
@@ -93,8 +92,8 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     const historyColl = collection(db, ...basePath, 'glucose_history');
     const liveHistoryQuery = query(
       historyColl,
-      orderBy(documentId(), 'desc'),
-      limit(500)
+      orderBy('sort_epoch_ms', 'desc'),
+      limit(200)
     );
 
     const mergeGlucoseDocs = (incoming: GlucoseMeasurement[]) => {
@@ -128,17 +127,16 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       }
     );
 
-    // Paginated background load for full 90-day history (matching Android CloudSyncManager)
+    // Paginated background load without custom index requirements (default ascending __name__)
     let cancelled = false;
     (async () => {
-      const cutoff90dMs = Date.now() - 92 * 86400000;
       let lastDoc: QueryDocumentSnapshot | null = null;
       const accumulated: GlucoseMeasurement[] = [];
       for (let page = 0; page < 150; page++) {
         if (cancelled) break;
         const q: Query = lastDoc
-          ? query(historyColl, orderBy(documentId(), 'desc'), startAfter(lastDoc), limit(1000))
-          : query(historyColl, orderBy(documentId(), 'desc'), limit(1000));
+          ? query(historyColl, startAfter(lastDoc), limit(1000))
+          : query(historyColl, limit(1000));
         const snap = await getDocs(q);
         if (cancelled || snap.empty) break;
         const items = snap.docs.map((d) => ({
@@ -150,8 +148,6 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
           mergeGlucoseDocs(accumulated.splice(0, accumulated.length));
         }
         lastDoc = snap.docs[snap.docs.length - 1];
-        const oldestMs = getMeasurementEpochMs(items[items.length - 1]);
-        if (oldestMs > 0 && oldestMs < cutoff90dMs) break;
         if (snap.docs.length < 1000) break;
       }
       if (!cancelled && accumulated.length > 0) {
