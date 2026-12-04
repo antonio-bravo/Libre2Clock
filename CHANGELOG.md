@@ -1,5 +1,29 @@
 # Changelog
 
+## 2e9bb7a (Dec 04, 2026 22:13:22)
+fix build-relase just for apk — antonio-bravo
+[detail](#2e9bb7a-details)
+
+<details id='2e9bb7a-details'>
+<summary>Changed files</summary>
+
+- .github/workflows/build-release.yml [Modified]
+</details>
+
+
+---
+## 1d0507e (Dec 04, 2026 21:11:18)
+Update changelog — github-actions[bot]
+[detail](#1d0507e-details)
+
+<details id='1d0507e-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## c99a7f8 (Dec 04, 2026 22:11:03)
 fix(backend): use app.use fallback for Express 5 compatibility — antonio-bravo
 [detail](#c99a7f8-details)
@@ -653,34 +677,6 @@ purge-releases just manual, it does on the main build — antonio-bravo
 <summary>Changed files</summary>
 
 - .github/workflows/purgar-releases.yml [Modified]
-</details>
-
-
----
-## 404d464 (Nov 26, 2026 22:03:40)
-Update changelog — github-actions[bot]
-[detail](#404d464-details)
-
-<details id='404d464-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 195db06 (Nov 26, 2026 23:03:25)
-explain MARD/Bias — antonio-bravo
-[detail](#195db06-details)
-
-<details id='195db06-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/ui/components/SensorQualityHelpDialog.kt [Deleted]
-- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/sensor/SensorLogsScreen.kt [Modified]
-- app/src/main/res/values-es/strings.xml [Modified]
-- app/src/main/res/values/strings.xml [Modified]
 </details>
 
 
