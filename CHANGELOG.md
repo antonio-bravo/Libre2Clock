@@ -1,5 +1,45 @@
 # Changelog
 
+## df1dd2b (Dec 04, 2026 21:32:33)
+Merge pull request #106 from antonio-bravo/renovate/major-react-monorepo
+
+Update react monorepo to v19 — antonio-bravo
+[detail](#df1dd2b-details)
+
+<details id='df1dd2b-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+- docker/frontend/package.json [Modified]
+</details>
+
+
+---
+## c5b60fb (Dec 04, 2026 20:29:47)
+Update react monorepo to v19 — renovate[bot]
+[detail](#c5b60fb-details)
+
+<details id='c5b60fb-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+- docker/frontend/package.json [Modified]
+</details>
+
+
+---
+## 6f83f00 (Dec 04, 2026 20:29:02)
+Update changelog — github-actions[bot]
+[detail](#6f83f00-details)
+
+<details id='6f83f00-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## cf3b055 (Dec 04, 2026 21:28:51)
 Merge pull request #98 from antonio-bravo/renovate/dotenv-18.x
 
@@ -698,54 +738,6 @@ Update changelog — github-actions[bot]
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
-</details>
-
-
----
-## 07a32e3 (Nov 26, 2026 15:18:58)
-adjust intelligency blood samples per sensor — antonio-bravo
-[detail](#07a32e3-details)
-
-<details id='07a32e3-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/data/model/OffsetModels.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/data/repository/GlucoseProcessor.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/data/repository/PreferenceManager.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsCalibrationScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsComponents.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsSectionCacheRepository.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsViewModel.kt [Modified]
-- app/src/main/res/values-es/strings.xml [Modified]
-- app/src/main/res/values/strings.xml [Modified]
-- app/src/test/java/com/tonio/libre2clock/ExampleUnitTest.kt [Modified]
-</details>
-
-
----
-## 6db25a9 (Nov 26, 2026 12:38:35)
-Update changelog — github-actions[bot]
-[detail](#6db25a9-details)
-
-<details id='6db25a9-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 0792a10 (Nov 26, 2026 13:38:22)
-update porcentaje dinámico:
-Ajuste automático activo: +16% — antonio-bravo
-[detail](#0792a10-details)
-
-<details id='0792a10-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsComponents.kt [Modified]
-- app/src/main/res/values-es/strings.xml [Modified]
-- app/src/main/res/values/strings.xml [Modified]
 </details>
 
 
