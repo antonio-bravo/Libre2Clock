@@ -1,5 +1,29 @@
 # Changelog
 
+## ee6b60e (Dec 05, 2026 00:19:16)
+feat(android): add multi-use read-only invite codes in ShareDialog and SettingsCloudScreen — antonio-bravo
+[detail](#ee6b60e-details)
+
+<details id='ee6b60e-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsCloudScreen.kt [Modified]
+</details>
+
+
+---
+## 55497bc (Dec 04, 2026 23:15:47)
+Update changelog — github-actions[bot]
+[detail](#55497bc-details)
+
+<details id='55497bc-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## c5ef329 (Dec 05, 2026 00:15:32)
 update app for multicode — antonio-bravo
 [detail](#c5ef329-details)
@@ -641,33 +665,6 @@ Update changelog — github-actions[bot]
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
-</details>
-
-
----
-## c95f296 (Dec 04, 2026 21:23:51)
-Merge pull request #90 from antonio-bravo/renovate/major-puppeteer
-
-Update dependency puppeteer to v26 — antonio-bravo
-[detail](#c95f296-details)
-
-<details id='c95f296-details'>
-<summary>Changed files</summary>
-
-- whatsapp-bot/package.json [Modified]
-</details>
-
-
----
-## e1cdd9d (Dec 04, 2026 20:22:37)
-Update dependency dotenv to v18 — renovate[bot]
-[detail](#e1cdd9d-details)
-
-<details id='e1cdd9d-details'>
-<summary>Changed files</summary>
-
-- docker/backend/package-lock.json [Modified]
-- docker/backend/package.json [Modified]
 </details>
 
 
