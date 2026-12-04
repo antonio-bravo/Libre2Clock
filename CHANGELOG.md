@@ -1,5 +1,34 @@
 # Changelog
 
+## dac7e1f (Dec 04, 2026 23:36:48)
+docker front — antonio-bravo
+[detail](#dac7e1f-details)
+
+<details id='dac7e1f-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/App.tsx [Modified]
+- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+- docker/frontend/src/lib/glucoseProcessor.ts [Modified]
+- docker/frontend/src/lib/reportCalculator.ts [Modified]
+- docker/frontend/src/types.ts [Modified]
+</details>
+
+
+---
+## 148ce21 (Dec 04, 2026 22:18:42)
+Update changelog — github-actions[bot]
+[detail](#148ce21-details)
+
+<details id='148ce21-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 3fd932b (Dec 04, 2026 23:18:27)
 update docker — antonio-bravo
 [detail](#3fd932b-details)
@@ -642,32 +671,6 @@ Update dependency typescript to v7 — renovate[bot]
 
 - docker/frontend/package-lock.json [Modified]
 - docker/frontend/package.json [Modified]
-</details>
-
-
----
-## e20570f (Dec 04, 2026 19:49:22)
-Update dependency lucide-react to v1 — renovate[bot]
-[detail](#e20570f-details)
-
-<details id='e20570f-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-- docker/frontend/package.json [Modified]
-</details>
-
-
----
-## 1b7de37 (Dec 04, 2026 19:48:47)
-Update dependency express to v5 — renovate[bot]
-[detail](#1b7de37-details)
-
-<details id='1b7de37-details'>
-<summary>Changed files</summary>
-
-- docker/backend/package-lock.json [Modified]
-- docker/backend/package.json [Modified]
 </details>
 
 
