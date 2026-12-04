@@ -1,5 +1,29 @@
 # Changelog
 
+## 8c762da (Dec 04, 2026 22:53:08)
+update docker-compose — antonio-bravo
+[detail](#8c762da-details)
+
+<details id='8c762da-details'>
+<summary>Changed files</summary>
+
+- docker/docker-compose.yml [Modified]
+</details>
+
+
+---
+## f63ab71 (Dec 04, 2026 21:50:13)
+Update changelog — github-actions[bot]
+[detail](#f63ab71-details)
+
+<details id='f63ab71-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 38e3f79 (Dec 04, 2026 22:49:49)
 codigo multiuso — antonio-bravo
 [detail](#38e3f79-details)
@@ -668,32 +692,6 @@ Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> 
 [detail](#0f685d1-details)
 
 <details id='0f685d1-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## 4e0cb33 (Dec 03, 2026 03:30:24)
-Update changelog — github-actions[bot]
-[detail](#4e0cb33-details)
-
-<details id='4e0cb33-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 2c6be43 (Dec 03, 2026 03:30:12)
-Update dependency com.google.devtools.ksp to v2.3.15 (#91)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#2c6be43-details)
-
-<details id='2c6be43-details'>
 <summary>Changed files</summary>
 
 - gradle/libs.versions.toml [Modified]
