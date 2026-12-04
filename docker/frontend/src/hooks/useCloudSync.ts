@@ -4,6 +4,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  documentId,
   getDoc,
   getDocs,
   limit,
@@ -92,7 +93,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     const historyColl = collection(db, ...basePath, 'glucose_history');
     const liveHistoryQuery = query(
       historyColl,
-      orderBy('sort_epoch_ms', 'desc'),
+      orderBy(documentId(), 'desc'),
       limit(500)
     );
 
@@ -136,8 +137,8 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       for (let page = 0; page < 150; page++) {
         if (cancelled) break;
         const q: Query = lastDoc
-          ? query(historyColl, orderBy('sort_epoch_ms', 'desc'), startAfter(lastDoc), limit(1000))
-          : query(historyColl, orderBy('sort_epoch_ms', 'desc'), limit(1000));
+          ? query(historyColl, orderBy(documentId(), 'desc'), startAfter(lastDoc), limit(1000))
+          : query(historyColl, orderBy(documentId(), 'desc'), limit(1000));
         const snap = await getDocs(q);
         if (cancelled || snap.empty) break;
         const items = snap.docs.map((d) => ({

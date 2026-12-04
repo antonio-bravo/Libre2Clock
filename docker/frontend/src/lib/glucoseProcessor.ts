@@ -15,7 +15,16 @@ export function getMeasurementEpochMs(m: GlucoseMeasurement): number {
     return m.epochSeconds > 1e12 ? m.epochSeconds : m.epochSeconds * 1000;
   }
   const ts = m.Timestamp || m.timestamp || m.FactoryTimestamp || m.factoryTimestamp;
-  return parseFlexibleTimestamp(ts) ?? 0;
+  const parsed = parseFlexibleTimestamp(ts);
+  if (parsed) return parsed;
+  if (m.id) {
+    const match = /^(\d{9,13})-/.exec(m.id);
+    if (match) {
+      const n = Number(match[1]);
+      return n > 1e12 ? n : n * 1000;
+    }
+  }
+  return 0;
 }
 
 export function getRawGlucoseValue(m: GlucoseMeasurement): number {

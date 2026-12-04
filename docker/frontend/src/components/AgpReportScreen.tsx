@@ -425,10 +425,10 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
               </div>
             </div>
 
-            {/* 24h Glucose Line + Average Insulin Bar Chart */}
+            {/* 24h Glucose Line + Average Rapid Insulin Bar Chart */}
             <div className="mt-5 border-t border-slate-800/80 pt-4">
               <div className="mb-2 text-xs font-semibold text-slate-300">
-                Glucosa Media (línea) vs Insulina Promedio por Hora (barras)
+                Glucosa Media (línea) vs Insulina Rápida Promedio por Hora (barras)
               </div>
               <div className="h-56 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -446,9 +446,17 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                       }}
                     />
                     <Legend wrapperStyle={{ fontSize: '11px' }} />
-                    <Bar yAxisId="ins" dataKey="avgRapidU" name="Rápida prom. (U)" stackId="ins" fill="#06b6d4" radius={[3, 3, 0, 0]} />
-                    <Bar yAxisId="ins" dataKey="avgSlowU" name="Lenta prom. (U)" stackId="ins" fill="#8b5cf6" radius={[3, 3, 0, 0]} />
-                    <Line yAxisId="gluc" type="monotone" dataKey="avgGlucose" name="Glucosa media (mg/dL)" stroke="#f59e0b" strokeWidth={2.5} dot={false} />
+                    <Bar yAxisId="ins" dataKey="avgRapidU" name="Rápida prom. (U)" fill="#06b6d4" radius={[3, 3, 0, 0]} />
+                    <Line
+                      yAxisId="gluc"
+                      type="monotone"
+                      dataKey="avgGlucose"
+                      name="Glucosa media (mg/dL)"
+                      stroke="#f59e0b"
+                      strokeWidth={2.5}
+                      dot={false}
+                      connectNulls={false}
+                    />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>

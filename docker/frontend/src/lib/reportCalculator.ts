@@ -156,7 +156,7 @@ export function calculateReportMetrics(
     p50: 0,
     p75: 0,
     p95: 0,
-    avgGlucose: 0,
+    avgGlucose: null,
     avgRapidU: 0,
     avgSlowU: 0,
     avgRapidIob: 0,
@@ -406,7 +406,7 @@ export function calculateReportMetrics(
   const activeDaysForInsulin = Math.max(1, dailyMap.size || effectiveDays);
   const agpBuckets: AgpHourBucket[] = hourlyValues.map((vals, hour) => {
     const sorted = [...vals].sort((a, b) => a - b);
-    const avgG = sorted.length > 0 ? sorted.reduce((a, b) => a + b, 0) / sorted.length : 0;
+    const avgG = sorted.length > 0 ? sorted.reduce((a, b) => a + b, 0) / sorted.length : null;
     return {
       hour,
       label: `${String(hour).padStart(2, '0')}:00`,
@@ -415,7 +415,7 @@ export function calculateReportMetrics(
       p50: Math.round(percentile(sorted, 50)),
       p75: Math.round(percentile(sorted, 75)),
       p95: Math.round(percentile(sorted, 95)),
-      avgGlucose: Math.round(avgG),
+      avgGlucose: avgG !== null ? Math.round(avgG) : null,
       avgRapidU: Math.round((hourlyRapid[hour] / activeDaysForInsulin) * 100) / 100,
       avgSlowU: Math.round((hourlySlow[hour] / activeDaysForInsulin) * 100) / 100,
       avgRapidIob: Math.round((hourlyRapidIob[hour] / activeDaysForInsulin) * 100) / 100,
