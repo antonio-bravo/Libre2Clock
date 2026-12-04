@@ -559,13 +559,14 @@ private val timestampFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:s
 @Composable
 private fun ShareInvitesSection(
     followers: List<FollowerInfo>,
-    onGenerateInvite: (String, Long?, (Result<ShareInvite>) -> Unit) -> Unit,
+    onGenerateInvite: (String, Long?, Boolean, (Result<ShareInvite>) -> Unit) -> Unit,
     onRevokeFollower: (String, (Result<Unit>) -> Unit) -> Unit,
     onSnackbar: (String) -> Unit
 ) {
     var labelInput by remember { mutableStateOf("") }
     var selectedExpiryType by remember { mutableIntStateOf(0) }
     var customExpiryMs by remember { mutableStateOf<Long?>(null) }
+    var multiUse by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState()
 
@@ -647,6 +648,29 @@ private fun ShareInvitesSection(
                 )
             }
 
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.share_multi_use_title),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        stringResource(R.string.share_multi_use_desc),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = multiUse,
+                    onCheckedChange = { multiUse = it }
+                )
+            }
+
             Button(
                 onClick = {
                     if (labelInput.isBlank()) {
@@ -654,7 +678,7 @@ private fun ShareInvitesSection(
                         return@Button
                     }
                     isGenerating = true
-                    onGenerateInvite(labelInput, targetExpiresAtMs) { result ->
+                    onGenerateInvite(labelInput, targetExpiresAtMs, multiUse) { result ->
                         isGenerating = false
                         result.fold(
                             onSuccess = { invite ->
