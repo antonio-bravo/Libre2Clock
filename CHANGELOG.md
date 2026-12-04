@@ -1,5 +1,31 @@
 # Changelog
 
+## c5ef329 (Dec 05, 2026 00:15:32)
+update app for multicode — antonio-bravo
+[detail](#c5ef329-details)
+
+<details id='c5ef329-details'>
+<summary>Changed files</summary>
+
+- .idea/misc.xml [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardViewModel.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsViewModel.kt [Modified]
+</details>
+
+
+---
+## 708a15f (Dec 04, 2026 23:09:39)
+Update changelog — github-actions[bot]
+[detail](#708a15f-details)
+
+<details id='708a15f-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## bc8fa47 (Dec 05, 2026 00:09:24)
 code multiuse — antonio-bravo
 [detail](#bc8fa47-details)
@@ -638,33 +664,6 @@ Update dependency dotenv to v18 — renovate[bot]
 [detail](#e1cdd9d-details)
 
 <details id='e1cdd9d-details'>
-<summary>Changed files</summary>
-
-- docker/backend/package-lock.json [Modified]
-- docker/backend/package.json [Modified]
-</details>
-
-
----
-## 63ef797 (Dec 04, 2026 20:22:07)
-Update changelog — github-actions[bot]
-[detail](#63ef797-details)
-
-<details id='63ef797-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## be9dc77 (Dec 04, 2026 21:21:47)
-Merge pull request #99 from antonio-bravo/renovate/express-5.x
-
-Update dependency express to v5 — antonio-bravo
-[detail](#be9dc77-details)
-
-<details id='be9dc77-details'>
 <summary>Changed files</summary>
 
 - docker/backend/package-lock.json [Modified]
