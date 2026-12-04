@@ -389,7 +389,7 @@ export function App() {
                 />
                 <span>
                   {syncStatus === 'connected'
-                    ? 'Firestore Sync Activo'
+                    ? `Firestore Sync Activo (${glucose.length} lecturas)`
                     : syncStatus === 'syncing'
                       ? 'Sincronizando...'
                       : syncStatus === 'error'

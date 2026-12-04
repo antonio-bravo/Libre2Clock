@@ -132,7 +132,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     (async () => {
       const cutoff90dMs = Date.now() - 92 * 86400000;
       let lastDoc: QueryDocumentSnapshot | null = null;
-      for (let page = 0; page < 30; page++) {
+      for (let page = 0; page < 150; page++) {
         if (cancelled) break;
         const q: Query = lastDoc
           ? query(historyColl, orderBy('sort_epoch_ms', 'desc'), startAfter(lastDoc), limit(1000))
