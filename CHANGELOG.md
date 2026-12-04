@@ -1,5 +1,29 @@
 # Changelog
 
+## c0e70df (Dec 04, 2026 23:50:00)
+update docker — antonio-bravo
+[detail](#c0e70df-details)
+
+<details id='c0e70df-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+</details>
+
+
+---
+## dd6576b (Dec 04, 2026 22:47:04)
+Update changelog — github-actions[bot]
+[detail](#dd6576b-details)
+
+<details id='dd6576b-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 582e808 (Dec 04, 2026 23:46:47)
 update docker — antonio-bravo
 [detail](#582e808-details)
@@ -642,33 +666,6 @@ Update changelog — github-actions[bot]
 [detail](#7cabda3-details)
 
 <details id='7cabda3-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## c8909f6 (Dec 04, 2026 21:17:52)
-Merge pull request #103 from antonio-bravo/renovate/typescript-7.x
-
-Update dependency typescript to v7 — antonio-bravo
-[detail](#c8909f6-details)
-
-<details id='c8909f6-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-- docker/frontend/package.json [Modified]
-</details>
-
-
----
-## 7a1ef2f (Dec 04, 2026 20:16:24)
-Update changelog — github-actions[bot]
-[detail](#7a1ef2f-details)
-
-<details id='7a1ef2f-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
