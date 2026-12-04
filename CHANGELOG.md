@@ -1,5 +1,32 @@
 # Changelog
 
+## 6d860b4 (Dec 04, 2026 21:33:07)
+Merge pull request #100 from antonio-bravo/renovate/firebase-13.x
+
+Update dependency firebase to v13 — antonio-bravo
+[detail](#6d860b4-details)
+
+<details id='6d860b4-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+- docker/frontend/package.json [Modified]
+</details>
+
+
+---
+## c8c7554 (Dec 04, 2026 20:32:53)
+Update changelog — github-actions[bot]
+[detail](#c8c7554-details)
+
+<details id='c8c7554-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## df1dd2b (Dec 04, 2026 21:32:33)
 Merge pull request #106 from antonio-bravo/renovate/major-react-monorepo
 
@@ -20,6 +47,19 @@ Update react monorepo to v19 — renovate[bot]
 [detail](#c5b60fb-details)
 
 <details id='c5b60fb-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+- docker/frontend/package.json [Modified]
+</details>
+
+
+---
+## 27bd8e0 (Dec 04, 2026 20:29:37)
+Update dependency firebase to v13 — renovate[bot]
+[detail](#27bd8e0-details)
+
+<details id='27bd8e0-details'>
 <summary>Changed files</summary>
 
 - docker/frontend/package-lock.json [Modified]
@@ -641,103 +681,6 @@ restore VERSION_CODE yyyyMMddHH — antonio-bravo
 <summary>Changed files</summary>
 
 - app/build.gradle.kts [Modified]
-</details>
-
-
----
-## 1ea522b (Nov 26, 2026 21:05:51)
-Update changelog — github-actions[bot]
-[detail](#1ea522b-details)
-
-<details id='1ea522b-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 2b7e81a (Nov 26, 2026 22:05:35)
-improvements — antonio-bravo
-[detail](#2b7e81a-details)
-
-<details id='2b7e81a-details'>
-<summary>Changed files</summary>
-
-- .idea/misc.xml [Modified]
-- app/build.gradle.kts [Modified]
-- app/src/main/AndroidManifest.xml [Modified]
-- app/src/main/java/com/tonio/libre2clock/MainActivity.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/data/api/DexcomService.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/data/api/LibreService.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/data/local/GlucoseHistoryDatabaseHelper.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/data/model/OffsetModels.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/data/repository/GlucoseRepositoryImpl.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/data/repository/InsulinProcessor.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/data/repository/PreferenceManager.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/data/repository/SecureCredentialStore.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/data/sync/CloudSyncManager.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/di/AppContainer.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/service/GlucoseAlarmReceiver.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/service/GlucoseForegroundService.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/components/ShareDialog.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardViewModel.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/dashboard/TrendGraph.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/insulin/InsulinScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/report/AgpChartComponent.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/report/PdfViewerDialog.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/report/ReportViewModel.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/sensor/SensorLogsScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsAdvancedScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsCloudScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsComponents.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsDeviceScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsEmergencyScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsNightscoutScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsViewModel.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsVoiceScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsWidgetScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/util/AlertSnoozeHelper.kt [Deleted]
-- app/src/main/java/com/tonio/libre2clock/util/ClinicalExporter.kt [Deleted]
-- app/src/main/java/com/tonio/libre2clock/util/EmergencyAlertDispatcher.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/util/EmergencyLocationManager.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/util/EventLogManager.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/util/GlucoseUnitConverter.kt [Deleted]
-- app/src/main/java/com/tonio/libre2clock/util/GlucoseVoiceManager.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/util/HealthConnectManager.kt [Deleted]
-- app/src/main/java/com/tonio/libre2clock/util/NightscoutManager.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/util/PdfReportGenerator.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/util/ReportCalculator.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/util/SensorErrorSummary.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/widget/GlucoseWidgetProvider.kt [Modified]
-- app/src/main/res/drawable/placeholder.png [Added]
-- app/src/main/res/values-es/strings.xml [Modified]
-- app/src/main/res/values/colors.xml [Modified]
-- app/src/main/res/values/strings.xml [Modified]
-- app/src/main/res/xml/glucose_widget_info.xml [Modified]
-- app/src/test/java/com/tonio/libre2clock/AlertSnoozeHelperTest.kt [Deleted]
-- app/src/test/java/com/tonio/libre2clock/ClinicalExporterTest.kt [Deleted]
-- app/src/test/java/com/tonio/libre2clock/DexcomServiceTest.kt [Modified]
-- app/src/test/java/com/tonio/libre2clock/GlucoseAndInsulinProcessorTest.kt [Deleted]
-- app/src/test/java/com/tonio/libre2clock/GlucoseUnitConverterTest.kt [Deleted]
-- app/src/test/java/com/tonio/libre2clock/HealthConnectTest.kt [Deleted]
-- app/src/test/java/com/tonio/libre2clock/ReportCalculatorTest.kt [Deleted]
-- app/src/test/java/com/tonio/libre2clock/SensorQualityTest.kt [Deleted]
-- gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## 6f1be67 (Nov 26, 2026 14:19:13)
-Update changelog — github-actions[bot]
-[detail](#6f1be67-details)
-
-<details id='6f1be67-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
 </details>
 
 
