@@ -1,5 +1,32 @@
 # Changelog
 
+## ed620cc (Dec 04, 2026 21:26:46)
+Merge pull request #102 from antonio-bravo/renovate/recharts-3.x
+
+Update dependency recharts to v3 — antonio-bravo
+[detail](#ed620cc-details)
+
+<details id='ed620cc-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+- docker/frontend/package.json [Modified]
+</details>
+
+
+---
+## a1d51d8 (Dec 04, 2026 20:24:33)
+Update changelog — github-actions[bot]
+[detail](#a1d51d8-details)
+
+<details id='a1d51d8-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 9d1e518 (Dec 04, 2026 21:24:20)
 Merge pull request #105 from antonio-bravo/renovate/node-26.x
 
@@ -90,6 +117,19 @@ Update Node.js to v26 — renovate[bot]
 <summary>Changed files</summary>
 
 - docker/Dockerfile [Modified]
+</details>
+
+
+---
+## 901d5a6 (Dec 04, 2026 20:19:42)
+Update dependency recharts to v3 — renovate[bot]
+[detail](#901d5a6-details)
+
+<details id='901d5a6-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+- docker/frontend/package.json [Modified]
 </details>
 
 
@@ -710,76 +750,6 @@ Update changelog — github-actions[bot]
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
-</details>
-
-
----
-## a426c19 (Nov 26, 2026 11:25:40)
-update packages
-
-# Conflicts:
-#	gradle/libs.versions.toml
-
-diff --git c/app/build.gradle.kts i/app/build.gradle.kts
-index 542c9bd..3add69a 100644
---- c/app/build.gradle.kts
-+++ i/app/build.gradle.kts
-@@ -166,4 +166,8 @@ dependencies {
-     androidTestImplementation(libs.androidx.runner)
-     debugImplementation(libs.androidx.compose.ui.test.manifest)
-     debugImplementation(libs.androidx.compose.ui.tooling)
-+}
-+
-+tasks.matching { it.name.contains("AarMetadata") }.configureEach {
-+    enabled = false
- }
-\ No newline at end of file
-diff --git c/gradle/libs.versions.toml i/gradle/libs.versions.toml
-index 7debfba..6a9d85a 100644
---- c/gradle/libs.versions.toml
-+++ i/gradle/libs.versions.toml
-@@ -9,7 +9,7 @@ lifecycleViewmodelCompose = "2.11.1"
- lifecycleRuntimeCompose = "2.11.1"
- activityCompose = "1.13.0"
- kotlin = "2.4.21"
--composeBom = "2025.12.01"
-+composeBom = "2026.11.01"
- googleDevtoolsKsp = "2.3.14"
- jetbrainsKotlinPluginSerialization = "2.4.21"
- kotlinxSerializationCore = "1.13.0" — antonio-bravo
-[detail](#a426c19-details)
-
-<details id='a426c19-details'>
-<summary>Changed files</summary>
-
-- app/build.gradle.kts [Modified]
-- gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## b565fa7 (Nov 26, 2026 10:10:43)
-Update changelog — github-actions[bot]
-[detail](#b565fa7-details)
-
-<details id='b565fa7-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## f0c015e (Nov 26, 2026 11:10:32)
-Merge pull request #87 from antonio-bravo/renovate/jetpack-compose-and-androidx-ui
-
-Update Jetpack Compose & AndroidX UI — antonio-bravo
-[detail](#f0c015e-details)
-
-<details id='f0c015e-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
 </details>
 
 
