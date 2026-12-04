@@ -1,5 +1,47 @@
 # Changelog
 
+## be9dc77 (Dec 04, 2026 21:21:47)
+Merge pull request #99 from antonio-bravo/renovate/express-5.x
+
+Update dependency express to v5 — antonio-bravo
+[detail](#be9dc77-details)
+
+<details id='be9dc77-details'>
+<summary>Changed files</summary>
+
+- docker/backend/package-lock.json [Modified]
+- docker/backend/package.json [Modified]
+</details>
+
+
+---
+## 89bace2 (Dec 04, 2026 21:21:32)
+Merge pull request #101 from antonio-bravo/renovate/major-lucide-monorepo
+
+Update dependency lucide-react to v1 — antonio-bravo
+[detail](#89bace2-details)
+
+<details id='89bace2-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+- docker/frontend/package.json [Modified]
+</details>
+
+
+---
+## 7cabda3 (Dec 04, 2026 20:18:06)
+Update changelog — github-actions[bot]
+[detail](#7cabda3-details)
+
+<details id='7cabda3-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## c8909f6 (Dec 04, 2026 21:17:52)
 Merge pull request #103 from antonio-bravo/renovate/typescript-7.x
 
@@ -50,6 +92,32 @@ Update dependency typescript to v7 — renovate[bot]
 
 - docker/frontend/package-lock.json [Modified]
 - docker/frontend/package.json [Modified]
+</details>
+
+
+---
+## e20570f (Dec 04, 2026 19:49:22)
+Update dependency lucide-react to v1 — renovate[bot]
+[detail](#e20570f-details)
+
+<details id='e20570f-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+- docker/frontend/package.json [Modified]
+</details>
+
+
+---
+## 1b7de37 (Dec 04, 2026 19:48:47)
+Update dependency express to v5 — renovate[bot]
+[detail](#1b7de37-details)
+
+<details id='1b7de37-details'>
+<summary>Changed files</summary>
+
+- docker/backend/package-lock.json [Modified]
+- docker/backend/package.json [Modified]
 </details>
 
 
@@ -711,70 +779,6 @@ Update changelog — github-actions[bot]
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
-</details>
-
-
----
-## 607a348 (Nov 26, 2026 10:51:49)
-Merge pull request #84 from antonio-bravo/renovate/major-composebom
-
-Update dependency androidx.compose:compose-bom to v2026 — antonio-bravo
-[detail](#607a348-details)
-
-<details id='607a348-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## 43d7de6 (Nov 26, 2026 09:46:27)
-Update changelog — github-actions[bot]
-[detail](#43d7de6-details)
-
-<details id='43d7de6-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 2a66472 (Nov 26, 2026 10:46:17)
-Merge pull request #82 from antonio-bravo/renovate/activitycompose
-
-Update dependency androidx.activity:activity-compose to v1.13.0 — antonio-bravo
-[detail](#2a66472-details)
-
-<details id='2a66472-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## fb6df16 (Nov 26, 2026 09:43:50)
-Update dependency androidx.compose:compose-bom to v2026 — renovate[bot]
-[detail](#fb6df16-details)
-
-<details id='fb6df16-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## 694b50a (Nov 26, 2026 09:43:37)
-Update dependency androidx.activity:activity-compose to v1.13.0 — renovate[bot]
-[detail](#694b50a-details)
-
-<details id='694b50a-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
 </details>
 
 
