@@ -1,5 +1,36 @@
 # Changelog
 
+## 38e3f79 (Dec 04, 2026 22:49:49)
+codigo multiuso — antonio-bravo
+[detail](#38e3f79-details)
+
+<details id='38e3f79-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/data/model/ShareModels.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/data/sync/CloudSyncManager.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/components/ShareDialog.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardViewModel.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsViewModel.kt [Modified]
+- docker/frontend/src/App.tsx [Modified]
+- docker/frontend/src/components/SettingsScreen.tsx [Modified]
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+</details>
+
+
+---
+## 5bf1910 (Dec 04, 2026 21:40:25)
+Update changelog — github-actions[bot]
+[detail](#5bf1910-details)
+
+<details id='5bf1910-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## e6f0057 (Dec 04, 2026 22:40:07)
 improve container — antonio-bravo
 [detail](#e6f0057-details)
@@ -666,30 +697,6 @@ Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> 
 <summary>Changed files</summary>
 
 - gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## 90d227a (Dec 02, 2026 09:17:53)
-Update dependency puppeteer to v26 — renovate[bot]
-[detail](#90d227a-details)
-
-<details id='90d227a-details'>
-<summary>Changed files</summary>
-
-- whatsapp-bot/package.json [Modified]
-</details>
-
-
----
-## d219d0f (Nov 27, 2026 21:17:34)
-Update changelog — github-actions[bot]
-[detail](#d219d0f-details)
-
-<details id='d219d0f-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
 </details>
 
 
