@@ -1,0 +1,537 @@
+import React, { useEffect, useState } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  Activity,
+  Cloud,
+  Cpu,
+  Droplet,
+  FileBarChart,
+  LogIn,
+  LogOut,
+  RefreshCw,
+  Settings,
+  Sliders,
+  Syringe,
+  UserPlus
+} from 'lucide-react';
+import { getFirebaseServices, isFirebaseConfigured } from './lib/firebase';
+import { useCloudSync } from './hooks/useCloudSync';
+import {
+  DirectSourceSession,
+  fetchDexcomGlucose,
+  fetchLibreGraph,
+  loadDirectSourceSession,
+  saveDirectSourceSession
+} from './lib/glucoseApi';
+import { getRawGlucoseValue } from './lib/glucoseProcessor';
+import { FirebaseSetupModal } from './components/FirebaseSetupModal';
+import { DirectSourceModal } from './components/DirectSourceModal';
+import { Dashboard } from './components/Dashboard';
+import { InsulinHub } from './components/InsulinHub';
+import { CapillaryScreen } from './components/CapillaryScreen';
+import { AgpReportScreen } from './components/AgpReportScreen';
+import { SensorLogsScreen } from './components/SensorLogsScreen';
+import { SettingsScreen } from './components/SettingsScreen';
+import { SosConfig } from './types';
+
+type Tab = 'dashboard' | 'insulin' | 'capillary' | 'agp' | 'sensors' | 'settings';
+
+const DEFAULT_SOS: SosConfig = {
+  enabled: false,
+  thresholdMgDl: 60,
+  cooldownMinutes: 15,
+  telegramBotToken: '',
+  telegramChatId: '',
+  webhookUrl: ''
+};
+
+export function App() {
+  const [fbConfigured, setFbConfigured] = useState(isFirebaseConfigured());
+  const [showFbModal, setShowFbModal] = useState(!isFirebaseConfigured());
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const [patientId, setPatientId] = useState(
+    () => localStorage.getItem('libre2clock_patient_id') || 'default'
+  );
+  const [followOwnerUid, setFollowOwnerUid] = useState<string | undefined>(
+    () => localStorage.getItem('libre2clock_follow_uid') || undefined
+  );
+  const [inviteCode, setInviteCode] = useState('');
+  const [inviteMsg, setInviteMsg] = useState<string | null>(null);
+
+  const [activeTab, setActiveTab] = useState<Tab>('dashboard');
+  const [directSource, setDirectSource] = useState<DirectSourceSession | null>(() =>
+    loadDirectSourceSession()
+  );
+  const [showDirectModal, setShowDirectModal] = useState(false);
+  const [sosConfig, setSosConfig] = useState<SosConfig>(() => {
+    try {
+      const saved = localStorage.getItem('libre2clock_sos_config');
+      return saved ? { ...DEFAULT_SOS, ...JSON.parse(saved) } : DEFAULT_SOS;
+    } catch {
+      return DEFAULT_SOS;
+    }
+  });
+
+  // Listen to Firebase Auth state
+  useEffect(() => {
+    if (!fbConfigured) {
+      setAuthLoading(false);
+      return;
+    }
+    const services = getFirebaseServices();
+    if (!services) {
+      setAuthLoading(false);
+      return;
+    }
+    const unsub = onAuthStateChanged(services.auth, (u) => {
+      setUser(u);
+      setAuthLoading(false);
+    });
+    return () => unsub();
+  }, [fbConfigured]);
+
+  const {
+    settings,
+    glucose,
+    doses,
+    capillaries,
+    sensorLogs,
+    discoveredPatients,
+    syncStatus,
+    syncError,
+    isReadOnly,
+    addInsulinDose,
+    deleteInsulinDose,
+    addCapillaryReading,
+    deleteCapillaryReading,
+    saveCloudSettings,
+    saveSensorLog,
+    deleteSensorLog,
+    pushGlucoseReadings,
+    redeemShareInvite
+  } = useCloudSync(user, patientId, followOwnerUid);
+
+  // Auto-select first discovered patientId if current is 'default' and another exists
+  useEffect(() => {
+    if (
+      discoveredPatients.length > 0 &&
+      !discoveredPatients.includes(patientId) &&
+      patientId === 'default'
+    ) {
+      const first = discoveredPatients[0];
+      setPatientId(first);
+      localStorage.setItem('libre2clock_patient_id', first);
+    }
+  }, [discoveredPatients, patientId]);
+
+  // Optional Direct Polling (LibreLinkUp / Dexcom Share) every 60s
+  useEffect(() => {
+    if (!directSource || !user || isReadOnly) return;
+
+    const poll = async () => {
+      try {
+        if (
+          directSource.provider === 'LIBRE_LINK_UP' &&
+          directSource.token &&
+          directSource.userId &&
+          directSource.patientId
+        ) {
+          const { readings } = await fetchLibreGraph(
+            directSource.token,
+            directSource.userId,
+            directSource.patientId,
+            directSource.libreRegion
+          );
+          await pushGlucoseReadings(readings);
+        } else if (
+          directSource.provider === 'DEXCOM_SHARE' &&
+          directSource.sessionId &&
+          directSource.dexcomRegion
+        ) {
+          const readings = await fetchDexcomGlucose(
+            directSource.sessionId,
+            directSource.dexcomRegion
+          );
+          await pushGlucoseReadings(readings);
+        }
+      } catch (err) {
+        console.warn('[Direct Polling Error]', err);
+      }
+    };
+
+    poll();
+    const id = setInterval(poll, 60000);
+    return () => clearInterval(id);
+  }, [directSource, user, isReadOnly]);
+
+  const handleGoogleSignIn = async () => {
+    const services = getFirebaseServices();
+    if (!services) {
+      setShowFbModal(true);
+      return;
+    }
+    setAuthError(null);
+    try {
+      await signInWithPopup(services.auth, services.googleProvider);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Error al iniciar sesión con Google');
+    }
+  };
+
+  const handleSignOut = async () => {
+    const services = getFirebaseServices();
+    if (services) await signOut(services.auth);
+    localStorage.removeItem('libre2clock_follow_uid');
+    setFollowOwnerUid(undefined);
+  };
+
+  const handleRedeemInvite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inviteCode.trim()) return;
+    try {
+      const res = await redeemShareInvite(inviteCode);
+      setFollowOwnerUid(res.patientUid);
+      setPatientId(res.patientId);
+      localStorage.setItem('libre2clock_follow_uid', res.patientUid);
+      localStorage.setItem('libre2clock_patient_id', res.patientId);
+      setInviteCode('');
+      setInviteMsg(`Conectado como seguidor de ${res.patientName || res.patientId}`);
+    } catch (err) {
+      setInviteMsg(err instanceof Error ? err.message : 'Código inválido');
+    }
+  };
+
+  const latest = glucose[0];
+  const latestRaw = latest ? getRawGlucoseValue(latest) : 0;
+  const latestCal = latest?.calibratedValue ?? latestRaw;
+
+  // Automatic SOS Alert Monitor
+  useEffect(() => {
+    if (!sosConfig.enabled || !latestCal || latestCal > sosConfig.thresholdMgDl) return;
+    if (!sosConfig.telegramBotToken && !sosConfig.webhookUrl) return;
+
+    const lastSent = Number(localStorage.getItem('libre2clock_sos_last_sent') || '0');
+    const cooldownMs = Math.max(5, sosConfig.cooldownMinutes) * 60000;
+    if (Date.now() - lastSent < cooldownMs) return;
+
+    localStorage.setItem('libre2clock_sos_last_sent', String(Date.now()));
+    fetch('/api/sos/dispatch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: `🚨 <b>ALERTA SOS HIPOGLUCEMIA</b>\nGlucosa actual: <b>${latestCal} mg/dL</b> (Sensor: ${latestRaw} mg/dL)\nUmbral configurado: ${sosConfig.thresholdMgDl} mg/dL`,
+        glucoseRaw: latestRaw,
+        glucoseCalibrated: latestCal,
+        threshold: sosConfig.thresholdMgDl,
+        telegramBotToken: sosConfig.telegramBotToken,
+        telegramChatId: sosConfig.telegramChatId,
+        webhookUrl: sosConfig.webhookUrl
+      })
+    }).catch((err) => console.warn('[SOS Auto Dispatch Error]', err));
+  }, [latestCal, latestRaw, sosConfig]);
+
+  if (authLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-400">
+        Cargando Libre2Clock Web...
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100">
+      {showFbModal && (
+        <FirebaseSetupModal
+          canClose={fbConfigured}
+          onClose={() => setShowFbModal(false)}
+          onSaved={() => {
+            setFbConfigured(true);
+            setShowFbModal(false);
+            window.location.reload();
+          }}
+        />
+      )}
+
+      {showDirectModal && (
+        <DirectSourceModal
+          current={directSource}
+          onClose={() => setShowDirectModal(false)}
+          onConnected={(session, discoveredPid) => {
+            saveDirectSourceSession(session);
+            setDirectSource(session);
+            if (discoveredPid) {
+              setPatientId(discoveredPid);
+              localStorage.setItem('libre2clock_patient_id', discoveredPid);
+            }
+            setShowDirectModal(false);
+          }}
+        />
+      )}
+
+      {/* Top Header */}
+      <header className="no-print sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400">
+              <Activity className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-base font-bold tracking-tight text-white">Libre2Clock Web</h1>
+              <div className="flex items-center gap-2 text-[11px] text-slate-400">
+                <span
+                  className={`inline-block h-2 w-2 rounded-full ${
+                    syncStatus === 'connected'
+                      ? 'bg-emerald-400'
+                      : syncStatus === 'syncing'
+                        ? 'bg-amber-400 animate-pulse'
+                        : syncStatus === 'error'
+                          ? 'bg-rose-500'
+                          : 'bg-slate-600'
+                  }`}
+                />
+                <span>
+                  {syncStatus === 'connected'
+                    ? 'Firestore Sync Activo'
+                    : syncStatus === 'syncing'
+                      ? 'Sincronizando...'
+                      : syncStatus === 'error'
+                        ? 'Error de Sync'
+                        : 'Desconectado'}
+                </span>
+                {directSource && (
+                  <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] text-cyan-300">
+                    + Polling {directSource.provider === 'LIBRE_LINK_UP' ? 'Libre' : 'Dexcom'}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {user && (
+              <>
+                <button
+                  onClick={() => setShowDirectModal(true)}
+                  className="hidden items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800 sm:flex"
+                  title="Conectar LibreLinkUp / Dexcom directo"
+                >
+                  <RefreshCw className="h-3.5 w-3.5 text-cyan-400" />
+                  Fuente Directa
+                </button>
+                <button
+                  onClick={handleSignOut}
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{user.email?.split('@')[0]}</span>
+                </button>
+              </>
+            )}
+            <button
+              onClick={() => setShowFbModal(true)}
+              className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-400 hover:bg-slate-800 hover:text-white"
+              title="Configuración Firebase"
+            >
+              <Settings className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="mx-auto max-w-6xl px-4 py-6">
+        {!user ? (
+          <div className="mx-auto mt-12 max-w-md rounded-3xl border border-slate-800 bg-slate-900/70 p-8 text-center shadow-2xl">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-500/15 text-cyan-400">
+              <Cloud className="h-7 w-7" />
+            </div>
+            <h2 className="text-xl font-bold text-white">Inicia sesión con Google</h2>
+            <p className="mt-2 text-sm text-slate-400">
+              Conecta la misma cuenta de Google que usas en la app Android Libre2Clock para leer y sincronizar tu glucosa, insulina, capilares e informes AGP en tiempo real.
+            </p>
+
+            {authError && (
+              <div className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
+                {authError}
+              </div>
+            )}
+
+            <button
+              onClick={handleGoogleSignIn}
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-slate-200"
+            >
+              <LogIn className="h-4 w-4" />
+              Continuar con Google
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {/* Patient Selector + Navigation */}
+            <div className="no-print flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <nav className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/80 p-1.5">
+                {[
+                  { id: 'dashboard', label: 'Dashboard', icon: Activity },
+                  { id: 'insulin', label: 'Insulina & Bolo', icon: Syringe },
+                  { id: 'capillary', label: 'Capilares', icon: Droplet },
+                  { id: 'agp', label: 'Informe AGP', icon: FileBarChart },
+                  { id: 'sensors', label: 'Sensores', icon: Cpu },
+                  { id: 'settings', label: 'Ajustes & SOS', icon: Sliders }
+                ].map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => setActiveTab(item.id as Tab)}
+                      className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                        active
+                          ? 'bg-cyan-500 text-slate-950 shadow'
+                          : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </nav>
+
+              {/* Patient ID selector / Caregiver mode */}
+              <div className="flex flex-wrap items-center gap-2">
+                {followOwnerUid ? (
+                  <button
+                    onClick={() => {
+                      setFollowOwnerUid(undefined);
+                      localStorage.removeItem('libre2clock_follow_uid');
+                    }}
+                    className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-300"
+                  >
+                    Modo Seguidor (Salir)
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs">
+                    <span className="text-slate-400">Paciente ID:</span>
+                    {discoveredPatients.length > 0 ? (
+                      <select
+                        value={patientId}
+                        onChange={(e) => {
+                          setPatientId(e.target.value);
+                          localStorage.setItem('libre2clock_patient_id', e.target.value);
+                        }}
+                        className="bg-transparent font-medium text-white focus:outline-none"
+                      >
+                        {discoveredPatients.map((pid) => (
+                          <option key={pid} value={pid} className="bg-slate-900">
+                            {pid}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        value={patientId}
+                        onChange={(e) => {
+                          setPatientId(e.target.value);
+                          localStorage.setItem('libre2clock_patient_id', e.target.value);
+                        }}
+                        className="w-28 bg-transparent font-medium text-white focus:outline-none"
+                      />
+                    )}
+                  </div>
+                )}
+
+                <form onSubmit={handleRedeemInvite} className="flex items-center gap-1">
+                  <input
+                    value={inviteCode}
+                    onChange={(e) => setInviteCode(e.target.value)}
+                    placeholder="Código seguidor"
+                    className="w-28 rounded-xl border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-cyan-500 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-xl border border-slate-800 bg-slate-900 p-1.5 text-slate-400 hover:text-cyan-400"
+                    title="Canjear código de invitación"
+                  >
+                    <UserPlus className="h-4 w-4" />
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            {inviteMsg && (
+              <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-2 text-xs text-cyan-300">
+                {inviteMsg}
+              </div>
+            )}
+
+            {syncError && (
+              <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs text-rose-300">
+                Error de Firestore: {syncError}
+              </div>
+            )}
+
+            {activeTab === 'dashboard' && (
+              <Dashboard
+                glucose={glucose}
+                doses={doses}
+                settings={settings}
+                sensorLogs={sensorLogs}
+              />
+            )}
+            {activeTab === 'insulin' && (
+              <InsulinHub
+                doses={doses}
+                settings={settings}
+                currentRawGlucose={latestRaw}
+                currentCalGlucose={latestCal}
+                isReadOnly={isReadOnly}
+                onAddDose={addInsulinDose}
+                onDeleteDose={deleteInsulinDose}
+              />
+            )}
+            {activeTab === 'capillary' && (
+              <CapillaryScreen
+                capillaries={capillaries}
+                currentRawGlucose={latestRaw}
+                sensorLogs={sensorLogs}
+                isReadOnly={isReadOnly}
+                onAddCapillary={addCapillaryReading}
+                onDeleteCapillary={deleteCapillaryReading}
+              />
+            )}
+            {activeTab === 'agp' && <AgpReportScreen glucose={glucose} doses={doses} />}
+            {activeTab === 'sensors' && (
+              <SensorLogsScreen
+                sensorLogs={sensorLogs}
+                capillaries={capillaries}
+                isReadOnly={isReadOnly}
+                onSaveSensor={saveSensorLog}
+                onDeleteSensor={deleteSensorLog}
+              />
+            )}
+            {activeTab === 'settings' && (
+              <SettingsScreen
+                settings={settings}
+                sosConfig={sosConfig}
+                glucose={glucose}
+                doses={doses}
+                capillaries={capillaries}
+                sensorLogs={sensorLogs}
+                isReadOnly={isReadOnly}
+                onSaveCloudSettings={saveCloudSettings}
+                onSaveSosConfig={(next) => {
+                  setSosConfig(next);
+                  localStorage.setItem('libre2clock_sos_config', JSON.stringify(next));
+                }}
+              />
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+export default App;
