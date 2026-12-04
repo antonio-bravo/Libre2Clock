@@ -7,6 +7,7 @@ import {
   Legend,
   Line,
   ReferenceArea,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -425,28 +426,87 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
               </div>
             </div>
 
-            {/* 24h Glucose Line + Average Rapid Insulin Bar Chart */}
+            {/* Clinical 24h Glucose + Rapid Insulin + IOB + Variability Chart */}
             <div className="mt-5 border-t border-slate-800/80 pt-4">
-              <div className="mb-2 text-xs font-semibold text-slate-300">
-                Glucosa Media (línea) vs Insulina Rápida Promedio por Hora (barras)
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-semibold text-white">
+                    Perfil Horario Clínico: Glucosa (P25–P75 &amp; Media) vs Insulina Rápida e IOB
+                  </div>
+                  <div className="text-[11px] text-slate-400">
+                    Banda verde: objetivo 70–180 mg/dL • Barras: bolo rápido • Línea violeta: insulina activa (IOB)
+                  </div>
+                </div>
               </div>
-              <div className="h-56 w-full">
+              <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <ComposedChart data={metrics.agpBuckets} margin={{ top: 5, right: 5, left: -15, bottom: 0 }}>
+                  <ComposedChart data={metrics.agpBuckets} margin={{ top: 8, right: 8, left: -15, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                     <XAxis dataKey="label" stroke="#64748b" fontSize={10} minTickGap={15} />
                     <YAxis yAxisId="gluc" domain={[40, 260]} stroke="#f59e0b" fontSize={10} />
                     <YAxis yAxisId="ins" orientation="right" stroke="#06b6d4" fontSize={10} />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#0f172a',
-                        borderColor: '#334155',
-                        borderRadius: '12px',
-                        fontSize: '11px'
+                      content={({ active, payload, label }) => {
+                        if (!active || !payload || payload.length === 0) return null;
+                        const row = payload[0]?.payload as (typeof metrics.agpBuckets)[number] | undefined;
+                        if (!row) return null;
+                        return (
+                          <div className="rounded-xl border border-slate-700 bg-slate-950/95 p-3 text-[11px] shadow-xl">
+                            <div className="mb-1.5 font-bold text-white">{label}</div>
+                            <div className="space-y-1">
+                              <div className="text-amber-300">
+                                Glucosa media: <b>{row.avgGlucose ?? '--'} mg/dL</b>
+                              </div>
+                              <div className="text-slate-400">
+                                Rango P25–P75: {row.p25}–{row.p75} mg/dL
+                              </div>
+                              <div className="text-cyan-300">
+                                Rápida inyectada: <b>{row.avgRapidU.toFixed(2)} U</b>
+                              </div>
+                              <div className="text-violet-300">
+                                Insulina activa (IOB): <b>{row.avgRapidIob.toFixed(2)} U</b>
+                              </div>
+                              {row.avgCarbsG > 0 && (
+                                <div className="text-emerald-300">
+                                  HC promedio: <b>{row.avgCarbsG.toFixed(1)} g</b>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        );
                       }}
                     />
                     <Legend wrapperStyle={{ fontSize: '11px' }} />
-                    <Bar yAxisId="ins" dataKey="avgRapidU" name="Rápida prom. (U)" fill="#06b6d4" radius={[3, 3, 0, 0]} />
+                    <ReferenceArea yAxisId="gluc" y1={70} y2={180} fill="#10b981" fillOpacity={0.08} />
+                    <ReferenceLine yAxisId="gluc" y={70} stroke="#f43f5e" strokeDasharray="4 4" strokeWidth={1} />
+                    <ReferenceLine yAxisId="gluc" y={180} stroke="#f59e0b" strokeDasharray="4 4" strokeWidth={1} />
+                    <Area
+                      yAxisId="gluc"
+                      type="monotone"
+                      dataKey="p75"
+                      name="P75"
+                      stroke="none"
+                      fill="#f59e0b"
+                      fillOpacity={0.1}
+                    />
+                    <Bar
+                      yAxisId="ins"
+                      dataKey="avgRapidU"
+                      name="Rápida prom. (U)"
+                      fill="#06b6d4"
+                      fillOpacity={0.85}
+                      radius={[3, 3, 0, 0]}
+                    />
+                    <Line
+                      yAxisId="ins"
+                      type="monotone"
+                      dataKey="avgRapidIob"
+                      name="IOB activa (U)"
+                      stroke="#a855f7"
+                      strokeWidth={2}
+                      strokeDasharray="4 3"
+                      dot={false}
+                    />
                     <Line
                       yAxisId="gluc"
                       type="monotone"
@@ -454,11 +514,55 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                       name="Glucosa media (mg/dL)"
                       stroke="#f59e0b"
                       strokeWidth={2.5}
-                      dot={false}
+                      dot={{ r: 2, fill: '#f59e0b' }}
                       connectNulls={false}
                     />
                   </ComposedChart>
                 </ResponsiveContainer>
+              </div>
+
+              {/* 4 Clinical 6-Hour Blocks Summary */}
+              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {[
+                  { title: 'Madrugada (00–06h)', hStart: 0, hEnd: 5 },
+                  { title: 'Mañana (06–12h)', hStart: 6, hEnd: 11 },
+                  { title: 'Tarde (12–18h)', hStart: 12, hEnd: 17 },
+                  { title: 'Noche (18–00h)', hStart: 18, hEnd: 23 }
+                ].map((block) => {
+                  const slice = metrics.agpBuckets.filter(
+                    (b) => b.hour >= block.hStart && b.hour <= block.hEnd
+                  );
+                  const validG = slice.filter((b) => b.avgGlucose !== null);
+                  const avgG =
+                    validG.length > 0
+                      ? Math.round(
+                          validG.reduce((a, b) => a + (b.avgGlucose ?? 0), 0) / validG.length
+                        )
+                      : 0;
+                  const sumRapid = slice.reduce((a, b) => a + b.avgRapidU, 0);
+                  const sumCarbs = slice.reduce((a, b) => a + b.avgCarbsG, 0);
+                  return (
+                    <div
+                      key={block.title}
+                      className="rounded-xl border border-slate-800 bg-slate-950/60 p-2.5 text-[11px]"
+                    >
+                      <div className="font-semibold text-slate-300">{block.title}</div>
+                      <div className="mt-1 flex items-baseline justify-between">
+                        <span className="text-sm font-bold text-amber-300">
+                          {avgG > 0 ? `${avgG} mg/dL` : '--'}
+                        </span>
+                        <span className="font-semibold text-cyan-300">
+                          {sumRapid.toFixed(1)} U
+                        </span>
+                      </div>
+                      {sumCarbs > 0 && (
+                        <div className="mt-0.5 text-[10px] text-emerald-400">
+                          HC: {sumCarbs.toFixed(0)} g
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>

@@ -160,6 +160,7 @@ export function calculateReportMetrics(
     avgRapidU: 0,
     avgSlowU: 0,
     avgRapidIob: 0,
+    avgCarbsG: 0,
     count: 0
   }));
 
@@ -330,6 +331,7 @@ export function calculateReportMetrics(
   const hourlyRapid = Array(24).fill(0) as number[];
   const hourlySlow = Array(24).fill(0) as number[];
   const hourlyRapidIob = Array(24).fill(0) as number[];
+  const hourlyCarbs = Array(24).fill(0) as number[];
   for (const d of doses) {
     if (d.isDeleted) continue;
     const ms = parseFlexibleTimestamp(d.timestamp);
@@ -337,6 +339,7 @@ export function calculateReportMetrics(
     totalInsulin += d.units;
     const doseDate = new Date(ms);
     const hr = doseDate.getHours();
+    if (d.carbs && d.carbs > 0) hourlyCarbs[hr] += d.carbs;
     if (d.type === 'SLOW') {
       basal += d.units;
       hourlySlow[hr] += d.units;
@@ -419,6 +422,7 @@ export function calculateReportMetrics(
       avgRapidU: Math.round((hourlyRapid[hour] / activeDaysForInsulin) * 100) / 100,
       avgSlowU: Math.round((hourlySlow[hour] / activeDaysForInsulin) * 100) / 100,
       avgRapidIob: Math.round((hourlyRapidIob[hour] / activeDaysForInsulin) * 100) / 100,
+      avgCarbsG: Math.round((hourlyCarbs[hour] / activeDaysForInsulin) * 10) / 10,
       count: sorted.length
     };
   });
