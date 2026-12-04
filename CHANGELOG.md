@@ -1,5 +1,31 @@
 # Changelog
 
+## c95f296 (Dec 04, 2026 21:23:51)
+Merge pull request #90 from antonio-bravo/renovate/major-puppeteer
+
+Update dependency puppeteer to v26 — antonio-bravo
+[detail](#c95f296-details)
+
+<details id='c95f296-details'>
+<summary>Changed files</summary>
+
+- whatsapp-bot/package.json [Modified]
+</details>
+
+
+---
+## 63ef797 (Dec 04, 2026 20:22:07)
+Update changelog — github-actions[bot]
+[detail](#63ef797-details)
+
+<details id='63ef797-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## be9dc77 (Dec 04, 2026 21:21:47)
 Merge pull request #99 from antonio-bravo/renovate/express-5.x
 
@@ -304,6 +330,18 @@ Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> 
 <summary>Changed files</summary>
 
 - gradle/libs.versions.toml [Modified]
+</details>
+
+
+---
+## 90d227a (Dec 02, 2026 09:17:53)
+Update dependency puppeteer to v26 — renovate[bot]
+[detail](#90d227a-details)
+
+<details id='90d227a-details'>
+<summary>Changed files</summary>
+
+- whatsapp-bot/package.json [Modified]
 </details>
 
 
@@ -742,43 +780,6 @@ dependandbot by groups — antonio-bravo
 - .github/dependanbot.yml [Modified]
 - .github/renovate.json [Modified]
 - gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## 68cd1bb (Nov 26, 2026 09:58:28)
-Update changelog — github-actions[bot]
-[detail](#68cd1bb-details)
-
-<details id='68cd1bb-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 08a0583 (Nov 26, 2026 10:58:11)
-fix update — antonio-bravo
-[detail](#08a0583-details)
-
-<details id='08a0583-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsNightscoutScreen.kt [Modified]
-- gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## f6fee88 (Nov 26, 2026 09:52:00)
-Update changelog — github-actions[bot]
-[detail](#f6fee88-details)
-
-<details id='f6fee88-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
 </details>
 
 
