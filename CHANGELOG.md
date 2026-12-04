@@ -1,5 +1,30 @@
 # Changelog
 
+## 3fd932b (Dec 04, 2026 23:18:27)
+update docker — antonio-bravo
+[detail](#3fd932b-details)
+
+<details id='3fd932b-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/App.tsx [Modified]
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+</details>
+
+
+---
+## 9eb548e (Dec 04, 2026 22:12:19)
+Update changelog — github-actions[bot]
+[detail](#9eb548e-details)
+
+<details id='9eb548e-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## b8e93ee (Dec 04, 2026 23:12:02)
 add missing parts to docker — antonio-bravo
 [detail](#b8e93ee-details)
@@ -643,31 +668,6 @@ Update dependency express to v5 — renovate[bot]
 
 - docker/backend/package-lock.json [Modified]
 - docker/backend/package.json [Modified]
-</details>
-
-
----
-## 35b170a (Dec 04, 2026 19:48:28)
-Update changelog — github-actions[bot]
-[detail](#35b170a-details)
-
-<details id='35b170a-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 8eb61ab (Dec 04, 2026 20:48:13)
-web docker publish — antonio-bravo
-[detail](#8eb61ab-details)
-
-<details id='8eb61ab-details'>
-<summary>Changed files</summary>
-
-- .github/workflows/docker-publish.yml [Deleted]
-- .gitignore [Modified]
 </details>
 
 
