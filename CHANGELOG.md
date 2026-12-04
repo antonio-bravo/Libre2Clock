@@ -1,5 +1,31 @@
 # Changelog
 
+## 8ec0a07 (Dec 04, 2026 09:57:59)
+Update dependency org.jetbrains.kotlin.plugin.serialization to v2.5.0 (#94)
+
+Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
+[detail](#8ec0a07-details)
+
+<details id='8ec0a07-details'>
+<summary>Changed files</summary>
+
+- gradle/libs.versions.toml [Modified]
+</details>
+
+
+---
+## 3a265bd (Dec 04, 2026 03:00:50)
+Update changelog — github-actions[bot]
+[detail](#3a265bd-details)
+
+<details id='3a265bd-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 9ab2a31 (Dec 04, 2026 03:00:33)
 Update dependency org.jetbrains.kotlin.plugin.compose to v2.5.0 (#93)
 
@@ -719,32 +745,6 @@ Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> 
 [detail](#e34b7b8-details)
 
 <details id='e34b7b8-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## 7e617ab (Nov 23, 2026 23:01:56)
-Update changelog — github-actions[bot]
-[detail](#7e617ab-details)
-
-<details id='7e617ab-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 9196331 (Nov 23, 2026 23:01:44)
-Update dependency androidx.camera:camera-view to v1.7.0 (#71)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#9196331-details)
-
-<details id='9196331-details'>
 <summary>Changed files</summary>
 
 - gradle/libs.versions.toml [Modified]
