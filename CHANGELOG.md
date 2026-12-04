@@ -1,5 +1,31 @@
 # Changelog
 
+## bc8fa47 (Dec 05, 2026 00:09:24)
+code multiuse — antonio-bravo
+[detail](#bc8fa47-details)
+
+<details id='bc8fa47-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/ui/components/ShareDialog.kt [Modified]
+- app/src/main/res/values-es/strings.xml [Modified]
+- app/src/main/res/values/strings.xml [Modified]
+</details>
+
+
+---
+## e4acca6 (Dec 04, 2026 22:58:06)
+Update changelog — github-actions[bot]
+[detail](#e4acca6-details)
+
+<details id='e4acca6-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## eca2e31 (Dec 04, 2026 23:57:52)
 update docker — antonio-bravo
 [detail](#eca2e31-details)
@@ -643,33 +669,6 @@ Update dependency express to v5 — antonio-bravo
 
 - docker/backend/package-lock.json [Modified]
 - docker/backend/package.json [Modified]
-</details>
-
-
----
-## 89bace2 (Dec 04, 2026 21:21:32)
-Merge pull request #101 from antonio-bravo/renovate/major-lucide-monorepo
-
-Update dependency lucide-react to v1 — antonio-bravo
-[detail](#89bace2-details)
-
-<details id='89bace2-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-- docker/frontend/package.json [Modified]
-</details>
-
-
----
-## c1baefb (Dec 04, 2026 20:20:03)
-Update Node.js to v26 — renovate[bot]
-[detail](#c1baefb-details)
-
-<details id='c1baefb-details'>
-<summary>Changed files</summary>
-
-- docker/Dockerfile [Modified]
 </details>
 
 
