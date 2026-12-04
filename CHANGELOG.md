@@ -1,5 +1,62 @@
 # Changelog
 
+## c97384b (Dec 04, 2026 20:47:06)
+web libre2clock — antonio-bravo
+[detail](#c97384b-details)
+
+<details id='c97384b-details'>
+<summary>Changed files</summary>
+
+- docker/.dockerignore [Deleted]
+- docker/.env.example [Deleted]
+- docker/Dockerfile [Deleted]
+- docker/README.md [Deleted]
+- docker/backend/package-lock.json [Deleted]
+- docker/backend/package.json [Deleted]
+- docker/backend/server.js [Deleted]
+- docker/docker-compose.yml [Deleted]
+- docker/frontend/index.html [Deleted]
+- docker/frontend/package-lock.json [Deleted]
+- docker/frontend/package.json [Deleted]
+- docker/frontend/src/App.tsx [Deleted]
+- docker/frontend/src/components/AgpReportScreen.tsx [Deleted]
+- docker/frontend/src/components/CapillaryScreen.tsx [Deleted]
+- docker/frontend/src/components/Dashboard.tsx [Deleted]
+- docker/frontend/src/components/DirectSourceModal.tsx [Deleted]
+- docker/frontend/src/components/FirebaseSetupModal.tsx [Deleted]
+- docker/frontend/src/components/InsulinHub.tsx [Deleted]
+- docker/frontend/src/components/SensorLogsScreen.tsx [Deleted]
+- docker/frontend/src/components/SettingsScreen.tsx [Deleted]
+- docker/frontend/src/hooks/useCloudSync.ts [Deleted]
+- docker/frontend/src/index.css [Deleted]
+- docker/frontend/src/lib/firebase.ts [Deleted]
+- docker/frontend/src/lib/glucoseApi.ts [Deleted]
+- docker/frontend/src/lib/glucoseProcessor.ts [Deleted]
+- docker/frontend/src/lib/insulinProcessor.ts [Deleted]
+- docker/frontend/src/lib/reportCalculator.ts [Deleted]
+- docker/frontend/src/main.tsx [Deleted]
+- docker/frontend/src/types.ts [Deleted]
+- docker/frontend/src/vite-env.d.ts [Deleted]
+- docker/frontend/tsconfig.json [Deleted]
+- docker/frontend/tsconfig.tsbuildinfo [Deleted]
+- docker/frontend/vite.config.ts [Deleted]
+- docker/render.yaml [Deleted]
+</details>
+
+
+---
+## 2ade1a2 (Dec 04, 2026 09:58:12)
+Update changelog — github-actions[bot]
+[detail](#2ade1a2-details)
+
+<details id='2ade1a2-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 8ec0a07 (Dec 04, 2026 09:57:59)
 Update dependency org.jetbrains.kotlin.plugin.serialization to v2.5.0 (#94)
 
@@ -719,32 +776,6 @@ Update dependency androidx.compose:compose-bom to v2026.11.01 — renovate[bot]
 [detail](#f0582cd-details)
 
 <details id='f0582cd-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## e5a5dd5 (Nov 26, 2026 00:50:37)
-Update changelog — github-actions[bot]
-[detail](#e5a5dd5-details)
-
-<details id='e5a5dd5-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## e34b7b8 (Nov 26, 2026 00:50:25)
-Update dependency com.android.application to v9.5.3 (#80)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#e34b7b8-details)
-
-<details id='e34b7b8-details'>
 <summary>Changed files</summary>
 
 - gradle/libs.versions.toml [Modified]
