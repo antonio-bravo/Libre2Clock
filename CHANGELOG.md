@@ -1,5 +1,30 @@
 # Changelog
 
+## 8eb61ab (Dec 04, 2026 20:48:13)
+web docker publish — antonio-bravo
+[detail](#8eb61ab-details)
+
+<details id='8eb61ab-details'>
+<summary>Changed files</summary>
+
+- .github/workflows/docker-publish.yml [Deleted]
+- .gitignore [Modified]
+</details>
+
+
+---
+## 23eeee0 (Dec 04, 2026 19:47:23)
+Update changelog — github-actions[bot]
+[detail](#23eeee0-details)
+
+<details id='23eeee0-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## c97384b (Dec 04, 2026 20:47:06)
 web libre2clock — antonio-bravo
 [detail](#c97384b-details)
@@ -753,32 +778,6 @@ Update changelog — github-actions[bot]
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
-</details>
-
-
----
-## 71cea1c (Nov 26, 2026 09:56:21)
-Merge pull request #81 from antonio-bravo/renovate/actions-checkout-7.x
-
-Update actions/checkout action to v7 — antonio-bravo
-[detail](#71cea1c-details)
-
-<details id='71cea1c-details'>
-<summary>Changed files</summary>
-
-- .github/workflows/purgar-releases.yml [Modified]
-</details>
-
-
----
-## f0582cd (Nov 26, 2026 04:29:40)
-Update dependency androidx.compose:compose-bom to v2026.11.01 — renovate[bot]
-[detail](#f0582cd-details)
-
-<details id='f0582cd-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
 </details>
 
 
