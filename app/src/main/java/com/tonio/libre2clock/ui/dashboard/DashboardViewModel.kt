@@ -441,7 +441,7 @@ class DashboardViewModel(
     val followersList: StateFlow<List<FollowerInfo>> = cloudSyncManager.getFollowers()
         .stateIn(viewModelScope, subscribedSharing, emptyList())
 
-    fun generateShareInvite(label: String, expiresAtMs: Long?, multiUse: Boolean = false, onResult: (Result<ShareInvite>) -> Unit) {
+    fun generateShareInvite(label: String, expiresAtMs: Long?, multiUse: Boolean, onResult: (Result<ShareInvite>) -> Unit) {
         viewModelScope.launch {
             val result = cloudSyncManager.generateShareInvite(label, expiresAtMs, multiUse)
             onResult(result)
