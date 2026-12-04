@@ -1,5 +1,44 @@
 # Changelog
 
+## e6f0057 (Dec 04, 2026 22:40:07)
+improve container — antonio-bravo
+[detail](#e6f0057-details)
+
+<details id='e6f0057-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/App.tsx [Modified]
+- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
+- docker/frontend/src/components/CapillaryScreen.tsx [Modified]
+- docker/frontend/src/components/Dashboard.tsx [Modified]
+- docker/frontend/src/components/InsulinHub.tsx [Modified]
+- docker/frontend/src/components/SensorLogsScreen.tsx [Modified]
+- docker/frontend/src/components/SettingsScreen.tsx [Modified]
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+- docker/frontend/src/lib/dateFormat.ts [Deleted]
+- docker/frontend/src/lib/insulinProcessor.ts [Modified]
+- docker/frontend/src/lib/reportCalculator.ts [Modified]
+- docker/frontend/src/lib/sensorAudit.ts [Deleted]
+- docker/frontend/src/lib/unitConverter.ts [Deleted]
+- docker/frontend/src/lib/voiceAlarm.ts [Deleted]
+- docker/frontend/src/types.ts [Modified]
+- docker/frontend/tsconfig.tsbuildinfo [Modified]
+</details>
+
+
+---
+## 397e686 (Dec 04, 2026 21:17:51)
+Update changelog — github-actions[bot]
+[detail](#397e686-details)
+
+<details id='397e686-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## b96723e (Dec 04, 2026 22:17:36)
 optimize dockerfile — antonio-bravo
 [detail](#b96723e-details)
@@ -651,32 +690,6 @@ Update changelog — github-actions[bot]
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
-</details>
-
-
----
-## f4473f0 (Nov 27, 2026 22:17:23)
-Merge pull request #89 from antonio-bravo/renovate/gradle-9.x
-
-Update Gradle to v9.9.3 — antonio-bravo
-[detail](#f4473f0-details)
-
-<details id='f4473f0-details'>
-<summary>Changed files</summary>
-
-- gradle/wrapper/gradle-wrapper.properties [Modified]
-</details>
-
-
----
-## 86b960b (Nov 27, 2026 15:45:22)
-Update Gradle to v9.9.3 — renovate[bot]
-[detail](#86b960b-details)
-
-<details id='86b960b-details'>
-<summary>Changed files</summary>
-
-- gradle/wrapper/gradle-wrapper.properties [Modified]
 </details>
 
 
