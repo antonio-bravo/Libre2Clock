@@ -1,5 +1,31 @@
 # Changelog
 
+## eca2e31 (Dec 04, 2026 23:57:52)
+update docker — antonio-bravo
+[detail](#eca2e31-details)
+
+<details id='eca2e31-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
+- docker/frontend/src/lib/reportCalculator.ts [Modified]
+- docker/frontend/src/types.ts [Modified]
+</details>
+
+
+---
+## addfb5e (Dec 04, 2026 22:50:14)
+Update changelog — github-actions[bot]
+[detail](#addfb5e-details)
+
+<details id='addfb5e-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## c0e70df (Dec 04, 2026 23:50:00)
 update docker — antonio-bravo
 [detail](#c0e70df-details)
@@ -644,31 +670,6 @@ Update Node.js to v26 — renovate[bot]
 <summary>Changed files</summary>
 
 - docker/Dockerfile [Modified]
-</details>
-
-
----
-## 901d5a6 (Dec 04, 2026 20:19:42)
-Update dependency recharts to v3 — renovate[bot]
-[detail](#901d5a6-details)
-
-<details id='901d5a6-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-- docker/frontend/package.json [Modified]
-</details>
-
-
----
-## 7cabda3 (Dec 04, 2026 20:18:06)
-Update changelog — github-actions[bot]
-[detail](#7cabda3-details)
-
-<details id='7cabda3-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
 </details>
 
 
