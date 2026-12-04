@@ -1,5 +1,32 @@
 # Changelog
 
+## 08d98d1 (Dec 04, 2026 21:28:22)
+update packages — antonio-bravo
+[detail](#08d98d1-details)
+
+<details id='08d98d1-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+- docker/frontend/package.json [Modified]
+- docker/frontend/tsconfig.tsbuildinfo [Modified]
+- renovate.json [Modified]
+</details>
+
+
+---
+## e398955 (Dec 04, 2026 20:26:59)
+Update changelog — github-actions[bot]
+[detail](#e398955-details)
+
+<details id='e398955-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## ed620cc (Dec 04, 2026 21:26:46)
 Merge pull request #102 from antonio-bravo/renovate/recharts-3.x
 
@@ -713,40 +740,6 @@ Update changelog — github-actions[bot]
 [detail](#1f9fe74-details)
 
 <details id='1f9fe74-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 6e2b588 (Nov 26, 2026 12:15:18)
-fix correction intelligence apply to ranges — antonio-bravo
-[detail](#6e2b588-details)
-
-<details id='6e2b588-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/data/repository/GlucoseProcessor.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/components/ShareDialog.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/insulin/InsulinScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/login/LoginScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsBatteryScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsCloudScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsEmergencyScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsNightscoutScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsVoiceScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsWidgetScreen.kt [Modified]
-- app/src/test/java/com/tonio/libre2clock/ExampleUnitTest.kt [Modified]
-</details>
-
-
----
-## ae11612 (Nov 26, 2026 10:26:27)
-Update changelog — github-actions[bot]
-[detail](#ae11612-details)
-
-<details id='ae11612-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
