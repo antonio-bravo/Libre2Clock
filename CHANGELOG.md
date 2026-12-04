@@ -1,5 +1,31 @@
 # Changelog
 
+## 9d1e518 (Dec 04, 2026 21:24:20)
+Merge pull request #105 from antonio-bravo/renovate/node-26.x
+
+Update Node.js to v26 — antonio-bravo
+[detail](#9d1e518-details)
+
+<details id='9d1e518-details'>
+<summary>Changed files</summary>
+
+- docker/Dockerfile [Modified]
+</details>
+
+
+---
+## 72a0ca8 (Dec 04, 2026 20:24:06)
+Update changelog — github-actions[bot]
+[detail](#72a0ca8-details)
+
+<details id='72a0ca8-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## c95f296 (Dec 04, 2026 21:23:51)
 Merge pull request #90 from antonio-bravo/renovate/major-puppeteer
 
@@ -52,6 +78,18 @@ Update dependency lucide-react to v1 — antonio-bravo
 
 - docker/frontend/package-lock.json [Modified]
 - docker/frontend/package.json [Modified]
+</details>
+
+
+---
+## c1baefb (Dec 04, 2026 20:20:03)
+Update Node.js to v26 — renovate[bot]
+[detail](#c1baefb-details)
+
+<details id='c1baefb-details'>
+<summary>Changed files</summary>
+
+- docker/Dockerfile [Modified]
 </details>
 
 
@@ -741,44 +779,6 @@ Update Jetpack Compose & AndroidX UI — antonio-bravo
 <details id='f0c015e-details'>
 <summary>Changed files</summary>
 
-- gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## 3804c57 (Nov 26, 2026 10:03:31)
-Update Jetpack Compose & AndroidX UI — renovate[bot]
-[detail](#3804c57-details)
-
-<details id='3804c57-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## 569ffbe (Nov 26, 2026 10:03:06)
-Update changelog — github-actions[bot]
-[detail](#569ffbe-details)
-
-<details id='569ffbe-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 19a650c (Nov 26, 2026 11:02:50)
-dependandbot by groups — antonio-bravo
-[detail](#19a650c-details)
-
-<details id='19a650c-details'>
-<summary>Changed files</summary>
-
-- .github/dependanbot.yml [Modified]
-- .github/renovate.json [Modified]
 - gradle/libs.versions.toml [Modified]
 </details>
 
