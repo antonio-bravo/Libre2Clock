@@ -1,5 +1,29 @@
 # Changelog
 
+## c99a7f8 (Dec 04, 2026 22:11:03)
+fix(backend): use app.use fallback for Express 5 compatibility — antonio-bravo
+[detail](#c99a7f8-details)
+
+<details id='c99a7f8-details'>
+<summary>Changed files</summary>
+
+- docker/backend/server.js [Modified]
+</details>
+
+
+---
+## c35cf81 (Dec 04, 2026 20:33:21)
+Update changelog — github-actions[bot]
+[detail](#c35cf81-details)
+
+<details id='c35cf81-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 6d860b4 (Dec 04, 2026 21:33:07)
 Merge pull request #100 from antonio-bravo/renovate/firebase-13.x
 
@@ -657,30 +681,6 @@ explain MARD/Bias — antonio-bravo
 - app/src/main/java/com/tonio/libre2clock/ui/sensor/SensorLogsScreen.kt [Modified]
 - app/src/main/res/values-es/strings.xml [Modified]
 - app/src/main/res/values/strings.xml [Modified]
-</details>
-
-
----
-## 0f037b9 (Nov 26, 2026 21:50:43)
-Update changelog — github-actions[bot]
-[detail](#0f037b9-details)
-
-<details id='0f037b9-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 8314233 (Nov 26, 2026 22:50:28)
-restore VERSION_CODE yyyyMMddHH — antonio-bravo
-[detail](#8314233-details)
-
-<details id='8314233-details'>
-<summary>Changed files</summary>
-
-- app/build.gradle.kts [Modified]
 </details>
 
 
