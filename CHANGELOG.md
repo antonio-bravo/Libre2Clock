@@ -1,5 +1,37 @@
 # Changelog
 
+## b8e93ee (Dec 04, 2026 23:12:02)
+add missing parts to docker — antonio-bravo
+[detail](#b8e93ee-details)
+
+<details id='b8e93ee-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
+- docker/frontend/src/components/Dashboard.tsx [Modified]
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+- docker/frontend/src/index.css [Modified]
+- docker/frontend/src/lib/dashboardMetrics.ts [Deleted]
+- docker/frontend/src/lib/glucoseProcessor.ts [Modified]
+- docker/frontend/src/lib/reportCalculator.ts [Modified]
+- docker/frontend/src/types.ts [Modified]
+- docker/frontend/tsconfig.tsbuildinfo [Modified]
+</details>
+
+
+---
+## ff3ffef (Dec 04, 2026 21:56:37)
+Update changelog — github-actions[bot]
+[detail](#ff3ffef-details)
+
+<details id='ff3ffef-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 4301f6c (Dec 04, 2026 22:56:25)
 Merge pull request #107 from antonio-bravo/renovate/docker-dockerfile-1.x
 
@@ -636,63 +668,6 @@ web docker publish — antonio-bravo
 
 - .github/workflows/docker-publish.yml [Deleted]
 - .gitignore [Modified]
-</details>
-
-
----
-## 23eeee0 (Dec 04, 2026 19:47:23)
-Update changelog — github-actions[bot]
-[detail](#23eeee0-details)
-
-<details id='23eeee0-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## c97384b (Dec 04, 2026 20:47:06)
-web libre2clock — antonio-bravo
-[detail](#c97384b-details)
-
-<details id='c97384b-details'>
-<summary>Changed files</summary>
-
-- docker/.dockerignore [Deleted]
-- docker/.env.example [Deleted]
-- docker/Dockerfile [Deleted]
-- docker/README.md [Deleted]
-- docker/backend/package-lock.json [Deleted]
-- docker/backend/package.json [Deleted]
-- docker/backend/server.js [Deleted]
-- docker/docker-compose.yml [Deleted]
-- docker/frontend/index.html [Deleted]
-- docker/frontend/package-lock.json [Deleted]
-- docker/frontend/package.json [Deleted]
-- docker/frontend/src/App.tsx [Deleted]
-- docker/frontend/src/components/AgpReportScreen.tsx [Deleted]
-- docker/frontend/src/components/CapillaryScreen.tsx [Deleted]
-- docker/frontend/src/components/Dashboard.tsx [Deleted]
-- docker/frontend/src/components/DirectSourceModal.tsx [Deleted]
-- docker/frontend/src/components/FirebaseSetupModal.tsx [Deleted]
-- docker/frontend/src/components/InsulinHub.tsx [Deleted]
-- docker/frontend/src/components/SensorLogsScreen.tsx [Deleted]
-- docker/frontend/src/components/SettingsScreen.tsx [Deleted]
-- docker/frontend/src/hooks/useCloudSync.ts [Deleted]
-- docker/frontend/src/index.css [Deleted]
-- docker/frontend/src/lib/firebase.ts [Deleted]
-- docker/frontend/src/lib/glucoseApi.ts [Deleted]
-- docker/frontend/src/lib/glucoseProcessor.ts [Deleted]
-- docker/frontend/src/lib/insulinProcessor.ts [Deleted]
-- docker/frontend/src/lib/reportCalculator.ts [Deleted]
-- docker/frontend/src/main.tsx [Deleted]
-- docker/frontend/src/types.ts [Deleted]
-- docker/frontend/src/vite-env.d.ts [Deleted]
-- docker/frontend/tsconfig.json [Deleted]
-- docker/frontend/tsconfig.tsbuildinfo [Deleted]
-- docker/frontend/vite.config.ts [Deleted]
-- docker/render.yaml [Deleted]
 </details>
 
 
