@@ -1,5 +1,43 @@
 # Changelog
 
+## 4301f6c (Dec 04, 2026 22:56:25)
+Merge pull request #107 from antonio-bravo/renovate/docker-dockerfile-1.x
+
+Update docker/dockerfile Docker tag to v1.29 — antonio-bravo
+[detail](#4301f6c-details)
+
+<details id='4301f6c-details'>
+<summary>Changed files</summary>
+
+- docker/Dockerfile [Modified]
+</details>
+
+
+---
+## 00a7861 (Dec 04, 2026 21:56:09)
+Update docker/dockerfile Docker tag to v1.29 — renovate[bot]
+[detail](#00a7861-details)
+
+<details id='00a7861-details'>
+<summary>Changed files</summary>
+
+- docker/Dockerfile [Modified]
+</details>
+
+
+---
+## c9907d9 (Dec 04, 2026 21:55:33)
+Update changelog — github-actions[bot]
+[detail](#c9907d9-details)
+
+<details id='c9907d9-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 475104d (Dec 04, 2026 22:55:21)
 Merge pull request #108 from antonio-bravo/renovate/node-26.x
 
@@ -655,44 +693,6 @@ web libre2clock — antonio-bravo
 - docker/frontend/tsconfig.tsbuildinfo [Deleted]
 - docker/frontend/vite.config.ts [Deleted]
 - docker/render.yaml [Deleted]
-</details>
-
-
----
-## 2ade1a2 (Dec 04, 2026 09:58:12)
-Update changelog — github-actions[bot]
-[detail](#2ade1a2-details)
-
-<details id='2ade1a2-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 8ec0a07 (Dec 04, 2026 09:57:59)
-Update dependency org.jetbrains.kotlin.plugin.serialization to v2.5.0 (#94)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#8ec0a07-details)
-
-<details id='8ec0a07-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## 3a265bd (Dec 04, 2026 03:00:50)
-Update changelog — github-actions[bot]
-[detail](#3a265bd-details)
-
-<details id='3a265bd-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
 </details>
 
 
