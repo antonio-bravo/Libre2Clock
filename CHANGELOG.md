@@ -1,5 +1,31 @@
 # Changelog
 
+## 9ab2a31 (Dec 04, 2026 03:00:33)
+Update dependency org.jetbrains.kotlin.plugin.compose to v2.5.0 (#93)
+
+Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
+[detail](#9ab2a31-details)
+
+<details id='9ab2a31-details'>
+<summary>Changed files</summary>
+
+- gradle/libs.versions.toml [Modified]
+</details>
+
+
+---
+## d3896b7 (Dec 03, 2026 13:45:53)
+Update changelog — github-actions[bot]
+[detail](#d3896b7-details)
+
+<details id='d3896b7-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 0f685d1 (Dec 03, 2026 13:45:43)
 Update dependency androidx.compose:compose-bom to v2026.12.00 (#92)
 
@@ -719,32 +745,6 @@ Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> 
 [detail](#9196331-details)
 
 <details id='9196331-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## bbbf10f (Nov 23, 2026 12:11:19)
-Update changelog — github-actions[bot]
-[detail](#bbbf10f-details)
-
-<details id='bbbf10f-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 0423803 (Nov 23, 2026 12:11:00)
-Update dependency androidx.camera:camera-lifecycle to v1.7.0 (#70)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#0423803-details)
-
-<details id='0423803-details'>
 <summary>Changed files</summary>
 
 - gradle/libs.versions.toml [Modified]
