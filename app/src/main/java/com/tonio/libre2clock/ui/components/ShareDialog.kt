@@ -37,7 +37,7 @@ fun ShareDialog(
     followersList: List<FollowerInfo>,
     followedPatients: List<FollowedPatient>,
     activePatientUid: String?,
-    onGenerateInvite: (String, Long?, (Result<ShareInvite>) -> Unit) -> Unit,
+    onGenerateInvite: (String, Long?, Boolean, (Result<ShareInvite>) -> Unit) -> Unit,
     onRedeemInvite: (String, String?, (Result<FollowedPatient>) -> Unit) -> Unit,
     onRevokeFollower: (String, (Result<Unit>) -> Unit) -> Unit,
     onSelectPatient: (String) -> Unit
@@ -96,6 +96,7 @@ fun ShareDialog(
                     var labelInput by remember { mutableStateOf("") }
                     var selectedExpiryType by remember { mutableIntStateOf(0) } // 0: No limit, 1: 7d, 2: 30d, 3: Custom
                     var customExpiryMs by remember { mutableStateOf<Long?>(null) }
+                    var multiUse by remember { mutableStateOf(false) }
                     var showDatePicker by remember { mutableStateOf(false) }
                     val datePickerState = rememberDatePickerState()
 
@@ -174,6 +175,29 @@ fun ShareDialog(
                         )
                     }
 
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "Código multiuso (solo lectura)",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                "Ideal para el contenedor web o varios dispositivos sin caducar tras el primer uso.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = multiUse,
+                            onCheckedChange = { multiUse = it }
+                        )
+                    }
+
                     val followerLabelRequiredMsg = stringResource(R.string.share_follower_label)
                     Button(
                         onClick = {
@@ -182,7 +206,7 @@ fun ShareDialog(
                                 return@Button
                             }
                             isGenerating = true
-                            onGenerateInvite(labelInput, targetExpiresAtMs) { result ->
+                            onGenerateInvite(labelInput, targetExpiresAtMs, multiUse) { result ->
                                 isGenerating = false
                                 result.fold(
                                     onSuccess = { invite ->

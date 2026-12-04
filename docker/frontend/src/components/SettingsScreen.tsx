@@ -44,7 +44,7 @@ interface Props {
   onSaveCloudSettings: (next: CloudSettings) => Promise<void>;
   onSaveSosConfig: (next: SosConfig) => void;
   onSaveVoiceConfig: (next: VoiceAlarmConfig) => void;
-  onGenerateInvite: () => Promise<string>;
+  onGenerateInvite: (multiUse?: boolean) => Promise<string>;
   onRevokeFollower: (uid: string) => Promise<void>;
   onRestoreBackup: (payload: Record<string, unknown>) => Promise<void>;
   userEmail?: string;
@@ -82,7 +82,7 @@ export const SettingsScreen: React.FC<Props> = ({
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [testingSos, setTestingSos] = useState(false);
-  const [inviteCode, setInviteCode] = useState<string | null>(null);
+  const [inviteInfo, setInviteInfo] = useState<{ code: string; multiUse: boolean } | null>(null);
   const [generatingInvite, setGeneratingInvite] = useState(false);
   const [restoring, setRestoring] = useState(false);
 
@@ -177,12 +177,12 @@ export const SettingsScreen: React.FC<Props> = ({
     }
   };
 
-  const handleGenerateInvite = async () => {
+  const handleGenerateInvite = async (multiUse: boolean = false) => {
     setGeneratingInvite(true);
     setStatusMsg(null);
     try {
-      const code = await onGenerateInvite();
-      setInviteCode(code);
+      const code = await onGenerateInvite(multiUse);
+      setInviteInfo({ code, multiUse });
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : 'Error generando código');
     } finally {
@@ -591,28 +591,57 @@ export const SettingsScreen: React.FC<Props> = ({
               <Share2 className="h-5 w-5 text-cyan-400" />
               <h3 className="text-base font-semibold text-white">Compartir con Cuidadores / Seguidores</h3>
             </div>
-            <button
-              type="button"
-              disabled={generatingInvite}
-              onClick={handleGenerateInvite}
-              className="rounded-xl bg-slate-800 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-slate-700"
-            >
-              {generatingInvite ? 'Generando...' : 'Generar Código de Invitación'}
-            </button>
-          </div>
-
-          {inviteCode && (
-            <div className="flex items-center justify-between rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-4 py-2.5">
-              <span className="text-xs text-cyan-200">
-                Código de un solo uso: <b className="ml-1 font-mono text-base text-white">{inviteCode}</b>
-              </span>
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => navigator.clipboard.writeText(inviteCode)}
-                className="flex items-center gap-1 text-xs text-cyan-300 hover:underline"
+                disabled={generatingInvite}
+                onClick={() => handleGenerateInvite(false)}
+                className="rounded-xl bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
               >
-                <Copy className="h-3.5 w-3.5" /> Copiar
+                {generatingInvite ? 'Generando...' : 'Código 1 Uso'}
               </button>
+              <button
+                type="button"
+                disabled={generatingInvite}
+                onClick={() => handleGenerateInvite(true)}
+                className="rounded-xl bg-cyan-500/15 border border-cyan-500/40 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/25"
+              >
+                {generatingInvite ? 'Generando...' : 'Código Multiuso (Solo Lectura)'}
+              </button>
+            </div>
+          </div>
+
+          {inviteInfo && (
+            <div className="space-y-2 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-4 py-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-cyan-200">
+                  {inviteInfo.multiUse ? 'Código multiuso (solo lectura):' : 'Código de un solo uso:'}{' '}
+                  <b className="ml-1 font-mono text-base text-white">{inviteInfo.code}</b>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => navigator.clipboard.writeText(inviteInfo.code)}
+                  className="flex items-center gap-1 text-xs text-cyan-300 hover:underline"
+                >
+                  <Copy className="h-3.5 w-3.5" /> Copiar código
+                </button>
+              </div>
+              {inviteInfo.multiUse && (
+                <div className="flex items-center justify-between border-t border-cyan-500/20 pt-2 text-[11px] text-slate-300">
+                  <span className="truncate pr-2">
+                    URL directa: {window.location.origin}/?code={inviteInfo.code}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigator.clipboard.writeText(`${window.location.origin}/?code=${inviteInfo.code}`)
+                    }
+                    className="shrink-0 text-cyan-300 hover:underline"
+                  >
+                    Copiar URL
+                  </button>
+                </div>
+              )}
             </div>
           )}
 

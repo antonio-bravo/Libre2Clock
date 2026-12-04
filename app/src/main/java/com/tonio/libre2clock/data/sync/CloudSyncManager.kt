@@ -816,7 +816,11 @@ class CloudSyncManager(
         return "$part1-$part2"
     }
 
-    suspend fun generateShareInvite(label: String, expiresAtMs: Long? = null): Result<ShareInvite> {
+    suspend fun generateShareInvite(
+        label: String,
+        expiresAtMs: Long? = null,
+        multiUse: Boolean = false
+    ): Result<ShareInvite> {
         return try {
             val user = authManager.user.value ?: throw Exception("Debes haber iniciado sesión con Google para compartir datos.")
             val patientId = preferenceManager.patientId.first() ?: throw Exception("ID de paciente no encontrado. Inicia sesión en LibreLinkUp primero.")
@@ -831,7 +835,8 @@ class CloudSyncManager(
                 createdAtMs = System.currentTimeMillis(),
                 expiresAtMs = expiresAtMs,
                 isUsed = false,
-                active = true
+                active = true,
+                multiUse = multiUse
             )
 
             firestore.collection("share_invites").document(code).set(invite).await()
@@ -866,15 +871,17 @@ class CloudSyncManager(
             if (!invite.active) {
                 throw Exception("Esta invitación ya no está activa.")
             }
-            if (invite.isUsed) {
+            if (invite.isUsed && !invite.multiUse) {
                 throw Exception("Este código ya ha sido canjeado.")
             }
             if (invite.expiresAtMs != null && invite.expiresAtMs < System.currentTimeMillis()) {
                 throw Exception("Este código de invitación ha caducado.")
             }
 
-            // Marcar código como usado
-            inviteDoc.reference.update("isUsed", true).await()
+            // Marcar código como usado solo si no es multiuso
+            if (!invite.multiUse) {
+                inviteDoc.reference.update("isUsed", true).await()
+            }
 
             // Registrar al seguidor en la lista del paciente
             val followerInfo = FollowerInfo(

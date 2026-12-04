@@ -1,5 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  onAuthStateChanged,
+  signInAnonymously,
+  signInWithPopup,
+  signOut,
+  type User
+} from 'firebase/auth';
 import {
   Activity,
   Cloud,
@@ -200,6 +206,39 @@ export function App() {
       setAuthError(err instanceof Error ? err.message : 'Error al iniciar sesión con Google');
     }
   };
+
+  const handleAnonymousCodeLogin = async (rawCode: string) => {
+    const services = getFirebaseServices();
+    if (!services) {
+      setShowFbModal(true);
+      return;
+    }
+    const clean = rawCode.trim().toUpperCase();
+    if (!clean) return;
+    setAuthError(null);
+    try {
+      const activeUser = services.auth.currentUser || (await signInAnonymously(services.auth)).user;
+      const res = await redeemShareInvite(clean, activeUser);
+      setFollowOwnerUid(res.patientUid);
+      setPatientId(res.patientId);
+      localStorage.setItem('libre2clock_follow_uid', res.patientUid);
+      localStorage.setItem('libre2clock_patient_id', res.patientId);
+      setInviteCode('');
+      setInviteMsg(`Conectado en modo solo lectura (${res.patientName || res.patientId})`);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Código de acceso inválido');
+    }
+  };
+
+  // Auto-connect if ?code=XXXXXX is present in the URL
+  useEffect(() => {
+    if (!fbConfigured || authLoading) return;
+    const params = new URLSearchParams(window.location.search);
+    const urlCode = params.get('code');
+    if (urlCode && !user) {
+      handleAnonymousCodeLogin(urlCode);
+    }
+  }, [fbConfigured, authLoading, user]);
 
   const handleSignOut = async () => {
     const services = getFirebaseServices();
@@ -437,6 +476,33 @@ export function App() {
               <LogIn className="h-4 w-4" />
               Continuar con Google
             </button>
+
+            <div className="my-6 flex items-center gap-3 text-xs text-slate-500">
+              <div className="h-px flex-1 bg-slate-800" />
+              <span>o acceso solo lectura</span>
+              <div className="h-px flex-1 bg-slate-800" />
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleAnonymousCodeLogin(inviteCode);
+              }}
+              className="flex gap-2"
+            >
+              <input
+                value={inviteCode}
+                onChange={(e) => setInviteCode(e.target.value)}
+                placeholder="Código multiuso / seguidor"
+                className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white uppercase focus:border-cyan-500 focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-4 py-2.5 text-sm font-semibold text-cyan-300 hover:bg-cyan-500/25"
+              >
+                Entrar
+              </button>
+            </form>
           </div>
         ) : (
           <div className="space-y-6">

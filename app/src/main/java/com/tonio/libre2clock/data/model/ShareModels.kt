@@ -19,7 +19,8 @@ data class ShareInvite(
     @PropertyName("createdAtMs") val createdAtMs: Long = System.currentTimeMillis(),
     @PropertyName("expiresAtMs") val expiresAtMs: Long? = null,
     @get:PropertyName("isUsed") @set:PropertyName("isUsed") var isUsed: Boolean = false,
-    @get:PropertyName("active") @set:PropertyName("active") var active: Boolean = true
+    @get:PropertyName("active") @set:PropertyName("active") var active: Boolean = true,
+    @get:PropertyName("multiUse") @set:PropertyName("multiUse") var multiUse: Boolean = false
 )
 
 @Keep

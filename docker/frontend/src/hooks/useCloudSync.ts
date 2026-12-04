@@ -303,9 +303,10 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     }
   };
 
-  const redeemShareInvite = async (code: string) => {
+  const redeemShareInvite = async (code: string, userOverride?: User) => {
     const services = getFirebaseServices();
-    if (!services || !user) throw new Error('Debes iniciar sesión primero');
+    const activeUser = userOverride || user;
+    if (!services || !activeUser) throw new Error('Debes iniciar sesión primero');
     const normalized = code.trim().toUpperCase();
     const inviteRef = doc(services.db, 'share_invites', normalized);
     const snap = await getDoc(inviteRef);
@@ -314,31 +315,51 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       ownerUid: string;
       patientId: string;
       patientName?: string;
+      label?: string;
       isUsed?: boolean;
+      active?: boolean;
+      expiresAtMs?: number | null;
+      multiUse?: boolean;
     };
-    if (invite.isUsed) throw new Error('Este código ya fue utilizado');
+    if (invite.active === false) {
+      throw new Error('Esta invitación ya no está activa');
+    }
+    if (invite.isUsed && !invite.multiUse) {
+      throw new Error('Este código de un solo uso ya fue utilizado');
+    }
+    if (invite.expiresAtMs && invite.expiresAtMs < Date.now()) {
+      throw new Error('Este código de invitación ha caducado');
+    }
 
     await setDoc(
-      doc(services.db, 'users', invite.ownerUid, 'followers', user.uid),
+      doc(services.db, 'users', invite.ownerUid, 'followers', activeUser.uid),
       {
-        uid: user.uid,
-        email: user.email || '',
-        displayName: user.displayName || 'Seguidor Web',
+        uid: activeUser.uid,
+        followerUid: activeUser.uid,
+        email: activeUser.email || '',
+        displayName:
+          activeUser.displayName ||
+          invite.label ||
+          (invite.multiUse ? 'Contenedor Web (Solo Lectura)' : 'Seguidor Web'),
+        label: invite.label || 'Contenedor Web',
         active: true,
-        addedAt: Date.now()
+        addedAt: Date.now(),
+        createdAtMs: Date.now()
       },
       { merge: true }
     );
-    await setDoc(inviteRef, { isUsed: true }, { merge: true });
+    if (!invite.multiUse) {
+      await setDoc(inviteRef, { isUsed: true }, { merge: true });
+    }
 
     return {
       patientUid: invite.ownerUid,
       patientId: invite.patientId,
-      patientName: invite.patientName
+      patientName: invite.patientName || invite.label
     };
   };
 
-  const generateShareInvite = async (): Promise<string> => {
+  const generateShareInvite = async (multiUse: boolean = false): Promise<string> => {
     const services = getFirebaseServices();
     if (!services || !user || !patientId || ownerUidOverride) {
       throw new Error('No autorizado para generar invitaciones');
@@ -354,7 +375,8 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       patientId,
       patientName: settings.patientName || user.displayName || 'Paciente',
       createdAtMs: Date.now(),
-      isUsed: false
+      isUsed: false,
+      multiUse
     });
     return code;
   };
