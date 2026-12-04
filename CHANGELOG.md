@@ -1,5 +1,33 @@
 # Changelog
 
+## 582e808 (Dec 04, 2026 23:46:47)
+update docker — antonio-bravo
+[detail](#582e808-details)
+
+<details id='582e808-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+- docker/frontend/src/lib/glucoseProcessor.ts [Modified]
+- docker/frontend/src/lib/reportCalculator.ts [Modified]
+- docker/frontend/src/types.ts [Modified]
+</details>
+
+
+---
+## 61553df (Dec 04, 2026 22:37:03)
+Update changelog — github-actions[bot]
+[detail](#61553df-details)
+
+<details id='61553df-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## dac7e1f (Dec 04, 2026 23:36:48)
 docker front — antonio-bravo
 [detail](#dac7e1f-details)
@@ -644,33 +672,6 @@ Update changelog — github-actions[bot]
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
-</details>
-
-
----
-## e77b34e (Dec 04, 2026 21:16:08)
-fix(docker) package and workflow — antonio-bravo
-[detail](#e77b34e-details)
-
-<details id='e77b34e-details'>
-<summary>Changed files</summary>
-
-- .github/workflows/docker-publish.yml [Modified]
-- docker/frontend/package-lock.json [Modified]
-- docker/frontend/package.json [Modified]
-</details>
-
-
----
-## b2f67f6 (Dec 04, 2026 19:49:44)
-Update dependency typescript to v7 — renovate[bot]
-[detail](#b2f67f6-details)
-
-<details id='b2f67f6-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-- docker/frontend/package.json [Modified]
 </details>
 
 
