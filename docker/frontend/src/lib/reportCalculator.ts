@@ -7,7 +7,7 @@ import {
   ReportMetrics
 } from '../types';
 import { getMeasurementEpochMs, getRawGlucoseValue } from './glucoseProcessor';
-import { parseFlexibleTimestamp } from './insulinProcessor';
+import { calculateDoseIOB, parseFlexibleTimestamp } from './insulinProcessor';
 
 function percentile(sorted: number[], p: number): number {
   if (sorted.length === 0) return 0;
@@ -156,6 +156,10 @@ export function calculateReportMetrics(
     p50: 0,
     p75: 0,
     p95: 0,
+    avgGlucose: 0,
+    avgRapidU: 0,
+    avgSlowU: 0,
+    avgRapidIob: 0,
     count: 0
   }));
 
@@ -226,6 +230,7 @@ export function calculateReportMetrics(
     string,
     {
       sumCal: number;
+      sumSqCal: number;
       sumRaw: number;
       minCal: number;
       maxCal: number;
@@ -244,6 +249,7 @@ export function calculateReportMetrics(
     if (!row) {
       row = {
         sumCal: 0,
+        sumSqCal: 0,
         sumRaw: 0,
         minCal: Number.MAX_VALUE,
         maxCal: 0,
@@ -289,6 +295,7 @@ export function calculateReportMetrics(
     const dKey = localDateStr(item.ms);
     const dayRow = ensureDay(dKey);
     dayRow.sumCal += item.cal;
+    dayRow.sumSqCal += item.cal * item.cal;
     dayRow.sumRaw += item.raw;
     if (item.cal < dayRow.minCal) dayRow.minCal = item.cal;
     if (item.cal > dayRow.maxCal) dayRow.maxCal = item.cal;
@@ -320,13 +327,44 @@ export function calculateReportMetrics(
   let totalInsulin = 0;
   let basal = 0;
   let bolus = 0;
+  const hourlyRapid = Array(24).fill(0) as number[];
+  const hourlySlow = Array(24).fill(0) as number[];
+  const hourlyRapidIob = Array(24).fill(0) as number[];
   for (const d of doses) {
     if (d.isDeleted) continue;
     const ms = parseFlexibleTimestamp(d.timestamp);
     if (ms === null || ms < cutoffMs || ms > endMs) continue;
     totalInsulin += d.units;
-    if (d.type === 'SLOW') basal += d.units;
-    else bolus += d.units;
+    const doseDate = new Date(ms);
+    const hr = doseDate.getHours();
+    if (d.type === 'SLOW') {
+      basal += d.units;
+      hourlySlow[hr] += d.units;
+    } else {
+      bolus += d.units;
+      hourlyRapid[hr] += d.units;
+
+      // Accumulate active IOB curve across subsequent hours (4-stage decay)
+      const durHours = Math.ceil((d.durationMinutes || 240) / 60);
+      for (let offset = 0; offset <= durHours; offset++) {
+        const checkMs =
+          new Date(
+            doseDate.getFullYear(),
+            doseDate.getMonth(),
+            doseDate.getDate(),
+            hr + offset,
+            30,
+            0,
+            0
+          ).getTime();
+        if (checkMs < ms) continue;
+        const iob = calculateDoseIOB(d, checkMs);
+        if (iob > 0.01) {
+          const targetHour = (hr + offset) % 24;
+          hourlyRapidIob[targetHour] += iob;
+        }
+      }
+    }
 
     const dKey = localDateStr(ms);
     const dayRow = ensureDay(dKey);
@@ -343,24 +381,32 @@ export function calculateReportMetrics(
 
   const dailyRows: DailyReportRow[] = Array.from(dailyMap.entries())
     .sort((a, b) => b[0].localeCompare(a[0]))
-    .map(([date, r]) => ({
-      date,
-      avgCal: r.count > 0 ? r.sumCal / r.count : 0,
-      avgRaw: r.count > 0 ? r.sumRaw / r.count : 0,
-      minCal: r.count > 0 ? r.minCal : 0,
-      maxCal: r.count > 0 ? r.maxCal : 0,
-      tirPct: r.count > 0 ? (r.tir / r.count) * 100 : 0,
-      tbrPct: r.count > 0 ? (r.tbr / r.count) * 100 : 0,
-      tarPct: r.count > 0 ? (r.tar / r.count) * 100 : 0,
-      readingsCount: r.count,
-      rapidUnits: r.rapid,
-      slowUnits: r.slow,
-      totalInsulin: r.rapid + r.slow,
-      carbsGrams: r.carbs
-    }));
+    .map(([date, r]) => {
+      const avgC = r.count > 0 ? r.sumCal / r.count : 0;
+      const varC = r.count > 0 ? Math.max(0, r.sumSqCal / r.count - avgC * avgC) : 0;
+      const cvC = avgC > 0 ? (Math.sqrt(varC) / avgC) * 100 : 0;
+      return {
+        date,
+        avgCal: avgC,
+        avgRaw: r.count > 0 ? r.sumRaw / r.count : 0,
+        minCal: r.count > 0 ? r.minCal : 0,
+        maxCal: r.count > 0 ? r.maxCal : 0,
+        tirPct: r.count > 0 ? (r.tir / r.count) * 100 : 0,
+        tbrPct: r.count > 0 ? (r.tbr / r.count) * 100 : 0,
+        tarPct: r.count > 0 ? (r.tar / r.count) * 100 : 0,
+        cvPct: cvC,
+        readingsCount: r.count,
+        rapidUnits: r.rapid,
+        slowUnits: r.slow,
+        totalInsulin: r.rapid + r.slow,
+        carbsGrams: r.carbs
+      };
+    });
 
+  const activeDaysForInsulin = Math.max(1, dailyMap.size || effectiveDays);
   const agpBuckets: AgpHourBucket[] = hourlyValues.map((vals, hour) => {
     const sorted = [...vals].sort((a, b) => a - b);
+    const avgG = sorted.length > 0 ? sorted.reduce((a, b) => a + b, 0) / sorted.length : 0;
     return {
       hour,
       label: `${String(hour).padStart(2, '0')}:00`,
@@ -369,6 +415,10 @@ export function calculateReportMetrics(
       p50: Math.round(percentile(sorted, 50)),
       p75: Math.round(percentile(sorted, 75)),
       p95: Math.round(percentile(sorted, 95)),
+      avgGlucose: Math.round(avgG),
+      avgRapidU: Math.round((hourlyRapid[hour] / activeDaysForInsulin) * 100) / 100,
+      avgSlowU: Math.round((hourlySlow[hour] / activeDaysForInsulin) * 100) / 100,
+      avgRapidIob: Math.round((hourlyRapidIob[hour] / activeDaysForInsulin) * 100) / 100,
       count: sorted.length
     };
   });

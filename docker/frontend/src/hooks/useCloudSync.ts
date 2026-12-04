@@ -132,6 +132,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     (async () => {
       const cutoff90dMs = Date.now() - 92 * 86400000;
       let lastDoc: QueryDocumentSnapshot | null = null;
+      const accumulated: GlucoseMeasurement[] = [];
       for (let page = 0; page < 150; page++) {
         if (cancelled) break;
         const q: Query = lastDoc
@@ -143,13 +144,23 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
           id: d.id,
           ...(d.data() as GlucoseMeasurement)
         }));
-        mergeGlucoseDocs(items);
+        accumulated.push(...items);
+        if (page % 5 === 4) {
+          mergeGlucoseDocs(accumulated.splice(0, accumulated.length));
+        }
         lastDoc = snap.docs[snap.docs.length - 1];
         const oldestMs = getMeasurementEpochMs(items[items.length - 1]);
         if (oldestMs > 0 && oldestMs < cutoff90dMs) break;
         if (snap.docs.length < 1000) break;
       }
-    })().catch(() => {});
+      if (!cancelled && accumulated.length > 0) {
+        mergeGlucoseDocs(accumulated);
+      }
+    })().catch((err) => {
+      if (!cancelled) {
+        setSyncError(`Error cargando historial 90d: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    });
 
     const unsubDoses = onSnapshot(
       collection(db, ...basePath, 'insulin_doses'),

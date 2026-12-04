@@ -29,7 +29,8 @@ import {
   loadDirectSourceSession,
   saveDirectSourceSession
 } from './lib/glucoseApi';
-import { getRawGlucoseValue } from './lib/glucoseProcessor';
+import { formatDate } from './lib/dateFormat';
+import { getMeasurementEpochMs, getRawGlucoseValue } from './lib/glucoseProcessor';
 import { FirebaseSetupModal } from './components/FirebaseSetupModal';
 import { DirectSourceModal } from './components/DirectSourceModal';
 import { Dashboard } from './components/Dashboard';
@@ -389,7 +390,11 @@ export function App() {
                 />
                 <span>
                   {syncStatus === 'connected'
-                    ? `Firestore Sync Activo (${glucose.length} lecturas)`
+                    ? `Firestore Sync Activo (${glucose.length} lect.${
+                        glucose.length > 0
+                          ? ` • desde ${formatDate(getMeasurementEpochMs(glucose[glucose.length - 1]))}`
+                          : ''
+                      })`
                     : syncStatus === 'syncing'
                       ? 'Sincronizando...'
                       : syncStatus === 'error'
@@ -513,7 +518,7 @@ export function App() {
                   { id: 'dashboard', label: 'Dashboard', icon: Activity },
                   { id: 'insulin', label: 'Insulina & Bolo', icon: Syringe },
                   { id: 'capillary', label: 'Capilares', icon: Droplet },
-                  { id: 'agp', label: 'Informe AGP', icon: FileBarChart },
+                  { id: 'agp', label: 'Informes', icon: FileBarChart },
                   { id: 'sensors', label: 'Sensores', icon: Cpu },
                   { id: 'settings', label: 'Ajustes & SOS', icon: Sliders }
                 ].map((item) => {

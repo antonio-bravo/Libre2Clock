@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import {
   Area,
+  Bar,
   CartesianGrid,
   ComposedChart,
+  Legend,
   Line,
   ReferenceArea,
   ResponsiveContainer,
@@ -65,6 +67,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   });
   const [useCalibrated, setUseCalibrated] = useState(true);
+  const [showInsulinOnAgp, setShowInsulinOnAgp] = useState(true);
 
   const customRange = useMemo(() => {
     if (!useCustomRange) return undefined;
@@ -421,6 +424,35 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                 </div>
               </div>
             </div>
+
+            {/* 24h Glucose Line + Average Insulin Bar Chart */}
+            <div className="mt-5 border-t border-slate-800/80 pt-4">
+              <div className="mb-2 text-xs font-semibold text-slate-300">
+                Glucosa Media (línea) vs Insulina Promedio por Hora (barras)
+              </div>
+              <div className="h-56 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart data={metrics.agpBuckets} margin={{ top: 5, right: 5, left: -15, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                    <XAxis dataKey="label" stroke="#64748b" fontSize={10} minTickGap={15} />
+                    <YAxis yAxisId="gluc" domain={[40, 260]} stroke="#f59e0b" fontSize={10} />
+                    <YAxis yAxisId="ins" orientation="right" stroke="#06b6d4" fontSize={10} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#0f172a',
+                        borderColor: '#334155',
+                        borderRadius: '12px',
+                        fontSize: '11px'
+                      }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: '11px' }} />
+                    <Bar yAxisId="ins" dataKey="avgRapidU" name="Rápida prom. (U)" stackId="ins" fill="#06b6d4" radius={[3, 3, 0, 0]} />
+                    <Bar yAxisId="ins" dataKey="avgSlowU" name="Lenta prom. (U)" stackId="ins" fill="#8b5cf6" radius={[3, 3, 0, 0]} />
+                    <Line yAxisId="gluc" type="monotone" dataKey="avgGlucose" name="Glucosa media (mg/dL)" stroke="#f59e0b" strokeWidth={2.5} dot={false} />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
           </div>
 
           <div className="print-card rounded-3xl border border-slate-800 bg-slate-900/70 p-5">
@@ -470,15 +502,29 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
       {/* AGP 24h Curve */}
       {showAgpChart && (
         <div className="print-card rounded-3xl border border-slate-800 bg-slate-900/70 p-5">
-          <h3 className="mb-4 text-sm font-semibold text-white">
-            Perfil Ambulatorio de Glucosa (AGP 24h — Percentiles P5, P25, Mediana, P75, P95)
-          </h3>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-white">
+              Perfil Ambulatorio de Glucosa (AGP 24h — Percentiles P5, P25, Mediana, P75, P95)
+            </h3>
+            <label className="no-print flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+              <input
+                type="checkbox"
+                checked={showInsulinOnAgp}
+                onChange={(e) => setShowInsulinOnAgp(e.target.checked)}
+                className="rounded accent-violet-500"
+              />
+              Mostrar curva de insulina activa (IOB)
+            </label>
+          </div>
           <div className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={metrics.agpBuckets} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                 <XAxis dataKey="label" stroke="#64748b" fontSize={11} />
-                <YAxis domain={[40, 320]} stroke="#64748b" fontSize={11} />
+                <YAxis yAxisId="gluc" domain={[40, 320]} stroke="#64748b" fontSize={11} />
+                {showInsulinOnAgp && (
+                  <YAxis yAxisId="iob" orientation="right" stroke="#a855f7" fontSize={11} />
+                )}
                 <Tooltip
                   contentStyle={{
                     backgroundColor: '#0f172a',
@@ -487,12 +533,24 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                     fontSize: '12px'
                   }}
                 />
-                <ReferenceArea y1={70} y2={180} fill="#10b981" fillOpacity={0.08} />
-                <Area type="monotone" dataKey="p95" name="P95" stroke="none" fill="#0ea5e9" fillOpacity={0.12} />
-                <Area type="monotone" dataKey="p75" name="P75" stroke="#38bdf8" strokeWidth={1} fill="#0ea5e9" fillOpacity={0.22} />
-                <Line type="monotone" dataKey="p50" name="Mediana (P50)" stroke="#22d3ee" strokeWidth={3} dot={false} />
-                <Line type="monotone" dataKey="p25" name="P25" stroke="#38bdf8" strokeWidth={1} strokeDasharray="3 3" dot={false} />
-                <Line type="monotone" dataKey="p5" name="P5" stroke="#64748b" strokeWidth={1} strokeDasharray="2 2" dot={false} />
+                <ReferenceArea yAxisId="gluc" y1={70} y2={180} fill="#10b981" fillOpacity={0.08} />
+                <Area yAxisId="gluc" type="monotone" dataKey="p95" name="P95" stroke="none" fill="#0ea5e9" fillOpacity={0.12} />
+                <Area yAxisId="gluc" type="monotone" dataKey="p75" name="P75" stroke="#38bdf8" strokeWidth={1} fill="#0ea5e9" fillOpacity={0.22} />
+                <Line yAxisId="gluc" type="monotone" dataKey="p50" name="Mediana (P50)" stroke="#22d3ee" strokeWidth={3} dot={false} />
+                <Line yAxisId="gluc" type="monotone" dataKey="p25" name="P25" stroke="#38bdf8" strokeWidth={1} strokeDasharray="3 3" dot={false} />
+                <Line yAxisId="gluc" type="monotone" dataKey="p5" name="P5" stroke="#64748b" strokeWidth={1} strokeDasharray="2 2" dot={false} />
+                {showInsulinOnAgp && (
+                  <Area
+                    yAxisId="iob"
+                    type="monotone"
+                    dataKey="avgRapidIob"
+                    name="Insulina activa prom. (IOB U)"
+                    stroke="#a855f7"
+                    strokeWidth={2}
+                    fill="#a855f7"
+                    fillOpacity={0.15}
+                  />
+                )}
               </ComposedChart>
             </ResponsiveContainer>
           </div>
@@ -515,7 +573,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                   <th className="py-2 pr-3">TIR / TBR / TAR</th>
                   <th className="py-2 pr-3">Insulina (R / L / Tot)</th>
                   <th className="py-2 pr-3">HC</th>
-                  <th className="py-2">Lect.</th>
+                  <th className="py-2">CV%</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70 text-slate-200">
@@ -523,16 +581,28 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                   <tr key={row.date} className="hover:bg-slate-950/40">
                     <td className="py-2 pr-3 font-mono font-semibold text-white">{row.date}</td>
                     <td className="py-2 pr-3">
-                      <span className="font-semibold text-cyan-300">{Math.round(row.avgCal)}</span>{' '}
-                      <span className="text-slate-400">/ {Math.round(row.avgRaw)}</span>
+                      {row.readingsCount > 0 ? (
+                        <>
+                          <span className="font-semibold text-cyan-300">{Math.round(row.avgCal)}</span>{' '}
+                          <span className="text-slate-400">/ {Math.round(row.avgRaw)}</span>
+                        </>
+                      ) : (
+                        <span className="text-slate-500">--</span>
+                      )}
                     </td>
                     <td className="py-2 pr-3 text-slate-300">
-                      {Math.round(row.minCal)}–{Math.round(row.maxCal)}
+                      {row.readingsCount > 0 ? `${Math.round(row.minCal)}–${Math.round(row.maxCal)}` : '--'}
                     </td>
                     <td className="py-2 pr-3">
-                      <span className="text-emerald-400 font-semibold">{row.tirPct.toFixed(0)}%</span>{' '}
-                      / <span className="text-rose-400">{row.tbrPct.toFixed(0)}%</span>{' '}
-                      / <span className="text-amber-400">{row.tarPct.toFixed(0)}%</span>
+                      {row.readingsCount > 0 ? (
+                        <>
+                          <span className="text-emerald-400 font-semibold">{row.tirPct.toFixed(0)}%</span>{' '}
+                          / <span className="text-rose-400">{row.tbrPct.toFixed(0)}%</span>{' '}
+                          / <span className="text-amber-400">{row.tarPct.toFixed(0)}%</span>
+                        </>
+                      ) : (
+                        <span className="text-slate-500">--</span>
+                      )}
                     </td>
                     <td className="py-2 pr-3">
                       {row.rapidUnits.toFixed(1)}R / {row.slowUnits.toFixed(1)}L ={' '}
@@ -541,7 +611,9 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                     <td className="py-2 pr-3 text-slate-300">
                       {row.carbsGrams > 0 ? `${Math.round(row.carbsGrams)}g` : '--'}
                     </td>
-                    <td className="py-2 text-slate-400">{row.readingsCount}</td>
+                    <td className="py-2 font-semibold text-slate-300">
+                      {row.readingsCount > 0 ? `${row.cvPct.toFixed(0)}%` : '--'}
+                    </td>
                   </tr>
                 ))}
                 {metrics.dailyRows.length === 0 && (

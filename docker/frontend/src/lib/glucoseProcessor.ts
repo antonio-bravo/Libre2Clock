@@ -19,7 +19,11 @@ export function getMeasurementEpochMs(m: GlucoseMeasurement): number {
 }
 
 export function getRawGlucoseValue(m: GlucoseMeasurement): number {
-  return m.ValueInMgPerDl ?? m.valueInMgPerDl ?? m.Value ?? m.value ?? 0;
+  const candidates = [m.ValueInMgPerDl, m.valueInMgPerDl, m.Value, m.value];
+  for (const v of candidates) {
+    if (typeof v === 'number' && v > 0) return v;
+  }
+  return 0;
 }
 
 export function getTrendArrowNumber(m: GlucoseMeasurement): number {

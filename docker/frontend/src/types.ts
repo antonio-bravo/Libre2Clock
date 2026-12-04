@@ -136,6 +136,10 @@ export interface AgpHourBucket {
   p50: number;
   p75: number;
   p95: number;
+  avgGlucose: number;
+  avgRapidU: number;
+  avgSlowU: number;
+  avgRapidIob: number;
   count: number;
 }
 
@@ -161,6 +165,7 @@ export interface DailyReportRow {
   tirPct: number;
   tbrPct: number;
   tarPct: number;
+  cvPct: number;
   readingsCount: number;
   rapidUnits: number;
   slowUnits: number;
