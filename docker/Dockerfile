@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.29
 
 # Stage 1: Build static React + Vite frontend on native host architecture (no QEMU slowdown)
 FROM --platform=$BUILDPLATFORM node:26-alpine AS frontend-builder
