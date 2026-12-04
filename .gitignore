@@ -16,3 +16,8 @@ local.properties
 
 app/google-services.json
 libre2clock-key.jks
+
+# Docker Web Container
+docker/.env
+docker/*/node_modules/
+docker/frontend/dist/
