@@ -1,5 +1,31 @@
 # Changelog
 
+## 475104d (Dec 04, 2026 22:55:21)
+Merge pull request #108 from antonio-bravo/renovate/node-26.x
+
+Update Node.js to v26 — antonio-bravo
+[detail](#475104d-details)
+
+<details id='475104d-details'>
+<summary>Changed files</summary>
+
+- docker/Dockerfile [Modified]
+</details>
+
+
+---
+## 90187a6 (Dec 04, 2026 21:53:23)
+Update changelog — github-actions[bot]
+[detail](#90187a6-details)
+
+<details id='90187a6-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 8c762da (Dec 04, 2026 22:53:08)
 update docker-compose — antonio-bravo
 [detail](#8c762da-details)
@@ -78,6 +104,18 @@ improve container — antonio-bravo
 - docker/frontend/src/lib/voiceAlarm.ts [Deleted]
 - docker/frontend/src/types.ts [Modified]
 - docker/frontend/tsconfig.tsbuildinfo [Modified]
+</details>
+
+
+---
+## 2fe82ae (Dec 04, 2026 21:18:45)
+Update Node.js to v26 — renovate[bot]
+[detail](#2fe82ae-details)
+
+<details id='2fe82ae-details'>
+<summary>Changed files</summary>
+
+- docker/Dockerfile [Modified]
 </details>
 
 
@@ -655,46 +693,6 @@ Update changelog — github-actions[bot]
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
-</details>
-
-
----
-## 9ab2a31 (Dec 04, 2026 03:00:33)
-Update dependency org.jetbrains.kotlin.plugin.compose to v2.5.0 (#93)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#9ab2a31-details)
-
-<details id='9ab2a31-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## d3896b7 (Dec 03, 2026 13:45:53)
-Update changelog — github-actions[bot]
-[detail](#d3896b7-details)
-
-<details id='d3896b7-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 0f685d1 (Dec 03, 2026 13:45:43)
-Update dependency androidx.compose:compose-bom to v2026.12.00 (#92)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#0f685d1-details)
-
-<details id='0f685d1-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
 </details>
 
 
