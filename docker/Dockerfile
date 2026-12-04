@@ -1,9 +1,12 @@
-# Stage 1: Build React + Vite Frontend
-FROM node:26-alpine AS frontend-builder
+# syntax=docker/dockerfile:1.7
+
+# Stage 1: Build static React + Vite frontend on native host architecture (no QEMU slowdown)
+FROM --platform=$BUILDPLATFORM node:22-alpine AS frontend-builder
 WORKDIR /app/frontend
 
 COPY frontend/package*.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --no-audit --no-fund
 
 COPY frontend/ ./
 
@@ -14,27 +17,31 @@ ARG VITE_FIREBASE_STORAGE_BUCKET="libre2clock.firebasestorage.app"
 ARG VITE_FIREBASE_MESSAGING_SENDER_ID="172410610607"
 ARG VITE_FIREBASE_APP_ID=""
 
-ENV VITE_FIREBASE_API_KEY=$VITE_FIREBASE_API_KEY
-ENV VITE_FIREBASE_AUTH_DOMAIN=$VITE_FIREBASE_AUTH_DOMAIN
-ENV VITE_FIREBASE_PROJECT_ID=$VITE_FIREBASE_PROJECT_ID
-ENV VITE_FIREBASE_STORAGE_BUCKET=$VITE_FIREBASE_STORAGE_BUCKET
-ENV VITE_FIREBASE_MESSAGING_SENDER_ID=$VITE_FIREBASE_MESSAGING_SENDER_ID
-ENV VITE_FIREBASE_APP_ID=$VITE_FIREBASE_APP_ID
+ENV VITE_FIREBASE_API_KEY=$VITE_FIREBASE_API_KEY \
+    VITE_FIREBASE_AUTH_DOMAIN=$VITE_FIREBASE_AUTH_DOMAIN \
+    VITE_FIREBASE_PROJECT_ID=$VITE_FIREBASE_PROJECT_ID \
+    VITE_FIREBASE_STORAGE_BUCKET=$VITE_FIREBASE_STORAGE_BUCKET \
+    VITE_FIREBASE_MESSAGING_SENDER_ID=$VITE_FIREBASE_MESSAGING_SENDER_ID \
+    VITE_FIREBASE_APP_ID=$VITE_FIREBASE_APP_ID
 
 RUN npm run build
 
-# Stage 2: Production Backend + Static Serving
-FROM node:26-alpine AS runner
+# Stage 2: Minimal production runtime (target architecture: amd64 / arm64)
+FROM node:22-alpine AS runner
 WORKDIR /app
 
-ENV NODE_ENV=production
-ENV PORT=3000
+ENV NODE_ENV=production \
+    PORT=3000
 
 COPY backend/package*.json ./
-RUN npm ci --omit=dev
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --omit=dev --no-audit --no-fund
 
 COPY backend/ ./
 COPY --from=frontend-builder /app/frontend/dist ./public
+
+RUN chown -R node:node /app
+USER node
 
 EXPOSE 3000
 
