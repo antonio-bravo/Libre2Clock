@@ -8,7 +8,9 @@ import {
 import { parseFlexibleTimestamp } from './insulinProcessor';
 
 export function getMeasurementEpochMs(m: GlucoseMeasurement): number {
-  if (typeof m.sort_epoch_ms === 'number' && m.sort_epoch_ms > 0) return m.sort_epoch_ms;
+  if (typeof m.sort_epoch_ms === 'number' && m.sort_epoch_ms > 0) {
+    return m.sort_epoch_ms > 1e12 ? m.sort_epoch_ms : m.sort_epoch_ms * 1000;
+  }
   if (typeof m.epochSeconds === 'number' && m.epochSeconds > 0) {
     return m.epochSeconds > 1e12 ? m.epochSeconds : m.epochSeconds * 1000;
   }

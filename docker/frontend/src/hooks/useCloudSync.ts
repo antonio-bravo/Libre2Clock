@@ -6,12 +6,15 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
   onSnapshot,
   orderBy,
   query,
   setDoc,
-  where,
-  writeBatch
+  startAfter,
+  writeBatch,
+  type Query,
+  type QueryDocumentSnapshot
 } from 'firebase/firestore';
 import { getFirebaseServices } from '../lib/firebase';
 import {
@@ -86,20 +89,36 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       }
     );
 
-    const cutoff90dMs = Date.now() - 90 * 86400000;
-    const historyQuery = query(
-      collection(db, ...basePath, 'glucose_history'),
-      where('sort_epoch_ms', '>=', cutoff90dMs),
-      orderBy('sort_epoch_ms', 'desc')
+    const historyColl = collection(db, ...basePath, 'glucose_history');
+    const liveHistoryQuery = query(
+      historyColl,
+      orderBy('sort_epoch_ms', 'desc'),
+      limit(500)
     );
+
+    const mergeGlucoseDocs = (incoming: GlucoseMeasurement[]) => {
+      setRawGlucose((prev) => {
+        const map = new Map<string, GlucoseMeasurement>();
+        for (const item of prev) {
+          const key = item.id || `${getMeasurementEpochMs(item)}-${getRawGlucoseValue(item)}`;
+          map.set(key, item);
+        }
+        for (const item of incoming) {
+          const key = item.id || `${getMeasurementEpochMs(item)}-${getRawGlucoseValue(item)}`;
+          map.set(key, item);
+        }
+        return Array.from(map.values());
+      });
+    };
+
     const unsubGlucose = onSnapshot(
-      historyQuery,
+      liveHistoryQuery,
       (snap) => {
         const items = snap.docs.map((d) => ({
           id: d.id,
           ...(d.data() as GlucoseMeasurement)
         }));
-        setRawGlucose(items);
+        mergeGlucoseDocs(items);
         setSyncStatus('connected');
       },
       (err) => {
@@ -107,6 +126,30 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         setSyncStatus('error');
       }
     );
+
+    // Paginated background load for full 90-day history (matching Android CloudSyncManager)
+    let cancelled = false;
+    (async () => {
+      const cutoff90dMs = Date.now() - 92 * 86400000;
+      let lastDoc: QueryDocumentSnapshot | null = null;
+      for (let page = 0; page < 30; page++) {
+        if (cancelled) break;
+        const q: Query = lastDoc
+          ? query(historyColl, orderBy('sort_epoch_ms', 'desc'), startAfter(lastDoc), limit(1000))
+          : query(historyColl, orderBy('sort_epoch_ms', 'desc'), limit(1000));
+        const snap = await getDocs(q);
+        if (cancelled || snap.empty) break;
+        const items = snap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as GlucoseMeasurement)
+        }));
+        mergeGlucoseDocs(items);
+        lastDoc = snap.docs[snap.docs.length - 1];
+        const oldestMs = getMeasurementEpochMs(items[items.length - 1]);
+        if (oldestMs > 0 && oldestMs < cutoff90dMs) break;
+        if (snap.docs.length < 1000) break;
+      }
+    })().catch(() => {});
 
     const unsubDoses = onSnapshot(
       collection(db, ...basePath, 'insulin_doses'),
@@ -159,6 +202,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       : () => {};
 
     return () => {
+      cancelled = true;
       unsubSettings();
       unsubGlucose();
       unsubDoses();
@@ -294,7 +338,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
             ...m,
             Value: val,
             ValueInMgPerDl: val,
-            sort_epoch_ms: ms
+            sort_epoch_ms: epochSec
           },
           { merge: true }
         );

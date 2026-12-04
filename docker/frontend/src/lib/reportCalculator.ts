@@ -1,4 +1,11 @@
-import { AgpHourBucket, GlucoseMeasurement, InsulinDose, ReportMetrics } from '../types';
+import {
+  AgpHourBucket,
+  DailyReportRow,
+  GlucoseMeasurement,
+  GlycemicEpisodesSummary,
+  InsulinDose,
+  ReportMetrics
+} from '../types';
 import { getMeasurementEpochMs, getRawGlucoseValue } from './glucoseProcessor';
 import { parseFlexibleTimestamp } from './insulinProcessor';
 
@@ -11,22 +18,135 @@ function percentile(sorted: number[], p: number): number {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
 }
 
+function localDateStr(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getGriZone(gri: number): 'A' | 'B' | 'C' | 'D' | 'E' {
+  if (gri <= 20) return 'A';
+  if (gri <= 40) return 'B';
+  if (gri <= 60) return 'C';
+  if (gri <= 80) return 'D';
+  return 'E';
+}
+
+function detectEpisodes(
+  sorted: Array<{ ms: number; val: number }>,
+  predicate: (v: number) => boolean
+): Array<{ startMs: number; durationMin: number }> {
+  const episodes: Array<{ startMs: number; durationMin: number }> = [];
+  let startMs: number | null = null;
+  let lastMs: number | null = null;
+  let count = 0;
+
+  const closeIfValid = () => {
+    if (startMs !== null && lastMs !== null) {
+      const dur = (lastMs - startMs) / 60000;
+      if (dur >= 15 || count >= 2) {
+        episodes.push({ startMs, durationMin: Math.max(15, dur) });
+      }
+    }
+    startMs = null;
+    lastMs = null;
+    count = 0;
+  };
+
+  for (const p of sorted) {
+    if (predicate(p.val)) {
+      if (startMs === null) {
+        startMs = p.ms;
+        lastMs = p.ms;
+        count = 1;
+      } else if (lastMs !== null && (p.ms - lastMs) / 60000 > 30) {
+        closeIfValid();
+        startMs = p.ms;
+        lastMs = p.ms;
+        count = 1;
+      } else {
+        lastMs = p.ms;
+        count++;
+      }
+    } else if (startMs !== null) {
+      closeIfValid();
+    }
+  }
+  closeIfValid();
+  return episodes;
+}
+
+function calculateGlycemicEpisodes(
+  points: Array<{ ms: number; val: number }>
+): GlycemicEpisodesSummary {
+  if (points.length === 0) {
+    return {
+      hypoLevel1Count: 0,
+      hypoLevel1AvgMinutes: 0,
+      hypoLevel2Count: 0,
+      hypoLevel2AvgMinutes: 0,
+      hyperCount: 0,
+      hyperAvgMinutes: 0,
+      hyperSevereCount: 0,
+      mostFrequentHypoHour: null
+    };
+  }
+
+  const sorted = [...points].sort((a, b) => a.ms - b.ms);
+  const hypoL1 = detectEpisodes(sorted, (v) => v < 70);
+  const hypoL2 = detectEpisodes(sorted, (v) => v < 54);
+  const hyper = detectEpisodes(sorted, (v) => v > 180);
+  const hyperSevere = detectEpisodes(sorted, (v) => v > 250);
+
+  const hourCounts = new Map<number, number>();
+  for (const ep of hypoL1) {
+    const hr = new Date(ep.startMs).getHours();
+    hourCounts.set(hr, (hourCounts.get(hr) ?? 0) + 1);
+  }
+  let mostFrequentHypoHour: number | null = null;
+  let maxCount = 0;
+  for (const [hr, c] of hourCounts.entries()) {
+    if (c > maxCount) {
+      maxCount = c;
+      mostFrequentHypoHour = hr;
+    }
+  }
+
+  const avgDur = (arr: Array<{ durationMin: number }>) =>
+    arr.length > 0 ? arr.reduce((a, b) => a + b.durationMin, 0) / arr.length : 0;
+
+  return {
+    hypoLevel1Count: hypoL1.length,
+    hypoLevel1AvgMinutes: avgDur(hypoL1),
+    hypoLevel2Count: hypoL2.length,
+    hypoLevel2AvgMinutes: avgDur(hypoL2),
+    hyperCount: hyper.length,
+    hyperAvgMinutes: avgDur(hyper),
+    hyperSevereCount: hyperSevere.length,
+    mostFrequentHypoHour
+  };
+}
+
 export function calculateReportMetrics(
   measurements: GlucoseMeasurement[],
   doses: InsulinDose[],
   daysCount: number,
-  useCalibrated: boolean = true
+  useCalibrated: boolean = true,
+  customRange?: { startMs: number; endMs: number }
 ): ReportMetrics {
-  const cutoffMs = Date.now() - daysCount * 86400000;
+  const endMs = customRange ? customRange.endMs : Date.now();
+  const cutoffMs = customRange ? customRange.startMs : endMs - daysCount * 86400000;
+  const effectiveDays = customRange
+    ? Math.max(1, Math.round((endMs - cutoffMs) / 86400000))
+    : Math.max(1, daysCount);
 
   const filtered = measurements
     .map((m) => {
       const ms = getMeasurementEpochMs(m);
       const raw = getRawGlucoseValue(m);
       const cal = m.calibratedValue ?? raw;
-      return { ms, val: useCalibrated ? cal : raw };
+      return { ms, raw, cal, val: useCalibrated ? cal : raw };
     })
-    .filter((x) => x.ms >= cutoffMs && x.val > 0);
+    .filter((x) => x.ms >= cutoffMs && x.ms <= endMs && x.val > 0);
 
   const emptyBuckets: AgpHourBucket[] = Array.from({ length: 24 }, (_, hour) => ({
     hour,
@@ -67,6 +187,10 @@ export function calculateReportMetrics(
       nightAvg: 0,
       nightTir: 0,
       nightTbr: 0,
+      gri: 0,
+      griZone: 'A',
+      episodes: calculateGlycemicEpisodes([]),
+      dailyRows: [],
       targetsStatus: {
         isTirMet: false,
         isTbrMet: true,
@@ -98,6 +222,43 @@ export function calculateReportMetrics(
   let dayTbr = 0;
 
   const hourlyValues: number[][] = Array.from({ length: 24 }, () => []);
+  const dailyMap = new Map<
+    string,
+    {
+      sumCal: number;
+      sumRaw: number;
+      minCal: number;
+      maxCal: number;
+      tir: number;
+      tbr: number;
+      tar: number;
+      count: number;
+      rapid: number;
+      slow: number;
+      carbs: number;
+    }
+  >();
+
+  const ensureDay = (date: string) => {
+    let row = dailyMap.get(date);
+    if (!row) {
+      row = {
+        sumCal: 0,
+        sumRaw: 0,
+        minCal: Number.MAX_VALUE,
+        maxCal: 0,
+        tir: 0,
+        tbr: 0,
+        tar: 0,
+        count: 0,
+        rapid: 0,
+        slow: 0,
+        carbs: 0
+      };
+      dailyMap.set(date, row);
+    }
+    return row;
+  };
 
   for (const item of filtered) {
     const v = item.val;
@@ -124,6 +285,17 @@ export function calculateReportMetrics(
       if (v >= 70 && v <= 180) dayTir++;
       if (v < 70) dayTbr++;
     }
+
+    const dKey = localDateStr(item.ms);
+    const dayRow = ensureDay(dKey);
+    dayRow.sumCal += item.cal;
+    dayRow.sumRaw += item.raw;
+    if (item.cal < dayRow.minCal) dayRow.minCal = item.cal;
+    if (item.cal > dayRow.maxCal) dayRow.maxCal = item.cal;
+    if (v >= 70 && v <= 180) dayRow.tir++;
+    else if (v < 70) dayRow.tbr++;
+    else dayRow.tar++;
+    dayRow.count++;
   }
 
   const count = filtered.length;
@@ -140,9 +312,8 @@ export function calculateReportMetrics(
   const tbrLowPct = (tbrLow / count) * 100;
   const tbrVLowPct = (tbrVLow / count) * 100;
 
-  const safeDays = Math.max(1, daysCount);
-  const maxExpected15Min = safeDays * 96;
-  const maxExpected1Min = safeDays * 1440;
+  const maxExpected15Min = effectiveDays * 96;
+  const maxExpected1Min = effectiveDays * 1440;
   const expectedReadings = count > maxExpected15Min * 1.2 ? maxExpected1Min : maxExpected15Min;
   const activeSensorPercent = Math.min(100, (count / expectedReadings) * 100);
 
@@ -152,11 +323,41 @@ export function calculateReportMetrics(
   for (const d of doses) {
     if (d.isDeleted) continue;
     const ms = parseFlexibleTimestamp(d.timestamp);
-    if (ms === null || ms < cutoffMs) continue;
+    if (ms === null || ms < cutoffMs || ms > endMs) continue;
     totalInsulin += d.units;
     if (d.type === 'SLOW') basal += d.units;
     else bolus += d.units;
+
+    const dKey = localDateStr(ms);
+    const dayRow = ensureDay(dKey);
+    if (d.type === 'SLOW') dayRow.slow += d.units;
+    else dayRow.rapid += d.units;
+    if (d.carbs) dayRow.carbs += d.carbs;
   }
+
+  const hypoComp = tbrVLowPct + 0.8 * tbrLowPct;
+  const hyperComp = tarVHighPct + 0.5 * tarHighPct;
+  const gri = Math.min(100, Math.max(0, 3.0 * hypoComp + 1.6 * hyperComp));
+  const griZone = getGriZone(gri);
+  const episodes = calculateGlycemicEpisodes(filtered.map((f) => ({ ms: f.ms, val: f.val })));
+
+  const dailyRows: DailyReportRow[] = Array.from(dailyMap.entries())
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([date, r]) => ({
+      date,
+      avgCal: r.count > 0 ? r.sumCal / r.count : 0,
+      avgRaw: r.count > 0 ? r.sumRaw / r.count : 0,
+      minCal: r.count > 0 ? r.minCal : 0,
+      maxCal: r.count > 0 ? r.maxCal : 0,
+      tirPct: r.count > 0 ? (r.tir / r.count) * 100 : 0,
+      tbrPct: r.count > 0 ? (r.tbr / r.count) * 100 : 0,
+      tarPct: r.count > 0 ? (r.tar / r.count) * 100 : 0,
+      readingsCount: r.count,
+      rapidUnits: r.rapid,
+      slowUnits: r.slow,
+      totalInsulin: r.rapid + r.slow,
+      carbsGrams: r.carbs
+    }));
 
   const agpBuckets: AgpHourBucket[] = hourlyValues.map((vals, hour) => {
     const sorted = [...vals].sort((a, b) => a - b);
@@ -189,7 +390,7 @@ export function calculateReportMetrics(
     tarVHighHours: (tarVHighPct / 100) * 24,
     tbrLowHours: (tbrLowPct / 100) * 24,
     tbrVLowHours: (tbrVLowPct / 100) * 24,
-    avgTdi: totalInsulin / safeDays,
+    avgTdi: totalInsulin / effectiveDays,
     basalPercentage: totalInsulin > 0 ? (basal / totalInsulin) * 100 : 0,
     bolusPercentage: totalInsulin > 0 ? (bolus / totalInsulin) * 100 : 0,
     readingsCount: count,
@@ -199,6 +400,10 @@ export function calculateReportMetrics(
     nightAvg: nightCount > 0 ? nightSum / nightCount : 0,
     nightTir: nightCount > 0 ? (nightTir / nightCount) * 100 : 0,
     nightTbr: nightCount > 0 ? (nightTbr / nightCount) * 100 : 0,
+    gri,
+    griZone,
+    episodes,
+    dailyRows,
     targetsStatus: {
       isTirMet: tirPct >= 70,
       isTbrMet: tbrLowPct + tbrVLowPct <= 4,

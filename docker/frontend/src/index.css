@@ -1,17 +1,86 @@
 @import "tailwindcss";
 
+.print-only {
+  display: none;
+}
+
 @media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html,
   body {
     background: #ffffff !important;
     color: #0f172a !important;
+    font-size: 11px !important;
   }
+
   .no-print {
     display: none !important;
   }
+
+  .print-only {
+    display: block !important;
+  }
+
   .print-card {
     border: 1px solid #cbd5e1 !important;
     background: #ffffff !important;
     color: #0f172a !important;
     box-shadow: none !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Ensure dark-theme text & inner boxes stay crisp on white paper */
+  .print-card .text-white,
+  .print-card .text-slate-100,
+  .print-card .text-slate-200,
+  .print-card .text-slate-300 {
+    color: #0f172a !important;
+  }
+
+  .print-card .text-slate-400,
+  .print-card .text-slate-500 {
+    color: #475569 !important;
+  }
+
+  .print-card .text-cyan-300,
+  .print-card .text-cyan-400 {
+    color: #0284c7 !important;
+  }
+
+  .print-card .text-emerald-400 {
+    color: #059669 !important;
+  }
+
+  .print-card .text-rose-300,
+  .print-card .text-rose-400,
+  .print-card .text-rose-500 {
+    color: #dc2626 !important;
+  }
+
+  .print-card .text-amber-400 {
+    color: #d97706 !important;
+  }
+
+  .print-card .text-orange-400 {
+    color: #ea580c !important;
+  }
+
+  .print-card .text-violet-400 {
+    color: #7c3aed !important;
+  }
+
+  .print-card [class*="bg-slate-950"] {
+    background-color: #f8fafc !important;
+    border-color: #e2e8f0 !important;
   }
 }

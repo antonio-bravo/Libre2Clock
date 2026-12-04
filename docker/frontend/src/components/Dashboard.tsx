@@ -32,7 +32,7 @@ import {
   calculateSplitForDays,
   calculateTotalIOB
 } from '../lib/insulinProcessor';
-import { calculateReportMetrics } from '../lib/reportCalculator';
+import { calculateAndroidDashboardMetrics, DisplayMetric } from '../lib/dashboardMetrics';
 import { formatDateTime } from '../lib/dateFormat';
 import { formatGlucose, unitLabel } from '../lib/unitConverter';
 
@@ -43,10 +43,32 @@ interface Props {
   sensorLogs: SensorLog[];
 }
 
+type SummaryTab = 0 | 1 | 2 | 3 | 4;
+
+const SUMMARY_TABS = [
+  'Promedios',
+  'Por Comidas',
+  'Hipos (30d)',
+  'Variabilidad CV%',
+  'TIR / TBR'
+] as const;
+
+const MetricCell: React.FC<{ label: string; metric: DisplayMetric }> = ({ label, metric }) => (
+  <div className="rounded-2xl border border-slate-800/90 bg-slate-950/60 p-3.5 text-center">
+    <div className="text-[11px] font-medium text-slate-400">{label}</div>
+    <div className="mt-1 text-lg font-bold text-white">{metric.primary}</div>
+    {metric.secondary ? (
+      <div className="text-xs font-semibold text-cyan-400">{metric.secondary}</div>
+    ) : (
+      <div className="text-xs text-slate-600">&nbsp;</div>
+    )}
+  </div>
+);
+
 export const Dashboard: React.FC<Props> = ({ glucose, doses, settings, sensorLogs }) => {
   const [hoursWindow, setHoursWindow] = useState<3 | 6 | 12 | 24>(6);
   const [insulinSlide, setInsulinSlide] = useState<0 | 1 | 2>(0);
-  const [metricsSlide, setMetricsSlide] = useState<0 | 1>(0);
+  const [summaryTab, setSummaryTab] = useState<SummaryTab>(0);
 
   const latest = glucose[0];
   const prev = glucose[1];
@@ -60,6 +82,8 @@ export const Dashboard: React.FC<Props> = ({ glucose, doses, settings, sensorLog
 
   const lowThresh = settings.lowGlucoseThreshold ?? 70;
   const highThresh = settings.highGlucoseThreshold ?? 180;
+  const unit = settings.glucoseUnit ?? 'MG_DL';
+  const uLabel = unitLabel(unit);
 
   const statusColors = useMemo(() => {
     if (!latestCal) return 'from-slate-800/80 to-slate-900 border-slate-700 text-slate-200';
@@ -95,9 +119,6 @@ export const Dashboard: React.FC<Props> = ({ glucose, doses, settings, sensorLog
   const isf = computeIsf(currentTdi);
   const formattedIsf = formatIsf(isf);
   const effectiveIsf = isf > 0 ? isf : 40;
-
-  const unit = settings.glucoseUnit ?? 'MG_DL';
-  const uLabel = unitLabel(unit);
 
   const predictedDual = useMemo(() => {
     if (!latestRaw) return '--';
@@ -150,20 +171,16 @@ export const Dashboard: React.FC<Props> = ({ glucose, doses, settings, sensorLog
     [latestCal, targetGlucose, rapidIob, deductIob, icRule, isfRule, doses, tdiDays, settings]
   );
 
-  // Insulin & FS slides data (Ayer, 7d, 14d, 30d, 90d)
   const yesterdaySplit = useMemo(() => calculateSplitForDays(doses, 1, 1), [doses]);
   const weekSplit = useMemo(() => calculateSplitForDays(doses, 6, 0), [doses]);
   const twoWeekSplit = useMemo(() => calculateSplitForDays(doses, 13, 0), [doses]);
   const monthSplit = useMemo(() => calculateSplitForDays(doses, 29, 0), [doses]);
   const quarterSplit = useMemo(() => calculateSplitForDays(doses, 89, 0), [doses]);
 
-  // Glucose stats slides (24h, 7d, 14d, 30d, 90d)
-  const metrics24h = useMemo(() => calculateReportMetrics(glucose, doses, 1, true), [glucose, doses]);
-  const metrics7d = useMemo(() => calculateReportMetrics(glucose, doses, 7, true), [glucose, doses]);
-  const metrics14d = useMemo(() => calculateReportMetrics(glucose, doses, 14, true), [glucose, doses]);
-  const metrics30d = useMemo(() => calculateReportMetrics(glucose, doses, 30, true), [glucose, doses]);
-  const metrics90dCal = useMemo(() => calculateReportMetrics(glucose, doses, 90, true), [glucose, doses]);
-  const metrics90dRaw = useMemo(() => calculateReportMetrics(glucose, doses, 90, false), [glucose, doses]);
+  const metrics = useMemo(
+    () => calculateAndroidDashboardMetrics(glucose, unit),
+    [glucose, unit]
+  );
 
   const activeSensor = useMemo(() => {
     const active = sensorLogs.find((s) => !s.endDate && !s.isDeleted) || sensorLogs[0];
@@ -197,10 +214,40 @@ export const Dashboard: React.FC<Props> = ({ glucose, doses, settings, sensorLog
 
   return (
     <div className="space-y-6">
-      {/* Hero Glucose Card */}
+      {/* Hero Glucose Card (Android-style CornerMetrics + Center Glucose + Insulin Carousel) */}
       <div
         className={`relative overflow-hidden rounded-3xl border bg-gradient-to-br p-6 shadow-xl ${statusColors}`}
       >
+        {/* Top Corner Metrics: HbA1c 90d & Today Avg */}
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-3">
+          <div>
+            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              HbA1c Estimada (90d)
+            </div>
+            <div className="mt-0.5 flex items-baseline gap-1.5">
+              <span className="text-lg font-bold text-white">{metrics.estimatedA1c.primary}</span>
+              {metrics.estimatedA1c.secondary && (
+                <span className="text-sm font-semibold text-cyan-300">
+                  {metrics.estimatedA1c.secondary}
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="text-right">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              Media Hoy
+            </div>
+            <div className="mt-0.5 flex items-baseline justify-end gap-1.5">
+              <span className="text-lg font-bold text-white">{metrics.todayAvg.primary}</span>
+              {metrics.todayAvg.secondary && (
+                <span className="text-sm font-semibold text-cyan-300">
+                  {metrics.todayAvg.secondary}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-slate-400">
@@ -243,7 +290,7 @@ export const Dashboard: React.FC<Props> = ({ glucose, doses, settings, sensorLog
             </div>
           </div>
 
-          {/* 3-Slide Insulin & FS Carousel (Matches Android HorizontalPager) */}
+          {/* 3-Slide Insulin & FS Carousel */}
           <div className="w-full max-w-md rounded-2xl border border-slate-800/80 bg-slate-950/60 p-4 backdrop-blur">
             <div className="mb-2 flex items-center justify-between text-[11px] font-medium text-slate-400">
               <span>
@@ -257,7 +304,6 @@ export const Dashboard: React.FC<Props> = ({ glucose, doses, settings, sensorLog
                 <button
                   onClick={() => setInsulinSlide(((insulinSlide + 2) % 3) as 0 | 1 | 2)}
                   className="rounded p-1 hover:bg-slate-800 hover:text-white"
-                  title="Anterior"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                 </button>
@@ -275,7 +321,6 @@ export const Dashboard: React.FC<Props> = ({ glucose, doses, settings, sensorLog
                 <button
                   onClick={() => setInsulinSlide(((insulinSlide + 1) % 3) as 0 | 1 | 2)}
                   className="rounded p-1 hover:bg-slate-800 hover:text-white"
-                  title="Siguiente"
                 >
                   <ChevronRight className="h-3.5 w-3.5" />
                 </button>
@@ -350,84 +395,81 @@ export const Dashboard: React.FC<Props> = ({ glucose, doses, settings, sensorLog
         </div>
       </div>
 
-      {/* 2-Slide Metrics Strip (HbA1c 90d, TIR, CV%, Multi-period summary) */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between px-1 text-xs text-slate-400">
-          <span>
-            {metricsSlide === 0
-              ? 'Resumen Glucémico (24h & 90d)'
-              : 'Comparativa Multi-Periodo (7d / 14d / 30d / 90d)'}
-          </span>
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => setMetricsSlide(metricsSlide === 0 ? 1 : 0)}
-              className="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-slate-800"
-            >
-              {metricsSlide === 0 ? 'Ver 7d / 14d / 30d / 90d →' : '← Ver Resumen 24h'}
-            </button>
+      {/* Resumen Glucémico (5-Tab Card matching Android DashboardScreen) */}
+      <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-base font-semibold text-white">Resumen Glucémico</h3>
+          <div className="flex flex-wrap gap-1 rounded-xl bg-slate-950 p-1">
+            {SUMMARY_TABS.map((title, idx) => (
+              <button
+                key={title}
+                onClick={() => setSummaryTab(idx as SummaryTab)}
+                className={`rounded-lg px-3 py-1 text-xs font-medium transition ${
+                  summaryTab === idx
+                    ? 'bg-cyan-500 text-slate-950'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {title}
+              </button>
+            ))}
           </div>
         </div>
 
-        {metricsSlide === 0 ? (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-              <div className="text-xs text-slate-400">Tiempo en Rango (24h)</div>
-              <div className="mt-1 text-2xl font-bold text-emerald-400">
-                {metrics24h.tir.toFixed(1)}%
-              </div>
-              <div className="mt-1 text-[11px] text-slate-500">Objetivo ≥ 70%</div>
-            </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-              <div className="text-xs text-slate-400">HbA1c Estimada (90d)</div>
-              <div className="mt-1 text-2xl font-bold text-white">
-                {metrics90dRaw.readingsCount >= 10 ? `${metrics90dRaw.gmi.toFixed(1)}%` : '--'}{' '}
-                <span className="text-base font-semibold text-cyan-400">
-                  {metrics90dCal.readingsCount >= 10 ? `(${metrics90dCal.gmi.toFixed(1)}%)` : ''}
-                </span>
-              </div>
-              <div className="mt-1 text-[11px] text-slate-500">
-                Media 24h: {formatGlucose(metrics24h.avgGlucose, unit)} {uLabel}
-              </div>
-            </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-              <div className="text-xs text-slate-400">Variabilidad (CV% 14d)</div>
-              <div
-                className={`mt-1 text-2xl font-bold ${
-                  metrics14d.cv <= 36 ? 'text-cyan-400' : 'text-amber-400'
-                }`}
-              >
-                {metrics14d.cv.toFixed(1)}%
-              </div>
-              <div className="mt-1 text-[11px] text-slate-500">Objetivo ≤ 36%</div>
-            </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-              <div className="text-xs text-slate-400">Lecturas (24h)</div>
-              <div className="mt-1 text-2xl font-bold text-slate-200">{metrics24h.readingsCount}</div>
-              <div className="mt-1 text-[11px] text-slate-500">
-                Bajo rango: {(metrics24h.tbrLow + metrics24h.tbrVLow).toFixed(1)}%
-              </div>
-            </div>
+        {summaryTab === 0 && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <MetricCell label="Ayer" metric={metrics.yesterdayAvg} />
+            <MetricCell label="Semana (7d)" metric={metrics.weekAvg} />
+            <MetricCell label="Mes (30d)" metric={metrics.monthAvg} />
           </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        )}
+
+        {summaryTab === 1 && (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <MetricCell label="Desayuno (05–12h)" metric={metrics.breakfastMonthAvg} />
+            <MetricCell label="Comida (12–17h)" metric={metrics.lunchMonthAvg} />
+            <MetricCell label="Cena (17–00h)" metric={metrics.dinnerMonthAvg} />
+            <MetricCell label="Noche (00–05h)" metric={metrics.nightMonthAvg} />
+          </div>
+        )}
+
+        {summaryTab === 2 && (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {[
-              { label: '7 días', m: metrics7d },
-              { label: '14 días', m: metrics14d },
-              { label: '30 días', m: metrics30d },
-              { label: '90 días', m: metrics90dCal }
+              { label: 'Desayuno', data: metrics.breakfastHypos },
+              { label: 'Comida', data: metrics.lunchHypos },
+              { label: 'Cena', data: metrics.dinnerHypos },
+              { label: 'Noche', data: metrics.nightHypos }
             ].map((item) => (
-              <div key={item.label} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-                <div className="text-xs font-semibold text-cyan-400">{item.label}</div>
-                <div className="mt-1 text-xl font-bold text-white">
-                  {formatGlucose(item.m.avgGlucose, unit)} {uLabel}
-                </div>
-                <div className="mt-1 flex justify-between text-[11px] text-slate-400">
-                  <span>TIR: {item.m.tir.toFixed(0)}%</span>
-                  <span>CV: {item.m.cv.toFixed(0)}%</span>
-                  <span>A1c: {item.m.gmi.toFixed(1)}%</span>
+              <div
+                key={item.label}
+                className="rounded-2xl border border-slate-800/90 bg-slate-950/60 p-3.5 text-center"
+              >
+                <div className="text-[11px] font-medium text-slate-400">{item.label}</div>
+                <div className="mt-1 text-lg font-bold text-rose-400">{item.data.offset}</div>
+                <div className="text-xs font-semibold text-slate-300">
+                  ({item.data.count} cal.)
                 </div>
               </div>
             ))}
+          </div>
+        )}
+
+        {summaryTab === 3 && (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <MetricCell label="CV% 7 días" metric={metrics.cv7d} />
+            <MetricCell label="CV% 14 días" metric={metrics.cv14d} />
+            <MetricCell label="CV% 30 días" metric={metrics.cv30d} />
+            <MetricCell label="CV% 90 días" metric={metrics.cv90d} />
+          </div>
+        )}
+
+        {summaryTab === 4 && (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <MetricCell label="TIR / TBR 7d" metric={metrics.tirTbr7d} />
+            <MetricCell label="TIR / TBR 14d" metric={metrics.tirTbr14d} />
+            <MetricCell label="TIR / TBR 30d" metric={metrics.tirTbr30d} />
+            <MetricCell label="TIR / TBR 90d" metric={metrics.tirTbr90d} />
           </div>
         )}
       </div>

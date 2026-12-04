@@ -139,6 +139,35 @@ export interface AgpHourBucket {
   count: number;
 }
 
+export type ReportLayout = 'SNAPSHOT' | 'DAILY_LOG' | 'FULL' | 'AGP_COMPLETE';
+
+export interface GlycemicEpisodesSummary {
+  hypoLevel1Count: number;
+  hypoLevel1AvgMinutes: number;
+  hypoLevel2Count: number;
+  hypoLevel2AvgMinutes: number;
+  hyperCount: number;
+  hyperAvgMinutes: number;
+  hyperSevereCount: number;
+  mostFrequentHypoHour: number | null;
+}
+
+export interface DailyReportRow {
+  date: string;
+  avgCal: number;
+  avgRaw: number;
+  minCal: number;
+  maxCal: number;
+  tirPct: number;
+  tbrPct: number;
+  tarPct: number;
+  readingsCount: number;
+  rapidUnits: number;
+  slowUnits: number;
+  totalInsulin: number;
+  carbsGrams: number;
+}
+
 export interface ReportMetrics {
   avgGlucose: number;
   gmi: number;
@@ -166,6 +195,10 @@ export interface ReportMetrics {
   nightAvg: number;
   nightTir: number;
   nightTbr: number;
+  gri: number;
+  griZone: 'A' | 'B' | 'C' | 'D' | 'E';
+  episodes: GlycemicEpisodesSummary;
+  dailyRows: DailyReportRow[];
   targetsStatus: {
     isTirMet: boolean;
     isTbrMet: boolean;
