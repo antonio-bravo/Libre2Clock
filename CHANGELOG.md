@@ -1,5 +1,31 @@
 # Changelog
 
+## e77b34e (Dec 04, 2026 21:16:08)
+fix(docker) package and workflow — antonio-bravo
+[detail](#e77b34e-details)
+
+<details id='e77b34e-details'>
+<summary>Changed files</summary>
+
+- .github/workflows/docker-publish.yml [Modified]
+- docker/frontend/package-lock.json [Modified]
+- docker/frontend/package.json [Modified]
+</details>
+
+
+---
+## 35b170a (Dec 04, 2026 19:48:28)
+Update changelog — github-actions[bot]
+[detail](#35b170a-details)
+
+<details id='35b170a-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 8eb61ab (Dec 04, 2026 20:48:13)
 web docker publish — antonio-bravo
 [detail](#8eb61ab-details)
@@ -749,32 +775,6 @@ Update changelog — github-actions[bot]
 [detail](#c1f33c4-details)
 
 <details id='c1f33c4-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## cbe4145 (Nov 26, 2026 09:56:47)
-Merge pull request #78 from antonio-bravo/renovate/composebom
-
-Update dependency androidx.compose:compose-bom to v2026.11.01 — antonio-bravo
-[detail](#cbe4145-details)
-
-<details id='cbe4145-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## c893a31 (Nov 26, 2026 08:56:34)
-Update changelog — github-actions[bot]
-[detail](#c893a31-details)
-
-<details id='c893a31-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
