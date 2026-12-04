@@ -43,6 +43,7 @@ export function calculateReportMetrics(
     return {
       avgGlucose: 0,
       gmi: 0,
+      gmiMmolMol: 0,
       cv: 0,
       stdDev: 0,
       activeSensorPercent: 0,
@@ -51,10 +52,18 @@ export function calculateReportMetrics(
       tarVHigh: 0,
       tbrLow: 0,
       tbrVLow: 0,
+      tirHours: 0,
+      tarHighHours: 0,
+      tarVHighHours: 0,
+      tbrLowHours: 0,
+      tbrVLowHours: 0,
       avgTdi: 0,
       basalPercentage: 0,
       bolusPercentage: 0,
       readingsCount: 0,
+      dayAvg: 0,
+      dayTir: 0,
+      dayTbr: 0,
       nightAvg: 0,
       nightTir: 0,
       nightTbr: 0,
@@ -83,6 +92,11 @@ export function calculateReportMetrics(
   let nightTir = 0;
   let nightTbr = 0;
 
+  let daySum = 0;
+  let dayCount = 0;
+  let dayTir = 0;
+  let dayTbr = 0;
+
   const hourlyValues: number[][] = Array.from({ length: 24 }, () => []);
 
   for (const item of filtered) {
@@ -104,6 +118,11 @@ export function calculateReportMetrics(
       nightCount++;
       if (v >= 70 && v <= 180) nightTir++;
       if (v < 70) nightTbr++;
+    } else {
+      daySum += v;
+      dayCount++;
+      if (v >= 70 && v <= 180) dayTir++;
+      if (v < 70) dayTbr++;
     }
   }
 
@@ -113,6 +132,7 @@ export function calculateReportMetrics(
   const stdDev = Math.sqrt(variance);
   const cv = avg > 0 ? (stdDev / avg) * 100 : 0;
   const gmi = avg > 0 ? (avg + 46.7) / 28.7 : 0;
+  const gmiMmolMol = gmi > 0 ? (gmi - 2.15) * 10.929 : 0;
 
   const tirPct = (tir / count) * 100;
   const tarHighPct = (tarHigh / count) * 100;
@@ -155,6 +175,7 @@ export function calculateReportMetrics(
   return {
     avgGlucose: avg,
     gmi,
+    gmiMmolMol,
     cv,
     stdDev,
     activeSensorPercent,
@@ -163,10 +184,18 @@ export function calculateReportMetrics(
     tarVHigh: tarVHighPct,
     tbrLow: tbrLowPct,
     tbrVLow: tbrVLowPct,
+    tirHours: (tirPct / 100) * 24,
+    tarHighHours: (tarHighPct / 100) * 24,
+    tarVHighHours: (tarVHighPct / 100) * 24,
+    tbrLowHours: (tbrLowPct / 100) * 24,
+    tbrVLowHours: (tbrVLowPct / 100) * 24,
     avgTdi: totalInsulin / safeDays,
     basalPercentage: totalInsulin > 0 ? (basal / totalInsulin) * 100 : 0,
     bolusPercentage: totalInsulin > 0 ? (bolus / totalInsulin) * 100 : 0,
     readingsCount: count,
+    dayAvg: dayCount > 0 ? daySum / dayCount : 0,
+    dayTir: dayCount > 0 ? (dayTir / dayCount) * 100 : 0,
+    dayTbr: dayCount > 0 ? (dayTbr / dayCount) * 100 : 0,
     nightAvg: nightCount > 0 ? nightSum / nightCount : 0,
     nightTir: nightCount > 0 ? (nightTir / nightCount) * 100 : 0,
     nightTbr: nightCount > 0 ? (nightTbr / nightCount) * 100 : 0,

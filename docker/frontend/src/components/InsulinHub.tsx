@@ -7,6 +7,7 @@ import {
   calculateDoseIOB,
   calculateTotalIOB
 } from '../lib/insulinProcessor';
+import { formatDateTime } from '../lib/dateFormat';
 
 interface Props {
   doses: InsulinDose[];
@@ -59,7 +60,8 @@ export const InsulinHub: React.FC<Props> = ({
         doses,
         tdiCalculationDays: tdiDays,
         manualTdi: settings.manualTdi,
-        manualIsf: settings.manualIsf
+        manualIsf: settings.manualIsf,
+        bolusTimeProfiles: settings.bolusTimeProfiles
       }),
     [currentRawGlucose, calcCarbs, targetGlucose, rapidIob, deductIob, icRule, isfRule, doses, tdiDays, settings]
   );
@@ -77,7 +79,8 @@ export const InsulinHub: React.FC<Props> = ({
         doses,
         tdiCalculationDays: tdiDays,
         manualTdi: settings.manualTdi,
-        manualIsf: settings.manualIsf
+        manualIsf: settings.manualIsf,
+        bolusTimeProfiles: settings.bolusTimeProfiles
       }),
     [currentCalGlucose, calcCarbs, targetGlucose, rapidIob, deductIob, icRule, isfRule, doses, tdiDays, settings]
   );
@@ -126,7 +129,8 @@ export const InsulinHub: React.FC<Props> = ({
         <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
           <div className="text-xs text-slate-400">Ratio I:C / FS</div>
           <div className="mt-1 text-2xl font-bold text-amber-400">
-            1:{bolusCal.icRatio.toFixed(1)} / {Math.round(bolusCal.isf)}
+            1:{bolusCal.icRatio.toFixed(1)} /{' '}
+            {bolusCal.isf % 1 === 0 ? bolusCal.isf.toFixed(0) : bolusCal.isf.toFixed(1)}
           </div>
           <div className="mt-1 text-[11px] text-slate-500">Reglas {icRule} / {isfRule}</div>
         </div>
@@ -135,9 +139,16 @@ export const InsulinHub: React.FC<Props> = ({
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Bolus Calculator */}
         <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-5">
-          <div className="mb-4 flex items-center gap-2">
-            <Calculator className="h-5 w-5 text-amber-400" />
-            <h3 className="text-base font-semibold text-white">Calculadora de Bolo</h3>
+          <div className="mb-4 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Calculator className="h-5 w-5 text-amber-400" />
+              <h3 className="text-base font-semibold text-white">Calculadora de Bolo</h3>
+            </div>
+            {bolusCal.activeProfileName && (
+              <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
+                Perfil: {bolusCal.activeProfileName}
+              </span>
+            )}
           </div>
 
           <div className="mb-4">
@@ -278,7 +289,7 @@ export const InsulinHub: React.FC<Props> = ({
                       {d.units} U {d.carbs ? `• ${d.carbs}g HC` : ''}
                     </div>
                     <div className="text-xs text-slate-400">
-                      {new Date(d.timestamp).toLocaleString('es-ES')}
+                      {formatDateTime(d.timestamp)}
                     </div>
                   </div>
                 </div>

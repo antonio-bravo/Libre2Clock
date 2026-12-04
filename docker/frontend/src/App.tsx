@@ -32,7 +32,8 @@ import { CapillaryScreen } from './components/CapillaryScreen';
 import { AgpReportScreen } from './components/AgpReportScreen';
 import { SensorLogsScreen } from './components/SensorLogsScreen';
 import { SettingsScreen } from './components/SettingsScreen';
-import { SosConfig } from './types';
+import { SosConfig, VoiceAlarmConfig } from './types';
+import { playAlarmBeep, speakGlucoseAlert } from './lib/voiceAlarm';
 
 type Tab = 'dashboard' | 'insulin' | 'capillary' | 'agp' | 'sensors' | 'settings';
 
@@ -40,9 +41,16 @@ const DEFAULT_SOS: SosConfig = {
   enabled: false,
   thresholdMgDl: 60,
   cooldownMinutes: 15,
+  includeLocation: true,
   telegramBotToken: '',
   telegramChatId: '',
   webhookUrl: ''
+};
+
+const DEFAULT_VOICE: VoiceAlarmConfig = {
+  soundEnabled: false,
+  ttsEnabled: false,
+  cooldownMinutes: 10
 };
 
 export function App() {
@@ -74,6 +82,14 @@ export function App() {
       return DEFAULT_SOS;
     }
   });
+  const [voiceConfig, setVoiceConfig] = useState<VoiceAlarmConfig>(() => {
+    try {
+      const saved = localStorage.getItem('libre2clock_voice_config');
+      return saved ? { ...DEFAULT_VOICE, ...JSON.parse(saved) } : DEFAULT_VOICE;
+    } catch {
+      return DEFAULT_VOICE;
+    }
+  });
 
   // Listen to Firebase Auth state
   useEffect(() => {
@@ -99,6 +115,7 @@ export function App() {
     doses,
     capillaries,
     sensorLogs,
+    followers,
     discoveredPatients,
     syncStatus,
     syncError,
@@ -111,7 +128,10 @@ export function App() {
     saveSensorLog,
     deleteSensorLog,
     pushGlucoseReadings,
-    redeemShareInvite
+    redeemShareInvite,
+    generateShareInvite,
+    revokeFollower,
+    restoreBackupPayload
   } = useCloudSync(user, patientId, followOwnerUid);
 
   // Auto-select first discovered patientId if current is 'default' and another exists
@@ -185,7 +205,11 @@ export function App() {
     const services = getFirebaseServices();
     if (services) await signOut(services.auth);
     localStorage.removeItem('libre2clock_follow_uid');
+    localStorage.removeItem('libre2clock_patient_id');
+    saveDirectSourceSession(null);
+    setDirectSource(null);
     setFollowOwnerUid(undefined);
+    setPatientId('default');
   };
 
   const handleRedeemInvite = async (e: React.FormEvent) => {
@@ -218,20 +242,52 @@ export function App() {
     if (Date.now() - lastSent < cooldownMs) return;
 
     localStorage.setItem('libre2clock_sos_last_sent', String(Date.now()));
-    fetch('/api/sos/dispatch', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        message: `🚨 <b>ALERTA SOS HIPOGLUCEMIA</b>\nGlucosa actual: <b>${latestCal} mg/dL</b> (Sensor: ${latestRaw} mg/dL)\nUmbral configurado: ${sosConfig.thresholdMgDl} mg/dL`,
-        glucoseRaw: latestRaw,
-        glucoseCalibrated: latestCal,
-        threshold: sosConfig.thresholdMgDl,
-        telegramBotToken: sosConfig.telegramBotToken,
-        telegramChatId: sosConfig.telegramChatId,
-        webhookUrl: sosConfig.webhookUrl
-      })
-    }).catch((err) => console.warn('[SOS Auto Dispatch Error]', err));
+
+    const sendAlert = (mapsLink?: string) => {
+      const locLine = mapsLink ? `\n📍 Ubicación: ${mapsLink}` : '';
+      fetch('/api/sos/dispatch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: `🚨 <b>ALERTA SOS HIPOGLUCEMIA</b>\nGlucosa actual: <b>${latestCal} mg/dL</b> (Sensor: ${latestRaw} mg/dL)\nUmbral configurado: ${sosConfig.thresholdMgDl} mg/dL${locLine}`,
+          glucoseRaw: latestRaw,
+          glucoseCalibrated: latestCal,
+          threshold: sosConfig.thresholdMgDl,
+          telegramBotToken: sosConfig.telegramBotToken,
+          telegramChatId: sosConfig.telegramChatId,
+          webhookUrl: sosConfig.webhookUrl
+        })
+      }).catch((err) => console.warn('[SOS Auto Dispatch Error]', err));
+    };
+
+    if (sosConfig.includeLocation && 'geolocation' in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => sendAlert(`https://maps.google.com/?q=${pos.coords.latitude},${pos.coords.longitude}`),
+        () => sendAlert(),
+        { timeout: 5000 }
+      );
+    } else {
+      sendAlert();
+    }
   }, [latestCal, latestRaw, sosConfig]);
+
+  // Browser Sound & Voice (TTS) Alarm Monitor
+  useEffect(() => {
+    if ((!voiceConfig.soundEnabled && !voiceConfig.ttsEnabled) || !latestCal) return;
+    const low = settings.lowGlucoseThreshold ?? 70;
+    const high = settings.highGlucoseThreshold ?? 180;
+    const isLow = latestCal < low;
+    const isHigh = latestCal > high;
+    if (!isLow && !isHigh) return;
+
+    const lastAlarm = Number(localStorage.getItem('libre2clock_voice_last_sent') || '0');
+    const cooldownMs = Math.max(1, voiceConfig.cooldownMinutes) * 60000;
+    if (Date.now() - lastAlarm < cooldownMs) return;
+
+    localStorage.setItem('libre2clock_voice_last_sent', String(Date.now()));
+    if (voiceConfig.soundEnabled) playAlarmBeep(isLow);
+    if (voiceConfig.ttsEnabled) speakGlucoseAlert(latestCal, isLow, settings.glucoseUnit ?? 'MG_DL');
+  }, [latestCal, voiceConfig, settings]);
 
   if (authLoading) {
     return (
@@ -273,7 +329,7 @@ export function App() {
 
       {/* Top Header */}
       <header className="no-print sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400">
               <Activity className="h-5 w-5" />
@@ -313,6 +369,20 @@ export function App() {
           <div className="flex items-center gap-2">
             {user && (
               <>
+                {!isReadOnly && (
+                  <button
+                    onClick={() =>
+                      saveCloudSettings({
+                        ...settings,
+                        glucoseUnit: (settings.glucoseUnit ?? 'MG_DL') === 'MG_DL' ? 'MMOL_L' : 'MG_DL'
+                      })
+                    }
+                    className="rounded-xl border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-slate-800"
+                    title="Cambiar unidad mg/dL ↔ mmol/L"
+                  >
+                    {(settings.glucoseUnit ?? 'MG_DL') === 'MG_DL' ? 'mg/dL' : 'mmol/L'}
+                  </button>
+                )}
                 <button
                   onClick={() => setShowDirectModal(true)}
                   className="hidden items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800 sm:flex"
@@ -323,10 +393,11 @@ export function App() {
                 </button>
                 <button
                   onClick={handleSignOut}
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
+                  className="flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
+                  title={`Cerrar sesión (${user.email || 'Google'})`}
                 >
                   <LogOut className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{user.email?.split('@')[0]}</span>
+                  <span>Cerrar sesión</span>
                 </button>
               </>
             )}
@@ -436,7 +507,7 @@ export function App() {
                           setPatientId(e.target.value);
                           localStorage.setItem('libre2clock_patient_id', e.target.value);
                         }}
-                        className="w-28 bg-transparent font-medium text-white focus:outline-none"
+                        className="w-72 sm:w-80 bg-transparent font-mono text-xs font-medium text-white focus:outline-none"
                       />
                     )}
                   </div>
@@ -506,6 +577,8 @@ export function App() {
               <SensorLogsScreen
                 sensorLogs={sensorLogs}
                 capillaries={capillaries}
+                glucose={glucose}
+                settings={settings}
                 isReadOnly={isReadOnly}
                 onSaveSensor={saveSensorLog}
                 onDeleteSensor={deleteSensorLog}
@@ -515,16 +588,27 @@ export function App() {
               <SettingsScreen
                 settings={settings}
                 sosConfig={sosConfig}
+                voiceConfig={voiceConfig}
                 glucose={glucose}
                 doses={doses}
                 capillaries={capillaries}
                 sensorLogs={sensorLogs}
+                followers={followers}
                 isReadOnly={isReadOnly}
                 onSaveCloudSettings={saveCloudSettings}
                 onSaveSosConfig={(next) => {
                   setSosConfig(next);
                   localStorage.setItem('libre2clock_sos_config', JSON.stringify(next));
                 }}
+                onSaveVoiceConfig={(next) => {
+                  setVoiceConfig(next);
+                  localStorage.setItem('libre2clock_voice_config', JSON.stringify(next));
+                }}
+                onGenerateInvite={generateShareInvite}
+                onRevokeFollower={revokeFollower}
+                onRestoreBackup={restoreBackupPayload}
+                userEmail={user.email || undefined}
+                onSignOut={handleSignOut}
               />
             )}
           </div>

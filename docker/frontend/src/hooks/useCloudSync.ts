@@ -2,20 +2,22 @@ import { useEffect, useMemo, useState } from 'react';
 import { User } from 'firebase/auth';
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
-  limit,
   onSnapshot,
   orderBy,
   query,
   setDoc,
+  where,
   writeBatch
 } from 'firebase/firestore';
 import { getFirebaseServices } from '../lib/firebase';
 import {
   CapillaryMeasurement,
   CloudSettings,
+  FollowerInfo,
   GlucoseMeasurement,
   InsulinDose,
   SensorLog
@@ -32,6 +34,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
   const [doses, setDoses] = useState<InsulinDose[]>([]);
   const [capillaries, setCapillaries] = useState<CapillaryMeasurement[]>([]);
   const [sensorLogs, setSensorLogs] = useState<SensorLog[]>([]);
+  const [followers, setFollowers] = useState<FollowerInfo[]>([]);
   const [discoveredPatients, setDiscoveredPatients] = useState<string[]>([]);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'connected' | 'error'>('idle');
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -83,10 +86,11 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       }
     );
 
+    const cutoff90dMs = Date.now() - 90 * 86400000;
     const historyQuery = query(
       collection(db, ...basePath, 'glucose_history'),
-      orderBy('sort_epoch_ms', 'desc'),
-      limit(2500)
+      where('sort_epoch_ms', '>=', cutoff90dMs),
+      orderBy('sort_epoch_ms', 'desc')
     );
     const unsubGlucose = onSnapshot(
       historyQuery,
@@ -110,7 +114,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         const items = snap.docs
           .map((d) => d.data() as InsulinDose)
           .filter((d) => !d.isDeleted)
-          .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+          .sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
         setDoses(items);
       },
       (err) => setSyncError(err.message)
@@ -140,12 +144,27 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       (err) => setSyncError(err.message)
     );
 
+    const unsubFollowers = !ownerUidOverride
+      ? onSnapshot(
+          collection(db, 'users', user.uid, 'followers'),
+          (snap) => {
+            const items = snap.docs.map((d) => ({
+              uid: d.id,
+              ...(d.data() as Omit<FollowerInfo, 'uid'>)
+            }));
+            setFollowers(items);
+          },
+          () => {}
+        )
+      : () => {};
+
     return () => {
       unsubSettings();
       unsubGlucose();
       unsubDoses();
       unsubCaps();
       unsubSensors();
+      unsubFollowers();
     };
   }, [user, effectiveUid, patientId]);
 
@@ -319,12 +338,119 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     };
   };
 
+  const generateShareInvite = async (): Promise<string> => {
+    const services = getFirebaseServices();
+    if (!services || !user || !patientId || ownerUidOverride) {
+      throw new Error('No autorizado para generar invitaciones');
+    }
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 6; i++) {
+      code += chars[Math.floor(Math.random() * chars.length)];
+    }
+    await setDoc(doc(services.db, 'share_invites', code), {
+      code,
+      ownerUid: user.uid,
+      patientId,
+      patientName: settings.patientName || user.displayName || 'Paciente',
+      createdAtMs: Date.now(),
+      isUsed: false
+    });
+    return code;
+  };
+
+  const revokeFollower = async (followerUid: string) => {
+    const services = getFirebaseServices();
+    if (!services || !user || ownerUidOverride) return;
+    await deleteDoc(doc(services.db, 'users', user.uid, 'followers', followerUid));
+  };
+
+  const restoreBackupPayload = async (payload: Record<string, unknown>) => {
+    const services = getFirebaseServices();
+    if (!services || !user || !patientId || ownerUidOverride) {
+      throw new Error('No autorizado para restaurar datos');
+    }
+    const base = ['users', user.uid, 'patients', patientId] as const;
+
+    // 1. Settings
+    const settingsKeys = [
+      'glucoseOffset',
+      'glucoseOffsetRanges',
+      'autoAdjustEnabled',
+      'autoRangeOffsetMode',
+      'rapidDurationMins',
+      'slowDurationMins',
+      'icRuleConstant',
+      'isfRuleConstant',
+      'manualTdi',
+      'manualIsf',
+      'tdiCalculationDays',
+      'targetGlucose',
+      'lowGlucoseThreshold',
+      'highGlucoseThreshold',
+      'deductIobForBolus',
+      'glucoseUnit',
+      'bolusTimeProfiles',
+      'patientName'
+    ];
+    const nextSettings: Record<string, unknown> = { settingsUpdatedAtMs: Date.now() };
+    for (const k of settingsKeys) {
+      if (payload[k] !== undefined) nextSettings[k] = payload[k];
+    }
+    await setDoc(doc(services.db, ...base, 'config', 'settings'), nextSettings, { merge: true });
+
+    // 2. Insulin doses
+    if (Array.isArray(payload.insulinDoses)) {
+      const dosesArr = payload.insulinDoses as InsulinDose[];
+      for (let i = 0; i < dosesArr.length; i += 400) {
+        const batch = writeBatch(services.db);
+        for (const d of dosesArr.slice(i, i + 400)) {
+          if (!d.id) continue;
+          batch.set(doc(services.db, ...base, 'insulin_doses', d.id), d, { merge: true });
+        }
+        await batch.commit();
+      }
+    }
+
+    // 3. Capillary readings
+    if (Array.isArray(payload.capillaryReadings)) {
+      const capArr = payload.capillaryReadings as CapillaryMeasurement[];
+      for (let i = 0; i < capArr.length; i += 400) {
+        const batch = writeBatch(services.db);
+        for (const c of capArr.slice(i, i + 400)) {
+          if (!c.id) continue;
+          batch.set(doc(services.db, ...base, 'capillary_readings', c.id), c, { merge: true });
+        }
+        await batch.commit();
+      }
+    }
+
+    // 4. Sensor logs
+    if (Array.isArray(payload.sensorLogs)) {
+      const senArr = payload.sensorLogs as SensorLog[];
+      for (let i = 0; i < senArr.length; i += 400) {
+        const batch = writeBatch(services.db);
+        for (const s of senArr.slice(i, i + 400)) {
+          if (!s.serialNumber) continue;
+          batch.set(doc(services.db, ...base, 'sensor_logs', s.serialNumber), s, { merge: true });
+        }
+        await batch.commit();
+      }
+    }
+
+    // 5. Glucose archive
+    if (Array.isArray(payload.historicalGlucoseArchive)) {
+      await pushGlucoseReadings(payload.historicalGlucoseArchive as GlucoseMeasurement[]);
+    }
+  };
+
   return {
     settings,
     glucose: calibratedGlucose,
     doses,
     capillaries,
     sensorLogs,
+    followers,
     discoveredPatients,
     syncStatus,
     syncError,
@@ -337,6 +463,9 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     saveSensorLog,
     deleteSensorLog,
     pushGlucoseReadings,
-    redeemShareInvite
+    redeemShareInvite,
+    generateShareInvite,
+    revokeFollower,
+    restoreBackupPayload
   };
 }

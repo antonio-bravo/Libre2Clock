@@ -1,6 +1,26 @@
 export type AutoRangeOffsetMode = 'OFF' | 'GLOBAL' | 'BY_RANGE';
 export type InsulinType = 'RAPID' | 'SLOW';
 export type GlucoseSourceProvider = 'LIBRE_LINK_UP' | 'DEXCOM_SHARE';
+export type GlucoseUnit = 'MG_DL' | 'MMOL_L';
+
+export interface BolusTimeProfile {
+  id: string;
+  name: string;
+  startTime: string;
+  endTime: string;
+  isEnabled: boolean;
+  icRatioOverride?: number | null;
+  isfOverride?: number | null;
+  targetGlucoseOverride?: number | null;
+}
+
+export interface FollowerInfo {
+  uid: string;
+  email?: string;
+  displayName?: string;
+  active: boolean;
+  addedAt?: number;
+}
 
 export interface GlucoseOffsetRange {
   min: number;
@@ -81,12 +101,21 @@ export interface CloudSettings {
   highGlucoseThreshold?: number;
   deductIobForBolus?: boolean;
   patientName?: string;
+  glucoseUnit?: GlucoseUnit;
+  bolusTimeProfiles?: BolusTimeProfile[];
+}
+
+export interface VoiceAlarmConfig {
+  soundEnabled: boolean;
+  ttsEnabled: boolean;
+  cooldownMinutes: number;
 }
 
 export interface SosConfig {
   enabled: boolean;
   thresholdMgDl: number;
   cooldownMinutes: number;
+  includeLocation: boolean;
   telegramBotToken: string;
   telegramChatId: string;
   webhookUrl: string;
@@ -113,6 +142,7 @@ export interface AgpHourBucket {
 export interface ReportMetrics {
   avgGlucose: number;
   gmi: number;
+  gmiMmolMol: number;
   cv: number;
   stdDev: number;
   activeSensorPercent: number;
@@ -121,10 +151,18 @@ export interface ReportMetrics {
   tarVHigh: number;
   tbrLow: number;
   tbrVLow: number;
+  tirHours: number;
+  tarHighHours: number;
+  tarVHighHours: number;
+  tbrLowHours: number;
+  tbrVLowHours: number;
   avgTdi: number;
   basalPercentage: number;
   bolusPercentage: number;
   readingsCount: number;
+  dayAvg: number;
+  dayTir: number;
+  dayTbr: number;
   nightAvg: number;
   nightTir: number;
   nightTbr: number;

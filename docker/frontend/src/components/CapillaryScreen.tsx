@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Droplet, Plus, Trash2 } from 'lucide-react';
 import { CapillaryMeasurement, SensorLog } from '../types';
+import { formatDateTime } from '../lib/dateFormat';
 
 interface Props {
   capillaries: CapillaryMeasurement[];
@@ -102,7 +103,7 @@ export const CapillaryScreen: React.FC<Props> = ({
                   ) : null}
                 </div>
                 <div className="text-xs text-slate-400">
-                  {new Date(c.timestamp).toLocaleString('es-ES')}
+                  {formatDateTime(c.timestamp)}
                   {c.sensorSerialNumber ? ` • SN: ${c.sensorSerialNumber}` : ''}
                 </div>
               </div>

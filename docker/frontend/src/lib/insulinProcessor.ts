@@ -1,4 +1,30 @@
-import { InsulinDose } from '../types';
+import { BolusTimeProfile, InsulinDose } from '../types';
+
+function parseHHMM(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+export function getActiveBolusProfile(
+  profiles?: BolusTimeProfile[],
+  now: Date = new Date()
+): BolusTimeProfile | null {
+  if (!profiles || profiles.length === 0) return null;
+  const currentMins = now.getHours() * 60 + now.getMinutes();
+
+  for (const p of profiles) {
+    if (!p.isEnabled) continue;
+    const start = parseHHMM(p.startTime);
+    const end = parseHHMM(p.endTime);
+    if (start <= end) {
+      if (currentMins >= start && currentMins < end) return p;
+    } else {
+      // Crosses midnight (e.g. 22:00 to 06:00)
+      if (currentMins >= start || currentMins < end) return p;
+    }
+  }
+  return null;
+}
 
 export function parseFlexibleTimestamp(ts?: string | null): number | null {
   if (!ts) return null;
@@ -87,6 +113,60 @@ export function calculateAverageDailyTDI(doses: InsulinDose[], days: number = 7)
   return total / actualDays;
 }
 
+export interface SplitTotal {
+  rapid: number;
+  slow: number;
+  total: number;
+}
+
+export function calculateSplitForDays(
+  doses: InsulinDose[],
+  daysBackStart: number,
+  daysBackEnd: number = 0
+): SplitTotal {
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const cutoffMs = startOfToday - daysBackStart * 86400000;
+  const endMs = startOfToday + (1 - daysBackEnd) * 86400000;
+
+  let rapid = 0;
+  let slow = 0;
+  let earliestMs: number | null = null;
+
+  for (const dose of doses) {
+    if (dose.isDeleted) continue;
+    const ms = parseFlexibleTimestamp(dose.timestamp);
+    if (ms === null) continue;
+    if (ms >= cutoffMs && ms < endMs) {
+      if (dose.type === 'RAPID') rapid += dose.units;
+      else slow += dose.units;
+      if (earliestMs === null || ms < earliestMs) earliestMs = ms;
+    }
+  }
+
+  const totalDays = Math.max(1, daysBackStart - daysBackEnd + 1);
+  if (totalDays === 1 || earliestMs === null) {
+    return { rapid, slow, total: rapid + slow };
+  }
+
+  const earliestDay = new Date(earliestMs);
+  const earliestStart = new Date(
+    earliestDay.getFullYear(),
+    earliestDay.getMonth(),
+    earliestDay.getDate()
+  ).getTime();
+  const actualDays = Math.min(
+    totalDays,
+    Math.max(1, Math.floor((endMs - earliestStart) / 86400000))
+  );
+
+  return {
+    rapid: rapid / actualDays,
+    slow: slow / actualDays,
+    total: (rapid + slow) / actualDays
+  };
+}
+
 export function isBasalExpiringSoon(doses: InsulinDose[], atMs: number = Date.now()): boolean {
   const activeSlow = doses
     .filter((d) => !d.isDeleted && d.type === 'SLOW')
@@ -105,6 +185,8 @@ export interface BolusSuggestion {
   icRatio: number;
   isf: number;
   tdi: number;
+  targetGlucose: number;
+  activeProfileName?: string;
   carbBolus: number;
   correctionBolus: number;
   iobDeducted: number;
@@ -124,17 +206,33 @@ export function calculateBolusSuggestion(params: {
   tdiCalculationDays: number;
   manualTdi?: number | null;
   manualIsf?: number | null;
+  bolusTimeProfiles?: BolusTimeProfile[];
 }): BolusSuggestion {
   const computedTdi = calculateAverageDailyTDI(params.doses, params.tdiCalculationDays);
   const tdi = params.manualTdi && params.manualTdi > 0 ? params.manualTdi : computedTdi > 0 ? computedTdi : 35;
 
-  const icRatio = params.icRuleConstant / tdi;
-  const isf = params.manualIsf && params.manualIsf > 0 ? params.manualIsf : params.isfRuleConstant / tdi;
+  const activeProfile = getActiveBolusProfile(params.bolusTimeProfiles);
+
+  const baseIcRatio = params.icRuleConstant / tdi;
+  const baseIsf = params.manualIsf && params.manualIsf > 0 ? params.manualIsf : params.isfRuleConstant / tdi;
+
+  const icRatio =
+    activeProfile?.icRatioOverride && activeProfile.icRatioOverride > 0
+      ? activeProfile.icRatioOverride
+      : baseIcRatio;
+  const isf =
+    activeProfile?.isfOverride && activeProfile.isfOverride > 0
+      ? activeProfile.isfOverride
+      : baseIsf;
+  const targetGlucose =
+    activeProfile?.targetGlucoseOverride && activeProfile.targetGlucoseOverride > 0
+      ? activeProfile.targetGlucoseOverride
+      : params.targetGlucose;
 
   const carbBolus = params.carbsGrams > 0 && icRatio > 0 ? params.carbsGrams / icRatio : 0;
   const correctionBolus =
-    params.glucoseMgDl > params.targetGlucose && isf > 0
-      ? (params.glucoseMgDl - params.targetGlucose) / isf
+    params.glucoseMgDl > targetGlucose && isf > 0
+      ? (params.glucoseMgDl - targetGlucose) / isf
       : 0;
 
   const iobDeducted = params.deductIob ? params.activeRapidIob : 0;
@@ -146,6 +244,8 @@ export function calculateBolusSuggestion(params: {
     icRatio,
     isf,
     tdi,
+    targetGlucose,
+    activeProfileName: activeProfile?.name,
     carbBolus,
     correctionBolus,
     iobDeducted,

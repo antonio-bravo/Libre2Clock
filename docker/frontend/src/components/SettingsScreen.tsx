@@ -1,26 +1,54 @@
 import React, { useEffect, useState } from 'react';
-import { BellRing, Download, Save, Send, Sliders, Syringe } from 'lucide-react';
+import {
+  BellRing,
+  Clock,
+  Copy,
+  Download,
+  LogOut,
+  Plus,
+  Save,
+  Send,
+  Share2,
+  Sliders,
+  Syringe,
+  Trash2,
+  Upload,
+  Volume2
+} from 'lucide-react';
 import {
   AutoRangeOffsetMode,
+  BolusTimeProfile,
   CapillaryMeasurement,
   CloudSettings,
+  FollowerInfo,
   GlucoseMeasurement,
   GlucoseOffsetRange,
+  GlucoseUnit,
   InsulinDose,
   SensorLog,
-  SosConfig
+  SosConfig,
+  VoiceAlarmConfig
 } from '../types';
+import { playAlarmBeep, speakGlucoseAlert } from '../lib/voiceAlarm';
 
 interface Props {
   settings: CloudSettings;
   sosConfig: SosConfig;
+  voiceConfig: VoiceAlarmConfig;
   glucose: GlucoseMeasurement[];
   doses: InsulinDose[];
   capillaries: CapillaryMeasurement[];
   sensorLogs: SensorLog[];
+  followers: FollowerInfo[];
   isReadOnly: boolean;
   onSaveCloudSettings: (next: CloudSettings) => Promise<void>;
   onSaveSosConfig: (next: SosConfig) => void;
+  onSaveVoiceConfig: (next: VoiceAlarmConfig) => void;
+  onGenerateInvite: () => Promise<string>;
+  onRevokeFollower: (uid: string) => Promise<void>;
+  onRestoreBackup: (payload: Record<string, unknown>) => Promise<void>;
+  userEmail?: string;
+  onSignOut: () => Promise<void>;
 }
 
 const DEFAULT_RANGES: GlucoseOffsetRange[] = [
@@ -32,19 +60,31 @@ const DEFAULT_RANGES: GlucoseOffsetRange[] = [
 export const SettingsScreen: React.FC<Props> = ({
   settings,
   sosConfig,
+  voiceConfig,
   glucose,
   doses,
   capillaries,
   sensorLogs,
+  followers,
   isReadOnly,
   onSaveCloudSettings,
-  onSaveSosConfig
+  onSaveSosConfig,
+  onSaveVoiceConfig,
+  onGenerateInvite,
+  onRevokeFollower,
+  onRestoreBackup,
+  userEmail,
+  onSignOut
 }) => {
   const [form, setForm] = useState<CloudSettings>(settings);
   const [sos, setSos] = useState<SosConfig>(sosConfig);
+  const [voice, setVoice] = useState<VoiceAlarmConfig>(voiceConfig);
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [testingSos, setTestingSos] = useState(false);
+  const [inviteCode, setInviteCode] = useState<string | null>(null);
+  const [generatingInvite, setGeneratingInvite] = useState(false);
+  const [restoring, setRestoring] = useState(false);
 
   useEffect(() => {
     setForm({
@@ -52,15 +92,45 @@ export const SettingsScreen: React.FC<Props> = ({
       glucoseOffsetRanges:
         settings.glucoseOffsetRanges && settings.glucoseOffsetRanges.length > 0
           ? settings.glucoseOffsetRanges
-          : DEFAULT_RANGES
+          : DEFAULT_RANGES,
+      bolusTimeProfiles: settings.bolusTimeProfiles || []
     });
   }, [settings]);
 
   const ranges = form.glucoseOffsetRanges || DEFAULT_RANGES;
+  const profiles = form.bolusTimeProfiles || [];
 
   const updateRange = (idx: number, field: 'offset' | 'percentage', val: number) => {
     const next = ranges.map((r, i) => (i === idx ? { ...r, [field]: val } : r));
     setForm({ ...form, glucoseOffsetRanges: next });
+  };
+
+  const addProfile = () => {
+    const next: BolusTimeProfile = {
+      id: crypto.randomUUID(),
+      name: `Tramo ${profiles.length + 1}`,
+      startTime: '07:00',
+      endTime: '13:00',
+      isEnabled: true,
+      icRatioOverride: null,
+      isfOverride: null,
+      targetGlucoseOverride: null
+    };
+    setForm({ ...form, bolusTimeProfiles: [...profiles, next] });
+  };
+
+  const updateProfile = (id: string, patch: Partial<BolusTimeProfile>) => {
+    setForm({
+      ...form,
+      bolusTimeProfiles: profiles.map((p) => (p.id === id ? { ...p, ...patch } : p))
+    });
+  };
+
+  const deleteProfile = (id: string) => {
+    setForm({
+      ...form,
+      bolusTimeProfiles: profiles.filter((p) => p.id !== id)
+    });
   };
 
   const handleSaveCloud = async (e: React.FormEvent) => {
@@ -70,6 +140,7 @@ export const SettingsScreen: React.FC<Props> = ({
     try {
       await onSaveCloudSettings(form);
       onSaveSosConfig(sos);
+      onSaveVoiceConfig(voice);
       setStatusMsg('Configuración guardada y sincronizada con Firestore.');
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : 'Error al guardar');
@@ -106,6 +177,19 @@ export const SettingsScreen: React.FC<Props> = ({
     }
   };
 
+  const handleGenerateInvite = async () => {
+    setGeneratingInvite(true);
+    setStatusMsg(null);
+    try {
+      const code = await onGenerateInvite();
+      setInviteCode(code);
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : 'Error generando código');
+    } finally {
+      setGeneratingInvite(false);
+    }
+  };
+
   const handleExportJson = () => {
     const payload = {
       exportedAt: new Date().toISOString(),
@@ -122,6 +206,24 @@ export const SettingsScreen: React.FC<Props> = ({
     a.download = `libre2clock-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleImportJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setRestoring(true);
+    setStatusMsg(null);
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as Record<string, unknown>;
+      await onRestoreBackup(parsed);
+      setStatusMsg('Backup JSON restaurado y sincronizado en Firestore correctamente.');
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : 'Error al importar el archivo JSON');
+    } finally {
+      setRestoring(false);
+      e.target.value = '';
+    }
   };
 
   const handleExportCsv = () => {
@@ -150,14 +252,26 @@ export const SettingsScreen: React.FC<Props> = ({
         </div>
       )}
 
-      {/* Calibration & Offsets */}
+      {/* Calibration, Units & Offsets */}
       <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Sliders className="h-5 w-5 text-cyan-400" />
-          <h3 className="text-base font-semibold text-white">Calibración y Offsets (Sync Nube)</h3>
+          <h3 className="text-base font-semibold text-white">Unidades, Calibración y Offsets (Sync Nube)</h3>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-4">
+          <div>
+            <label className="mb-1 block text-xs text-slate-400">Unidad de Glucosa</label>
+            <select
+              disabled={isReadOnly}
+              value={form.glucoseUnit ?? 'MG_DL'}
+              onChange={(e) => setForm({ ...form, glucoseUnit: e.target.value as GlucoseUnit })}
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            >
+              <option value="MG_DL">mg/dL</option>
+              <option value="MMOL_L">mmol/L</option>
+            </select>
+          </div>
           <div>
             <label className="mb-1 block text-xs text-slate-400">Offset Manual Global (mg/dL)</label>
             <input
@@ -192,7 +306,7 @@ export const SettingsScreen: React.FC<Props> = ({
                 onChange={(e) => setForm({ ...form, autoAdjustEnabled: e.target.checked })}
                 className="rounded accent-cyan-500"
               />
-              Ajuste capilar dinámico (últimas 6h)
+              Ajuste capilar dinámico (6h)
             </label>
           </div>
         </div>
@@ -233,7 +347,7 @@ export const SettingsScreen: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Insulin & Thresholds */}
+      {/* Insulin, Thresholds & Time Profiles */}
       <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Syringe className="h-5 w-5 text-violet-400" />
@@ -303,14 +417,235 @@ export const SettingsScreen: React.FC<Props> = ({
             </label>
           </div>
         </div>
+
+        {/* Bolus Time Profiles */}
+        <div className="pt-3 border-t border-slate-800 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-sm font-semibold text-amber-300">
+              <Clock className="h-4 w-4" />
+              <span>Perfiles Horarios de Bolo (I:C / FS por tramo)</span>
+            </div>
+            {!isReadOnly && (
+              <button
+                type="button"
+                onClick={addProfile}
+                className="flex items-center gap-1 rounded-lg bg-slate-800 px-3 py-1.5 text-xs text-white hover:bg-slate-700"
+              >
+                <Plus className="h-3.5 w-3.5" /> Añadir Tramo
+              </button>
+            )}
+          </div>
+
+          {profiles.map((p) => (
+            <div
+              key={p.id}
+              className="grid gap-2 rounded-2xl border border-slate-800 bg-slate-950/70 p-3 sm:grid-cols-7 sm:items-end"
+            >
+              <div>
+                <label className="block text-[10px] text-slate-500">Nombre</label>
+                <input
+                  disabled={isReadOnly}
+                  value={p.name}
+                  onChange={(e) => updateProfile(p.id, { name: e.target.value })}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-slate-500">Inicio</label>
+                <input
+                  type="time"
+                  disabled={isReadOnly}
+                  value={p.startTime}
+                  onChange={(e) => updateProfile(p.id, { startTime: e.target.value })}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-slate-500">Fin</label>
+                <input
+                  type="time"
+                  disabled={isReadOnly}
+                  value={p.endTime}
+                  onChange={(e) => updateProfile(p.id, { endTime: e.target.value })}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-slate-500">Ratio I:C</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  disabled={isReadOnly}
+                  value={p.icRatioOverride ?? ''}
+                  placeholder="Auto"
+                  onChange={(e) =>
+                    updateProfile(p.id, {
+                      icRatioOverride: e.target.value ? Number(e.target.value) : null
+                    })
+                  }
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-slate-500">FS / ISF</label>
+                <input
+                  type="number"
+                  step="1"
+                  disabled={isReadOnly}
+                  value={p.isfOverride ?? ''}
+                  placeholder="Auto"
+                  onChange={(e) =>
+                    updateProfile(p.id, {
+                      isfOverride: e.target.value ? Number(e.target.value) : null
+                    })
+                  }
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-slate-500">Objetivo</label>
+                <input
+                  type="number"
+                  disabled={isReadOnly}
+                  value={p.targetGlucoseOverride ?? ''}
+                  placeholder="Auto"
+                  onChange={(e) =>
+                    updateProfile(p.id, {
+                      targetGlucoseOverride: e.target.value ? Number(e.target.value) : null
+                    })
+                  }
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+                />
+              </div>
+              <div className="flex items-center justify-between gap-2 pb-1">
+                <label className="flex items-center gap-1 text-[11px] text-slate-300">
+                  <input
+                    type="checkbox"
+                    disabled={isReadOnly}
+                    checked={p.isEnabled}
+                    onChange={(e) => updateProfile(p.id, { isEnabled: e.target.checked })}
+                    className="accent-amber-400"
+                  />
+                  Activo
+                </label>
+                {!isReadOnly && (
+                  <button
+                    type="button"
+                    onClick={() => deleteProfile(p.id)}
+                    className="rounded p-1 text-slate-500 hover:text-rose-400"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
-      {/* SOS Alerts */}
+      {/* Browser Sound Alarm & TTS */}
+      <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-5 space-y-4">
+        <div className="flex items-center gap-2">
+          <Volume2 className="h-5 w-5 text-emerald-400" />
+          <h3 className="text-base font-semibold text-white">Alarma Sonora y Lectura por Voz (Navegador)</h3>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3 sm:items-center">
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+            <input
+              type="checkbox"
+              checked={voice.soundEnabled}
+              onChange={(e) => setVoice({ ...voice, soundEnabled: e.target.checked })}
+              className="rounded accent-emerald-500"
+            />
+            Alarma sonora en hipo/hiperglucemia
+          </label>
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+            <input
+              type="checkbox"
+              checked={voice.ttsEnabled}
+              onChange={(e) => setVoice({ ...voice, ttsEnabled: e.target.checked })}
+              className="rounded accent-emerald-500"
+            />
+            Lectura por voz (TTS) en español
+          </label>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                playAlarmBeep(true);
+                speakGlucoseAlert(65, true, form.glucoseUnit ?? 'MG_DL');
+              }}
+              className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20"
+            >
+              Probar Alarma y Voz
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Share & Followers */}
+      {!isReadOnly && (
+        <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Share2 className="h-5 w-5 text-cyan-400" />
+              <h3 className="text-base font-semibold text-white">Compartir con Cuidadores / Seguidores</h3>
+            </div>
+            <button
+              type="button"
+              disabled={generatingInvite}
+              onClick={handleGenerateInvite}
+              className="rounded-xl bg-slate-800 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-slate-700"
+            >
+              {generatingInvite ? 'Generando...' : 'Generar Código de Invitación'}
+            </button>
+          </div>
+
+          {inviteCode && (
+            <div className="flex items-center justify-between rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-4 py-2.5">
+              <span className="text-xs text-cyan-200">
+                Código de un solo uso: <b className="ml-1 font-mono text-base text-white">{inviteCode}</b>
+              </span>
+              <button
+                type="button"
+                onClick={() => navigator.clipboard.writeText(inviteCode)}
+                className="flex items-center gap-1 text-xs text-cyan-300 hover:underline"
+              >
+                <Copy className="h-3.5 w-3.5" /> Copiar
+              </button>
+            </div>
+          )}
+
+          {followers.length > 0 ? (
+            <div className="divide-y divide-slate-800">
+              {followers.map((f) => (
+                <div key={f.uid} className="flex items-center justify-between py-2 text-xs">
+                  <div>
+                    <div className="font-semibold text-white">{f.displayName || 'Seguidor'}</div>
+                    <div className="text-slate-400">{f.email || f.uid}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onRevokeFollower(f.uid)}
+                    className="rounded-lg border border-rose-500/40 px-2.5 py-1 text-rose-300 hover:bg-rose-500/15"
+                  >
+                    Revocar
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-xs text-slate-500">No hay seguidores conectados actualmente.</div>
+          )}
+        </div>
+      )}
+
+      {/* SOS Alerts & Backup/Restore */}
       <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <BellRing className="h-5 w-5 text-rose-400" />
-            <h3 className="text-base font-semibold text-white">Alertas SOS (Telegram &amp; Webhook)</h3>
+            <h3 className="text-base font-semibold text-white">Alertas SOS y Copia de Seguridad</h3>
           </div>
           <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-200">
             <input
@@ -371,6 +706,17 @@ export const SettingsScreen: React.FC<Props> = ({
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
             />
           </div>
+          <div className="sm:col-span-2">
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+              <input
+                type="checkbox"
+                checked={Boolean(sos.includeLocation)}
+                onChange={(e) => setSos({ ...sos, includeLocation: e.target.checked })}
+                className="rounded accent-rose-500"
+              />
+              Adjuntar enlace de ubicación GPS (Google Maps) en la alerta SOS
+            </label>
+          </div>
         </div>
 
         <div className="flex flex-wrap justify-between gap-3 pt-2">
@@ -392,6 +738,13 @@ export const SettingsScreen: React.FC<Props> = ({
               <Download className="h-3.5 w-3.5" />
               Backup JSON
             </button>
+            {!isReadOnly && (
+              <label className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800">
+                <Upload className="h-3.5 w-3.5" />
+                {restoring ? 'Restaurando...' : 'Restaurar JSON'}
+                <input type="file" accept=".json" onChange={handleImportJson} className="hidden" />
+              </label>
+            )}
             <button
               type="button"
               onClick={handleExportCsv}
@@ -411,6 +764,22 @@ export const SettingsScreen: React.FC<Props> = ({
             {saving ? 'Guardando...' : 'Guardar Configuración'}
           </button>
         </div>
+      </div>
+
+      {/* Account & Sign Out */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-800 bg-slate-900/70 p-5">
+        <div className="text-xs">
+          <div className="text-slate-400">Sesión iniciada con Google</div>
+          <div className="mt-0.5 font-semibold text-white">{userEmail || 'Usuario autenticado'}</div>
+        </div>
+        <button
+          type="button"
+          onClick={onSignOut}
+          className="flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20"
+        >
+          <LogOut className="h-4 w-4" />
+          Cerrar sesión
+        </button>
       </div>
     </form>
   );
