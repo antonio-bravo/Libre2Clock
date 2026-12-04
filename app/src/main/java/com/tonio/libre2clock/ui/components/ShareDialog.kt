@@ -182,12 +182,12 @@ fun ShareDialog(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                "Código multiuso (solo lectura)",
+                                stringResource(R.string.share_multi_use_title),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                "Ideal para el contenedor web o varios dispositivos sin caducar tras el primer uso.",
+                                stringResource(R.string.share_multi_use_desc),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -241,6 +241,14 @@ fun ShareDialog(
                                 Text(
                                     stringResource(R.string.share_code_for, invite.label),
                                     style = MaterialTheme.typography.labelLarge
+                                )
+                                Text(
+                                    stringResource(
+                                        if (invite.multiUse) R.string.share_mode_multi_use
+                                        else R.string.share_mode_one_time
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                                 )
                                 SelectionContainer {
                                     Text(

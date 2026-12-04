@@ -744,7 +744,11 @@
     <string name="share_custom_date">Custom Date…</string>
     <string name="share_until_date">Until %1$s</string>
     <string name="share_generate_button">Generate Invite Code</string>
-    <string name="share_code_for">One-time code for \'%1$s\':</string>
+    <string name="share_code_for">Invite code for \'%1$s\':</string>
+    <string name="share_multi_use_title">Multi-use code (read-only)</string>
+    <string name="share_multi_use_desc">Ideal for the web container or multiple devices without expiring after first use.</string>
+    <string name="share_mode_multi_use">Mode: Multi-use (Read-only)</string>
+    <string name="share_mode_one_time">Mode: One-time use</string>
     <string name="share_copy_button">Copy Code</string>
     <string name="share_copy_success">Code copied to clipboard</string>
     <string name="share_authorized_followers">Authorized Followers</string>
