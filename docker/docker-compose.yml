@@ -1,15 +1,16 @@
 services:
   libre2clock-web:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        VITE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY:-}
-        VITE_FIREBASE_AUTH_DOMAIN: ${VITE_FIREBASE_AUTH_DOMAIN:-libre2clock.firebaseapp.com}
-        VITE_FIREBASE_PROJECT_ID: ${VITE_FIREBASE_PROJECT_ID:-libre2clock}
-        VITE_FIREBASE_STORAGE_BUCKET: ${VITE_FIREBASE_STORAGE_BUCKET:-libre2clock.firebasestorage.app}
-        VITE_FIREBASE_MESSAGING_SENDER_ID: ${VITE_FIREBASE_MESSAGING_SENDER_ID:-172410610607}
-        VITE_FIREBASE_APP_ID: ${VITE_FIREBASE_APP_ID:-}
+    image: ghcr.io/antonio-bravo/libre2clock:latest
+    # build:
+    #   context: .
+    #   dockerfile: Dockerfile
+    #   args:
+    #     VITE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY:-}
+    #     VITE_FIREBASE_AUTH_DOMAIN: ${VITE_FIREBASE_AUTH_DOMAIN:-libre2clock.firebaseapp.com}
+    #     VITE_FIREBASE_PROJECT_ID: ${VITE_FIREBASE_PROJECT_ID:-libre2clock}
+    #     VITE_FIREBASE_STORAGE_BUCKET: ${VITE_FIREBASE_STORAGE_BUCKET:-libre2clock.firebasestorage.app}
+    #     VITE_FIREBASE_MESSAGING_SENDER_ID: ${VITE_FIREBASE_MESSAGING_SENDER_ID:-172410610607}
+    #     VITE_FIREBASE_APP_ID: ${VITE_FIREBASE_APP_ID:-}
     container_name: libre2clock-web
     restart: unless-stopped
     ports:
@@ -17,3 +18,25 @@ services:
     environment:
       - PORT=3000
       - NODE_ENV=production
+      - VITE_FIREBASE_API_KEY=
+      - VITE_FIREBASE_AUTH_DOMAIN=libre2clock.firebaseapp.com
+      - VITE_FIREBASE_PROJECT_ID=libre2clock
+      - VITE_FIREBASE_STORAGE_BUCKET=libre2clock.firebasestorage.app
+      - VITE_FIREBASE_MESSAGING_SENDER_ID=172410610607
+      - VITE_FIREBASE_APP_ID=
+    # Etiqueta obligatoria para que Watchtower actualice este contenedor
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+
+  watchtower:
+    image: containrrr/watchtower:latest
+    container_name: libre2clock-watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - TZ=Europe/Madrid
+      - WATCHTOWER_LABEL_ENABLE=true
+      - WATCHTOWER_CLEANUP=true
+      # Ejecuta la comprobación todos los días a las 06:30 hora peninsular
+      - WATCHTOWER_SCHEDULE=0 30 6 * * *
