@@ -236,8 +236,18 @@ fun ReportScreen(
                     }
                 }
 
-                metrics?.let { m ->
-                    GlucoseStatsSection(m)
+                val activeMetrics = if (useOffset) metrics else (rawMetrics ?: metrics)
+                val compareMetrics = if (useOffset) rawMetrics else metrics
+                val activeAgp = if (useOffset) agpData else (rawAgpData ?: agpData)
+                val compareAgp = if (useOffset) rawAgpData else agpData
+
+                activeMetrics?.let { m ->
+                    GlucoseStatsSection(
+                        metrics = m,
+                        compareMetrics = compareMetrics,
+                        compareRawAndCalibrated = compareRawAndCalibrated,
+                        useOffset = useOffset
+                    )
                     CvVariabilityCard(
                         multiPeriodCv = multiPeriodCv,
                         compareRawAndCalibrated = compareRawAndCalibrated,
@@ -246,10 +256,10 @@ fun ReportScreen(
                     InsulinStatsSection(m)
                 }
 
-                if (agpData.isNotEmpty()) {
+                if (activeAgp.isNotEmpty()) {
                     AgpChartComponent(
-                        agpData = agpData,
-                        rawAgpData = rawAgpData,
+                        agpData = activeAgp,
+                        rawAgpData = compareAgp,
                         compareRawAndCalibrated = compareRawAndCalibrated
                     )
                 }
@@ -419,17 +429,49 @@ private fun LayoutButton(layout: ReportLayout, label: String, isSelected: Boolea
 }
 
 @Composable
-private fun GlucoseStatsSection(metrics: ReportMetrics) {
+private fun GlucoseStatsSection(
+    metrics: ReportMetrics,
+    compareMetrics: ReportMetrics? = null,
+    compareRawAndCalibrated: Boolean = false,
+    useOffset: Boolean = true
+) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(text = stringResource(R.string.report_glucose_summary), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(8.dp))
-            MetricRow(stringResource(R.string.report_avg_glucose), "%.0f mg/dL".format(metrics.avgGlucose))
-            MetricRow(stringResource(R.string.report_gmi), "%.1f %%".format(metrics.gmi))
-            MetricRow(stringResource(R.string.report_gri), java.lang.String.format(java.util.Locale.US, "%.0f / 100 (Zona %s)", metrics.gri, metrics.griZone))
-            MetricRow(stringResource(R.string.report_variability_cv), "%.1f %%".format(metrics.cv))
-            MetricRow(stringResource(R.string.report_std_dev), "%.1f mg/dL".format(metrics.stdDev))
-            MetricRow(stringResource(R.string.report_active_sensor), "%.1f %%".format(metrics.activeSensorPercent))
+            
+            val comp = if (compareRawAndCalibrated) compareMetrics else null
+            val rawTag = if (useOffset) "raw" else "cal"
+
+            MetricRow(
+                stringResource(R.string.report_avg_glucose),
+                if (comp != null) "%.0f mg/dL (%.0f %s)".format(metrics.avgGlucose, comp.avgGlucose, rawTag)
+                else "%.0f mg/dL".format(metrics.avgGlucose)
+            )
+            MetricRow(
+                stringResource(R.string.report_gmi),
+                if (comp != null) "%.1f %% (%.1f %%)".format(metrics.gmi, comp.gmi)
+                else "%.1f %%".format(metrics.gmi)
+            )
+            MetricRow(
+                stringResource(R.string.report_gri),
+                if (comp != null) java.lang.String.format(java.util.Locale.US, "%.0f / 100 (Zona %s) | %.0f (Zona %s)", metrics.gri, metrics.griZone, comp.gri, comp.griZone)
+                else java.lang.String.format(java.util.Locale.US, "%.0f / 100 (Zona %s)", metrics.gri, metrics.griZone)
+            )
+            MetricRow(
+                stringResource(R.string.report_variability_cv),
+                if (comp != null) "%.1f %% (%.1f %%)".format(metrics.cv, comp.cv)
+                else "%.1f %%".format(metrics.cv)
+            )
+            MetricRow(
+                stringResource(R.string.report_std_dev),
+                if (comp != null) "%.1f mg/dL (%.1f mg/dL)".format(metrics.stdDev, comp.stdDev)
+                else "%.1f mg/dL".format(metrics.stdDev)
+            )
+            MetricRow(
+                stringResource(R.string.report_active_sensor),
+                "%.1f %%".format(metrics.activeSensorPercent)
+            )
             
             Spacer(modifier = Modifier.height(16.dp))
             TirBarAdvanced(metrics)
@@ -710,6 +752,9 @@ private fun CvPeriodCell(
     useOffset: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val primaryCv = if (useOffset) offsetCv else rawCv
+    val secondaryCv = if (useOffset) rawCv else offsetCv
+
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.small,
@@ -729,31 +774,19 @@ private fun CvPeriodCell(
 
             if (compareRawAndCalibrated) {
                 Text(
-                    text = "%.1f%%".format(rawCv),
+                    text = "%.1f%%".format(primaryCv),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "(%.1f%%)".format(offsetCv),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.secondary,
-                    fontWeight = FontWeight.Bold
-                )
-            } else if (useOffset) {
-                Text(
-                    text = "%.1f%%".format(rawCv),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "(%.1f%%)".format(offsetCv),
+                    text = "(%.1f%%)".format(secondaryCv),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary,
                     fontWeight = FontWeight.Bold
                 )
             } else {
                 Text(
-                    text = "%.1f%%".format(rawCv),
+                    text = "%.1f%%".format(primaryCv),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold
                 )
