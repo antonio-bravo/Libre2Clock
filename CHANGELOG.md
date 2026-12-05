@@ -1,5 +1,36 @@
 # Changelog
 
+## 8127051 (Dec 05, 2026 18:19:52)
+mejoras en graficas — antonio-bravo
+[detail](#8127051-details)
+
+<details id='8127051-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/report/ReportViewModel.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/util/ReportCalculator.kt [Modified]
+- docker/README.md [Modified]
+- docker/frontend/src/App.tsx [Modified]
+- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
+- docker/frontend/src/lib/reportCalculator.ts [Modified]
+- docker/frontend/src/types.ts [Modified]
+</details>
+
+
+---
+## 592c79f (Dec 05, 2026 16:29:10)
+Update changelog — github-actions[bot]
+[detail](#592c79f-details)
+
+<details id='592c79f-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 1e9b737 (Dec 05, 2026 17:28:53)
 fix button in reports to show raw or withOffset — antonio-bravo
 [detail](#1e9b737-details)
@@ -635,30 +666,6 @@ Update changelog — github-actions[bot]
 [detail](#397e686-details)
 
 <details id='397e686-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## b96723e (Dec 04, 2026 22:17:36)
-optimize dockerfile — antonio-bravo
-[detail](#b96723e-details)
-
-<details id='b96723e-details'>
-<summary>Changed files</summary>
-
-- docker/Dockerfile [Modified]
-</details>
-
-
----
-## 38b063d (Dec 04, 2026 21:13:37)
-Update changelog — github-actions[bot]
-[detail](#38b063d-details)
-
-<details id='38b063d-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
