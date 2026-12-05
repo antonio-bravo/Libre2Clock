@@ -1,5 +1,29 @@
 # Changelog
 
+## 5796c1c (Dec 05, 2026 11:08:06)
+docker adjust time to local time — antonio-bravo
+[detail](#5796c1c-details)
+
+<details id='5796c1c-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/lib/glucoseProcessor.ts [Modified]
+</details>
+
+
+---
+## 13864df (Dec 05, 2026 10:02:59)
+Update changelog — github-actions[bot]
+[detail](#13864df-details)
+
+<details id='13864df-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 8cffb65 (Dec 05, 2026 11:02:45)
 docker report screen — antonio-bravo
 [detail](#8cffb65-details)
@@ -643,33 +667,6 @@ Update changelog — github-actions[bot]
 [detail](#6f83f00-details)
 
 <details id='6f83f00-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## cf3b055 (Dec 04, 2026 21:28:51)
-Merge pull request #98 from antonio-bravo/renovate/dotenv-18.x
-
-Update dependency dotenv to v18 — antonio-bravo
-[detail](#cf3b055-details)
-
-<details id='cf3b055-details'>
-<summary>Changed files</summary>
-
-- docker/backend/package-lock.json [Modified]
-- docker/backend/package.json [Modified]
-</details>
-
-
----
-## bb11a13 (Dec 04, 2026 20:28:37)
-Update changelog — github-actions[bot]
-[detail](#bb11a13-details)
-
-<details id='bb11a13-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
