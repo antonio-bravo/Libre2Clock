@@ -1,5 +1,29 @@
 # Changelog
 
+## a64a4a0 (Dec 05, 2026 11:25:20)
+fix prune docker images — antonio-bravo
+[detail](#a64a4a0-details)
+
+<details id='a64a4a0-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/components/Dashboard.tsx [Modified]
+</details>
+
+
+---
+## bee0b47 (Dec 05, 2026 10:18:40)
+Update changelog — github-actions[bot]
+[detail](#bee0b47-details)
+
+<details id='bee0b47-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## cc5be83 (Dec 05, 2026 11:18:25)
 fix prune docker images — antonio-bravo
 [detail](#cc5be83-details)
@@ -635,33 +659,6 @@ Update changelog — github-actions[bot]
 [detail](#c35cf81-details)
 
 <details id='c35cf81-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 6d860b4 (Dec 04, 2026 21:33:07)
-Merge pull request #100 from antonio-bravo/renovate/firebase-13.x
-
-Update dependency firebase to v13 — antonio-bravo
-[detail](#6d860b4-details)
-
-<details id='6d860b4-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-- docker/frontend/package.json [Modified]
-</details>
-
-
----
-## c8c7554 (Dec 04, 2026 20:32:53)
-Update changelog — github-actions[bot]
-[detail](#c8c7554-details)
-
-<details id='c8c7554-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
