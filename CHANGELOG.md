@@ -1,5 +1,29 @@
 # Changelog
 
+## 1e9b737 (Dec 05, 2026 17:28:53)
+fix button in reports to show raw or withOffset — antonio-bravo
+[detail](#1e9b737-details)
+
+<details id='1e9b737-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
+</details>
+
+
+---
+## 6334b50 (Dec 05, 2026 10:26:54)
+Update changelog — github-actions[bot]
+[detail](#6334b50-details)
+
+<details id='6334b50-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 03f0811 (Dec 05, 2026 11:26:41)
 fix wired char in workflow — antonio-bravo
 [detail](#03f0811-details)
@@ -635,30 +659,6 @@ Update changelog — github-actions[bot]
 [detail](#38b063d-details)
 
 <details id='38b063d-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 2e9bb7a (Dec 04, 2026 22:13:22)
-fix build-relase just for apk — antonio-bravo
-[detail](#2e9bb7a-details)
-
-<details id='2e9bb7a-details'>
-<summary>Changed files</summary>
-
-- .github/workflows/build-release.yml [Modified]
-</details>
-
-
----
-## 1d0507e (Dec 04, 2026 21:11:18)
-Update changelog — github-actions[bot]
-[detail](#1d0507e-details)
-
-<details id='1d0507e-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
