@@ -1,5 +1,31 @@
 # Changelog
 
+## 7e53428 (Dec 05, 2026 09:24:00)
+Update dependency lucide-react to v1.88.0 (#95)
+
+Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
+[detail](#7e53428-details)
+
+<details id='7e53428-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## 91e6a7e (Dec 04, 2026 23:19:29)
+Update changelog — github-actions[bot]
+[detail](#91e6a7e-details)
+
+<details id='91e6a7e-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## ee6b60e (Dec 05, 2026 00:19:16)
 feat(android): add multi-use read-only invite codes in ShareDialog and SettingsCloudScreen — antonio-bravo
 [detail](#ee6b60e-details)
@@ -636,32 +662,6 @@ Update changelog — github-actions[bot]
 [detail](#a1d51d8-details)
 
 <details id='a1d51d8-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 9d1e518 (Dec 04, 2026 21:24:20)
-Merge pull request #105 from antonio-bravo/renovate/node-26.x
-
-Update Node.js to v26 — antonio-bravo
-[detail](#9d1e518-details)
-
-<details id='9d1e518-details'>
-<summary>Changed files</summary>
-
-- docker/Dockerfile [Modified]
-</details>
-
-
----
-## 72a0ca8 (Dec 04, 2026 20:24:06)
-Update changelog — github-actions[bot]
-[detail](#72a0ca8-details)
-
-<details id='72a0ca8-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
