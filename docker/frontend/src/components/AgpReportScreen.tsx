@@ -402,8 +402,8 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
 
       {/* Day vs Night + Raw vs Calibrated Comparison */}
       {showEpisodesAndDetails && (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <div className="print-card rounded-3xl border border-slate-800 bg-slate-900/70 p-5">
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="print-card rounded-3xl border border-slate-800 bg-slate-900/70 p-5 lg:col-span-8">
             <h3 className="mb-4 text-sm font-semibold text-white">Análisis Día vs Noche</h3>
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
@@ -567,7 +567,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
             </div>
           </div>
 
-          <div className="print-card rounded-3xl border border-slate-800 bg-slate-900/70 p-5">
+          <div className="print-card rounded-3xl border border-slate-800 bg-slate-900/70 p-5 lg:col-span-4">
             <h3 className="mb-4 text-sm font-semibold text-white">Comparativa Calibrada vs Sensor Real</h3>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
