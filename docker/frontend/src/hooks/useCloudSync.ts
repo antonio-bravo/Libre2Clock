@@ -4,11 +4,11 @@ import {
   collection,
   deleteDoc,
   doc,
+  documentId,
   getDoc,
   getDocs,
   limit,
   onSnapshot,
-  orderBy,
   query,
   setDoc,
   startAfter,
@@ -99,10 +99,10 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     );
 
     const historyColl = collection(db, ...basePath, 'glucose_history');
+    const cutoff48hSec = Math.floor((Date.now() - 48 * 3600000) / 1000);
     const liveHistoryQuery = query(
       historyColl,
-      orderBy('sort_epoch_ms', 'desc'),
-      limit(200)
+      where(documentId(), '>=', String(cutoff48hSec))
     );
 
     const mergeGlucoseDocs = (incoming: GlucoseMeasurement[], persistToCache = false) => {
