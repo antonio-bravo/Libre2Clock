@@ -1,5 +1,29 @@
 # Changelog
 
+## 03f0811 (Dec 05, 2026 11:26:41)
+fix wired char in workflow — antonio-bravo
+[detail](#03f0811-details)
+
+<details id='03f0811-details'>
+<summary>Changed files</summary>
+
+- .github/workflows/docker-publish.yml [Modified]
+</details>
+
+
+---
+## f3b4b47 (Dec 05, 2026 10:25:44)
+Update changelog — github-actions[bot]
+[detail](#f3b4b47-details)
+
+<details id='f3b4b47-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## a64a4a0 (Dec 05, 2026 11:25:20)
 fix prune docker images — antonio-bravo
 [detail](#a64a4a0-details)
@@ -635,30 +659,6 @@ Update changelog — github-actions[bot]
 [detail](#1d0507e-details)
 
 <details id='1d0507e-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## c99a7f8 (Dec 04, 2026 22:11:03)
-fix(backend): use app.use fallback for Express 5 compatibility — antonio-bravo
-[detail](#c99a7f8-details)
-
-<details id='c99a7f8-details'>
-<summary>Changed files</summary>
-
-- docker/backend/server.js [Modified]
-</details>
-
-
----
-## c35cf81 (Dec 04, 2026 20:33:21)
-Update changelog — github-actions[bot]
-[detail](#c35cf81-details)
-
-<details id='c35cf81-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
