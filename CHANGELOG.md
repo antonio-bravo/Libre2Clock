@@ -1,5 +1,39 @@
 # Changelog
 
+## 494b725 (Dec 05, 2026 20:52:12)
+improve graph — antonio-bravo
+[detail](#494b725-details)
+
+<details id='494b725-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/ui/dashboard/TrendGraph.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/icons/CustomIcons.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/report/AgpChartComponent.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/report/ReportViewModel.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/util/ReportCalculator.kt [Modified]
+- app/src/main/res/values-es/strings.xml [Modified]
+- app/src/main/res/values/strings.xml [Modified]
+- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
+- docker/frontend/src/lib/reportCalculator.ts [Modified]
+- docker/frontend/src/types.ts [Modified]
+</details>
+
+
+---
+## 706a65f (Dec 05, 2026 18:08:02)
+Update changelog — github-actions[bot]
+[detail](#706a65f-details)
+
+<details id='706a65f-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## cd09146 (Dec 05, 2026 19:07:42)
 fix divisor 24h in graph — antonio-bravo
 [detail](#cd09146-details)
@@ -626,30 +660,6 @@ Update Node.js to v26 — antonio-bravo
 <summary>Changed files</summary>
 
 - docker/Dockerfile [Modified]
-</details>
-
-
----
-## 90187a6 (Dec 04, 2026 21:53:23)
-Update changelog — github-actions[bot]
-[detail](#90187a6-details)
-
-<details id='90187a6-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 8c762da (Dec 04, 2026 22:53:08)
-update docker-compose — antonio-bravo
-[detail](#8c762da-details)
-
-<details id='8c762da-details'>
-<summary>Changed files</summary>
-
-- docker/docker-compose.yml [Modified]
 </details>
 
 
