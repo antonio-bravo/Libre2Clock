@@ -17,6 +17,7 @@ import {
   ChevronRight,
   Clock,
   Droplets,
+  Search,
   Syringe,
   TrendingUp,
   Zap
@@ -85,6 +86,11 @@ export const Dashboard: React.FC<Props> = ({
   const [hoursWindow, setHoursWindow] = useState<3 | 6 | 12 | 24>(6);
   const [insulinSlide, setInsulinSlide] = useState<0 | 1 | 2>(0);
   const [summaryTab, setSummaryTab] = useState<SummaryTab>(0);
+  const [lookupDateTime, setLookupDateTime] = useState(() => {
+    const d = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  });
 
   const latest = glucose[0];
   const prev = glucose[1];
@@ -306,6 +312,39 @@ export const Dashboard: React.FC<Props> = ({
 
   const minsAgo = latestMs ? Math.max(0, Math.floor((Date.now() - latestMs) / 60000)) : null;
 
+  const lookupResult = useMemo(() => {
+    if (!lookupDateTime || glucose.length === 0) return null;
+    const targetMs = new Date(lookupDateTime).getTime();
+    if (Number.isNaN(targetMs)) return null;
+
+    let closest = glucose[0];
+    let bestDiff = Math.abs(getMeasurementEpochMs(glucose[0]) - targetMs);
+    for (const m of glucose) {
+      const diff = Math.abs(getMeasurementEpochMs(m) - targetMs);
+      if (diff < bestDiff) {
+        closest = m;
+        bestDiff = diff;
+      }
+    }
+
+    const closestMs = getMeasurementEpochMs(closest);
+    const raw = getRawGlucoseValue(closest);
+    const cal = closest.calibratedValue ?? raw;
+    const arrow = getTrendArrowSymbol(getTrendArrowNumber(closest));
+    const rapidAtTime = calculateTotalIOB(doses, 'RAPID', targetMs);
+    const slowAtTime = calculateTotalIOB(doses, 'SLOW', targetMs);
+
+    return {
+      closestMs,
+      diffMins: Math.round(bestDiff / 60000),
+      raw,
+      cal,
+      arrow,
+      rapidAtTime,
+      slowAtTime
+    };
+  }, [lookupDateTime, glucose, doses]);
+
   return (
     <div className="space-y-6">
       {/* Hero Glucose Card (Android-style CornerMetrics + Center Glucose + Insulin Carousel) */}
@@ -360,8 +399,9 @@ export const Dashboard: React.FC<Props> = ({
                 <span className="text-4xl font-bold">{trendSymbol}</span>
                 {delta !== null && (
                   <span className="rounded-full bg-slate-950/60 px-2.5 py-1 text-xs font-semibold text-slate-200">
-                    {delta >= 0 ? '+' : '-'}
-                    {formatGlucose(Math.abs(delta), unit)} {uLabel}
+                    {delta === 0
+                      ? `0 ${uLabel}`
+                      : `${delta > 0 ? '+' : '-'}${formatGlucose(Math.abs(delta), unit)} ${uLabel}`}
                   </span>
                 )}
               </div>
@@ -683,6 +723,71 @@ export const Dashboard: React.FC<Props> = ({
             </div>
           )}
         </div>
+      </div>
+
+      {/* Point-in-Time Glucose & IOB Lookup */}
+      <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-5">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <Search className="h-4 w-4 text-cyan-400" />
+              <h3 className="text-sm font-semibold text-white">
+                Consultar Glucosa en Fecha y Hora Concreta
+              </h3>
+            </div>
+            <p className="mt-1 text-xs text-slate-400">
+              Elige cualquier día y hora de los últimos 90 días para ver la lectura más cercana y la insulina activa en ese instante.
+            </p>
+          </div>
+
+          <input
+            type="datetime-local"
+            value={lookupDateTime}
+            onChange={(e) => setLookupDateTime(e.target.value)}
+            className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-cyan-500 focus:outline-none"
+          />
+        </div>
+
+        {lookupResult ? (
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-3.5">
+              <div className="text-[11px] text-slate-400">Glucosa (Real / Calibrada)</div>
+              <div className="mt-1 text-xl font-bold text-white">
+                {formatGlucose(lookupResult.raw, unit)}{' '}
+                <span className="text-sm font-semibold text-cyan-400">
+                  ({formatGlucose(lookupResult.cal, unit)})
+                </span>{' '}
+                <span>{lookupResult.arrow}</span>
+              </div>
+              <div className="text-[10px] text-slate-500">{uLabel}</div>
+            </div>
+            <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-3.5">
+              <div className="text-[11px] text-slate-400">Hora exacta de lectura</div>
+              <div className="mt-1 font-mono text-xs font-semibold text-white">
+                {formatDateTime(lookupResult.closestMs)}
+              </div>
+              <div className="mt-1 text-[10px] text-slate-500">
+                Diferencia: {lookupResult.diffMins} min
+              </div>
+            </div>
+            <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-3.5">
+              <div className="text-[11px] text-slate-400">IOB Rápida en ese momento</div>
+              <div className="mt-1 text-xl font-bold text-cyan-300">
+                {lookupResult.rapidAtTime.toFixed(2)} U
+              </div>
+            </div>
+            <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-3.5">
+              <div className="text-[11px] text-slate-400">IOB Lenta en ese momento</div>
+              <div className="mt-1 text-xl font-bold text-violet-300">
+                {lookupResult.slowAtTime.toFixed(2)} U
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-3 text-xs text-slate-500">
+            No hay lecturas cargadas para consultar.
+          </div>
+        )}
       </div>
     </div>
   );
