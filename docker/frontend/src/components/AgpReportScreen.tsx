@@ -723,28 +723,46 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                       if (!active || !payload || payload.length === 0) return null;
                       const row = payload[0]?.payload as (typeof metrics.agpBuckets)[number] | undefined;
                       if (!row) return null;
+                      const is1Day = days === 1 || (useCustomRange && customRange && (customRange.endMs - customRange.startMs) <= 86400000);
+                      const totalDaysCount = metrics.dailyRows.length || days;
                       return (
                         <div className="rounded-xl border border-slate-700 bg-slate-950/95 p-3 text-[11px] shadow-xl">
-                          <div className="mb-1.5 font-bold text-white">{label} h (Promedio horaria del periodo)</div>
+                          <div className="mb-1.5 font-bold text-white">
+                            {label} h {is1Day ? '(24 Horas)' : `(Promedio de ${totalDaysCount} días)`}
+                          </div>
                           <div className="space-y-1">
                             <div className="text-amber-300">
-                              Glucosa media: <b>{row.avgGlucose ?? '--'} mg/dL</b>
+                              Glucosa {is1Day ? '' : 'media'}: <b>{row.avgGlucose ?? '--'} mg/dL</b>
                             </div>
-                            <div className="text-slate-400">
-                              Rango P25–P75: {row.p25}–{row.p75} mg/dL
-                            </div>
-                            <div className="text-cyan-300">
-                              Rápida prom. diaria: <b>{row.avgRapidU.toFixed(1)} U/día</b>
-                              {row.totalRapidU > 0 && row.totalRapidU !== row.avgRapidU && (
-                                <span className="ml-1 text-slate-400 font-normal">(Dosis total: {row.totalRapidU.toFixed(1)} U)</span>
-                              )}
-                            </div>
-                            <div className="text-violet-300">
-                              Insulina activa (IOB prom.): <b>{row.avgRapidIob.toFixed(1)} U</b>
-                            </div>
+                            {!is1Day && row.p25 > 0 && (
+                              <div className="text-slate-400">
+                                Rango P25–P75: {row.p25}–{row.p75} mg/dL
+                              </div>
+                            )}
+                            {row.avgRapidU > 0 && (
+                              <div className="text-cyan-300">
+                                {is1Day ? (
+                                  <>Rápida inyectada: <b>{row.avgRapidU.toFixed(1)} U</b></>
+                                ) : (
+                                  <>
+                                    Rápida prom. diaria: <b>{row.avgRapidU.toFixed(1)} U/día</b>
+                                    {row.totalRapidU > 0 && (
+                                      <span className="ml-1 text-slate-400 font-normal">
+                                        (Total a esta hora: {row.totalRapidU.toFixed(1)} U en {totalDaysCount} días)
+                                      </span>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            )}
+                            {row.avgRapidIob > 0.01 && (
+                              <div className="text-violet-300">
+                                Insulina activa (IOB): <b>{row.avgRapidIob.toFixed(1)} U</b>
+                              </div>
+                            )}
                             {row.avgCarbsG > 0 && (
                               <div className="text-emerald-300">
-                                HC promedio: <b>{row.avgCarbsG.toFixed(1)} g</b>
+                                HC {is1Day ? '' : 'promedio'}: <b>{row.avgCarbsG.toFixed(1)} g</b>
                               </div>
                             )}
                           </div>

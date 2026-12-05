@@ -463,7 +463,8 @@ export function calculateReportMetrics(
     clinicalDoseInsight = `✅ Buen equilibrio de dosis: el ${Math.round(mealRapidPct)}% de la insulina rápida está cubierta por ingesta de hidratos de carbono.`;
   }
 
-  const activeDaysForInsulin = Math.max(1, dailyMap.size || effectiveDays);
+  const isSingleDay = effectiveDays <= 1 || daysCount === 1;
+  const activeDaysForInsulin = isSingleDay ? 1 : Math.max(1, dailyMap.size || effectiveDays);
   const agpBuckets: AgpHourBucket[] = hourlyValues.map((vals, hour) => {
     const sorted = [...vals].sort((a, b) => a - b);
     const avgG = sorted.length > 0 ? sorted.reduce((a, b) => a + b, 0) / sorted.length : null;
