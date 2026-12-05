@@ -1,5 +1,31 @@
 # Changelog
 
+## c49c1b2 (Dec 05, 2026 18:48:18)
+docker tooltip — antonio-bravo
+[detail](#c49c1b2-details)
+
+<details id='c49c1b2-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
+- docker/frontend/src/lib/reportCalculator.ts [Modified]
+- docker/frontend/src/types.ts [Modified]
+</details>
+
+
+---
+## 803dec0 (Dec 05, 2026 17:34:00)
+Update changelog — github-actions[bot]
+[detail](#803dec0-details)
+
+<details id='803dec0-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 9a6a2d4 (Dec 05, 2026 18:33:43)
 improve AgpReportScreen.tsx — antonio-bravo
 [detail](#9a6a2d4-details)
@@ -630,45 +656,6 @@ codigo multiuso — antonio-bravo
 - docker/frontend/src/App.tsx [Modified]
 - docker/frontend/src/components/SettingsScreen.tsx [Modified]
 - docker/frontend/src/hooks/useCloudSync.ts [Modified]
-</details>
-
-
----
-## 5bf1910 (Dec 04, 2026 21:40:25)
-Update changelog — github-actions[bot]
-[detail](#5bf1910-details)
-
-<details id='5bf1910-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## e6f0057 (Dec 04, 2026 22:40:07)
-improve container — antonio-bravo
-[detail](#e6f0057-details)
-
-<details id='e6f0057-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/App.tsx [Modified]
-- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
-- docker/frontend/src/components/CapillaryScreen.tsx [Modified]
-- docker/frontend/src/components/Dashboard.tsx [Modified]
-- docker/frontend/src/components/InsulinHub.tsx [Modified]
-- docker/frontend/src/components/SensorLogsScreen.tsx [Modified]
-- docker/frontend/src/components/SettingsScreen.tsx [Modified]
-- docker/frontend/src/hooks/useCloudSync.ts [Modified]
-- docker/frontend/src/lib/dateFormat.ts [Deleted]
-- docker/frontend/src/lib/insulinProcessor.ts [Modified]
-- docker/frontend/src/lib/reportCalculator.ts [Modified]
-- docker/frontend/src/lib/sensorAudit.ts [Deleted]
-- docker/frontend/src/lib/unitConverter.ts [Deleted]
-- docker/frontend/src/lib/voiceAlarm.ts [Deleted]
-- docker/frontend/src/types.ts [Modified]
-- docker/frontend/tsconfig.tsbuildinfo [Modified]
 </details>
 
 
