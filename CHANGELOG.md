@@ -1,5 +1,43 @@
 # Changelog
 
+## 01eeba0 (Dec 05, 2026 10:53:29)
+docker front — antonio-bravo
+[detail](#01eeba0-details)
+
+<details id='01eeba0-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/index.html [Modified]
+- docker/frontend/package-lock.json [Modified]
+- docker/frontend/package.json [Modified]
+- docker/frontend/public/icon.svg [Deleted]
+- docker/frontend/public/manifest.webmanifest [Deleted]
+- docker/frontend/src/App.tsx [Modified]
+- docker/frontend/src/components/Dashboard.tsx [Modified]
+- docker/frontend/src/components/SettingsScreen.tsx [Modified]
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+- docker/frontend/src/lib/__tests__/clinicalLogic.test.ts [Deleted]
+- docker/frontend/src/lib/firebase.ts [Modified]
+- docker/frontend/src/lib/historyCache.ts [Deleted]
+- docker/frontend/src/types.ts [Modified]
+- docker/frontend/tsconfig.tsbuildinfo [Modified]
+- docker/frontend/vite.config.ts [Modified]
+</details>
+
+
+---
+## c742514 (Dec 05, 2026 09:24:18)
+Update changelog — github-actions[bot]
+[detail](#c742514-details)
+
+<details id='c742514-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 7e53428 (Dec 05, 2026 09:24:00)
 Update dependency lucide-react to v1.88.0 (#95)
 
@@ -635,33 +673,6 @@ Update changelog — github-actions[bot]
 [detail](#e398955-details)
 
 <details id='e398955-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## ed620cc (Dec 04, 2026 21:26:46)
-Merge pull request #102 from antonio-bravo/renovate/recharts-3.x
-
-Update dependency recharts to v3 — antonio-bravo
-[detail](#ed620cc-details)
-
-<details id='ed620cc-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-- docker/frontend/package.json [Modified]
-</details>
-
-
----
-## a1d51d8 (Dec 04, 2026 20:24:33)
-Update changelog — github-actions[bot]
-[detail](#a1d51d8-details)
-
-<details id='a1d51d8-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
