@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,9 +27,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.tonio.libre2clock.R
-import com.tonio.libre2clock.ui.icons.ZoomIn
-import com.tonio.libre2clock.ui.icons.ZoomOut
+import com.tonio.libre2clock.ui.icons.Fullscreen
 import kotlin.math.roundToInt
 
 private val ColorCalibratedBlue = Color(0xFF2563EB)
@@ -36,18 +38,22 @@ private val ColorRawOrange = Color(0xFFD97706)
 private val ColorP1090LightBlue = Color(0xFFD0E1F9)
 private val ColorP2575MidBlue = Color(0xFF90CAF9)
 private val ColorTargetGreenBand = Color(0xFFE8F5E9)
+private val ColorRapidCyan = Color(0xFF00ACC1)
+private val ColorIobViolet = Color(0xFFAB47BC)
 
 @Composable
 fun AgpChartComponent(
     agpData: List<AgpPoint>,
     modifier: Modifier = Modifier,
     rawAgpData: List<AgpPoint>? = null,
-    compareRawAndCalibrated: Boolean = false
+    compareRawAndCalibrated: Boolean = false,
+    isFullScreen: Boolean = false
 ) {
     val density = LocalDensity.current
     var scale by remember { mutableFloatStateOf(1f) }
     var panX by remember { mutableFloatStateOf(0f) }
     var selectedHour by remember { mutableStateOf<Int?>(null) }
+    var showFullScreenDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -69,34 +75,14 @@ fun AgpChartComponent(
                 fontWeight = FontWeight.Bold
             )
 
-            // Controles de zoom
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!isFullScreen) {
                 IconButton(
-                    onClick = {
-                        scale = (scale - 0.25f).coerceAtLeast(1f)
-                        if (scale == 1f) panX = 0f
-                    }
+                    onClick = { showFullScreenDialog = true }
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.ZoomOut,
-                        contentDescription = "Zoom out",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Text(
-                    text = "${(scale * 100).roundToInt()}%",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                IconButton(
-                    onClick = {
-                        scale = (scale + 0.25f).coerceAtMost(3f)
-                    }
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.ZoomIn,
-                        contentDescription = "Zoom in",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        imageVector = Icons.Filled.Fullscreen,
+                        contentDescription = "Expand",
+                        tint = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -130,14 +116,21 @@ fun AgpChartComponent(
                             fontWeight = FontWeight.Bold,
                             color = ColorCalibratedBlue
                         )
-                        Text(
-                            text = "25-75%: ${pt.p25.roundToInt()}-${pt.p75.roundToInt()}",
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                        Text(
-                            text = "10-90%: ${pt.p10.roundToInt()}-${pt.p90.roundToInt()}",
-                            style = MaterialTheme.typography.labelSmall
-                        )
+                        if (pt.avgRapidU > 0) {
+                            Text(
+                                text = "Rápida: ${String.format(java.util.Locale.US, "%.1f", pt.avgRapidU)} U",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = ColorRapidCyan
+                            )
+                        }
+                        if (pt.avgRapidIob > 0.05) {
+                            Text(
+                                text = "IOB: ${String.format(java.util.Locale.US, "%.1f", pt.avgRapidIob)} U",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ColorIobViolet
+                            )
+                        }
                         if (compareRawAndCalibrated && rawPt != null) {
                             Text(
                                 text = "Raw: ${rawPt.median.roundToInt()}",
@@ -171,17 +164,29 @@ fun AgpChartComponent(
             }
         }
 
+        val yInsulinTextPaint = remember(density) {
+            Paint().apply {
+                color = android.graphics.Color.parseColor("#00ACC1")
+                textSize = with(density) { 9.sp.toPx() }
+                textAlign = Paint.Align.LEFT
+                isAntiAlias = true
+                isFakeBoldText = true
+            }
+        }
+
+        val chartBoxHeight = if (isFullScreen) 340.dp else 230.dp
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(220.dp)
+                .height(chartBoxHeight)
         ) {
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
                     .pointerInput(agpData, scale) {
                         detectTransformGestures { _, pan, zoom, _ ->
-                            scale = (scale * zoom).coerceIn(1f, 3f)
+                            scale = (scale * zoom).coerceIn(1f, 3.5f)
                             if (scale > 1f) {
                                 panX += pan.x
                             } else {
@@ -192,7 +197,7 @@ fun AgpChartComponent(
                     .pointerInput(agpData) {
                         detectTapGestures { offset ->
                             val leftMargin = 38.dp.toPx()
-                            val rightMargin = 8.dp.toPx()
+                            val rightMargin = 28.dp.toPx()
                             val chartWidth = size.width - leftMargin - rightMargin
                             
                             val relX = (offset.x - leftMargin - panX) / (chartWidth * scale)
@@ -206,7 +211,7 @@ fun AgpChartComponent(
                 if (agpData.isEmpty()) return@Canvas
 
                 val leftMargin = 38.dp.toPx()
-                val rightMargin = 8.dp.toPx()
+                val rightMargin = 28.dp.toPx()
                 val topMargin = 12.dp.toPx()
                 val bottomMargin = 28.dp.toPx()
 
@@ -304,6 +309,58 @@ fun AgpChartComponent(
                     }
                 }
 
+                // 3.5 BARRAS DE INSULINA RÁPIDA (CIAN) Y CURVA DE IOB (VIOLETA)
+                val maxRapid = agpData.maxOfOrNull { it.avgRapidU }?.coerceAtLeast(1.0) ?: 1.0
+                val barWidth = (chartWidth * scale / 24f) * 0.55f
+
+                // Eje Y Derecho: Escala de Insulina (U)
+                val insulinTicks = listOf(0.0, maxRapid * 0.25, maxRapid * 0.5, maxRapid * 0.75, maxRapid)
+                insulinTicks.forEach { valU ->
+                    val yPos = topMargin + chartHeight - ((valU / maxRapid).toFloat() * chartHeight * 0.45f)
+                    drawContext.canvas.nativeCanvas.drawText(
+                        "%.0f".format(valU),
+                        leftMargin + chartWidth + 6.dp.toPx(),
+                        yPos + 3.dp.toPx(),
+                        yInsulinTextPaint
+                    )
+                }
+
+                agpData.forEachIndexed { i, pt ->
+                    val x = leftMargin + panX + (i + 0.5f) * (chartWidth * scale / 24f)
+                    if (x in leftMargin..(leftMargin + chartWidth)) {
+                        if (pt.avgRapidU > 0) {
+                            val barH = (pt.avgRapidU / maxRapid).toFloat() * (chartHeight * 0.45f)
+                            drawRect(
+                                color = ColorRapidCyan.copy(alpha = 0.85f),
+                                topLeft = Offset(x - barWidth / 2f, topMargin + chartHeight - barH),
+                                size = Size(barWidth, barH)
+                            )
+                        }
+                    }
+                }
+
+                // Curva de IOB activa (Violeta)
+                val iobPath = Path()
+                val maxIob = agpData.maxOfOrNull { it.avgRapidIob }?.coerceAtLeast(1.0) ?: 1.0
+                agpData.forEachIndexed { i, pt ->
+                    if (pt.avgRapidIob > 0.01) {
+                        val x = leftMargin + panX + (i / 23f) * chartWidth * scale
+                        val iobH = (pt.avgRapidIob / maxIob).toFloat() * (chartHeight * 0.5f)
+                        val y = topMargin + chartHeight - iobH
+                        if (iobPath.isEmpty) iobPath.moveTo(x, y) else iobPath.lineTo(x, y)
+                    }
+                }
+                if (!iobPath.isEmpty) {
+                    drawPath(
+                        path = iobPath,
+                        color = ColorIobViolet,
+                        style = Stroke(
+                            width = 2.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
+                        )
+                    )
+                }
+
                 // 4. BANDS DE PERCENTILES PARA DATOS CALIBRADOS
                 drawPercentileBand(
                     agpData = agpData,
@@ -387,17 +444,83 @@ fun AgpChartComponent(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Fila de Leyendas
-        Row(
+        // Fila de Leyendas organizadas en 2 líneas
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            LegendItem(color = ColorP1090LightBlue, label = "Percentil 10-90%")
-            LegendItem(color = ColorP2575MidBlue, label = "Percentil 25-75%")
-            LegendItem(color = ColorCalibratedBlue, label = "Mediana")
-            if (compareRawAndCalibrated && !rawAgpData.isNullOrEmpty()) {
-                LegendItem(color = ColorRawOrange, label = "Mediana Raw")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                LegendItem(color = ColorP1090LightBlue, label = "P10–90%")
+                LegendItem(color = ColorP2575MidBlue, label = "P25–75%")
+                LegendItem(color = ColorCalibratedBlue, label = "Mediana")
+                if (compareRawAndCalibrated && !rawAgpData.isNullOrEmpty()) {
+                    LegendItem(color = ColorRawOrange, label = "Mediana Raw")
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                LegendItem(color = ColorRapidCyan, label = stringResource(R.string.report_legend_rapid))
+                LegendItem(color = ColorIobViolet, label = stringResource(R.string.report_legend_iob))
+            }
+        }
+    }
+
+    if (showFullScreenDialog) {
+        Dialog(
+            onDismissRequest = { showFullScreenDialog = false },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false
+            )
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .systemBarsPadding(),
+                color = MaterialTheme.colorScheme.background
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.report_agp_profile_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        IconButton(onClick = { showFullScreenDialog = false }) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "Close",
+                                tint = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
+                    }
+
+                    AgpChartComponent(
+                        agpData = agpData,
+                        rawAgpData = rawAgpData,
+                        compareRawAndCalibrated = compareRawAndCalibrated,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        isFullScreen = true
+                    )
+                }
             }
         }
     }

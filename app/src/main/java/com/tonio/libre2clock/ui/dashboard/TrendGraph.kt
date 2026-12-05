@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import com.tonio.libre2clock.ui.icons.Fullscreen
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,6 +38,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.tonio.libre2clock.R
 import com.tonio.libre2clock.data.model.GlucoseMeasurement
 import com.tonio.libre2clock.data.repository.GlucoseProcessor
+import com.tonio.libre2clock.ui.report.AgpPoint
 import com.tonio.libre2clock.util.TimestampParser
 import java.time.Instant
 import java.time.LocalDateTime
@@ -44,6 +46,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Date
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 // --- Colores estilizados y claros para distinguir mediciones ---
 private val RAW_LINE_COLOR = Color(0xFF78909C)           // Gris Pizarra (Línea sin calibrar)

@@ -177,6 +177,8 @@ export interface DailyReportRow {
   avgRaw: number;
   minCal: number;
   maxCal: number;
+  minRaw: number;
+  maxRaw: number;
   tirPct: number;
   tbrPct: number;
   tarPct: number;

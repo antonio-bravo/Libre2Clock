@@ -3,6 +3,7 @@ package com.tonio.libre2clock.util
 import com.tonio.libre2clock.data.model.GlucoseMeasurement
 import com.tonio.libre2clock.data.model.InsulinDose
 import com.tonio.libre2clock.data.model.InsulinType
+import com.tonio.libre2clock.data.repository.InsulinProcessor
 import com.tonio.libre2clock.ui.report.*
 import java.time.Instant
 import java.time.LocalDate
@@ -331,29 +332,75 @@ object ReportCalculator {
 
     fun calculateAgp(
         processed: List<ProcessedGlucose>,
-        zone: ZoneId,
-        useOffset: Boolean
+        doses: List<InsulinDose> = emptyList(),
+        daysCount: Int = 14,
+        zone: ZoneId = ZoneId.systemDefault(),
+        useOffset: Boolean = true
     ): List<AgpPoint> {
         val hourBuckets = Array(24) { mutableListOf<Double>() }
+        val hourlyRapid = DoubleArray(24)
+        val hourlyRapidIob = DoubleArray(24)
+        val hourlyCarbs = DoubleArray(24)
 
         for (pg in processed) {
             val hour = pg.instant.atZone(zone).hour
             hourBuckets[hour].add(if (useOffset) pg.calibratedValue else pg.rawValue)
         }
 
+        val activeDays = daysCount.coerceAtLeast(1)
+        for (d in doses) {
+            val instant = TimestampParser.parseFlexibleInstant(d.timestamp) ?: continue
+            val zdt = instant.atZone(zone)
+            val hr = zdt.hour
+            if (d.type == InsulinType.RAPID) {
+                hourlyRapid[hr] += d.units
+                if ((d.carbs ?: 0.0) > 0.0) {
+                    hourlyCarbs[hr] += (d.carbs ?: 0.0)
+                }
+                val durMins = d.durationMinutes.takeIf { it > 0 } ?: 240
+                val durHours = (durMins + 59) / 60
+                for (offset in 0..durHours) {
+                    val checkInstant = zdt.plusHours(offset.toLong()).withMinute(30).toInstant()
+                    if (checkInstant.isBefore(instant)) continue
+                    val iob = InsulinProcessor.calculateIOB(d, checkInstant)
+                    if (iob > 0.01) {
+                        val targetHr = (hr + offset) % 24
+                        hourlyRapidIob[targetHr] += iob
+                    }
+                }
+            }
+        }
+
+        val activeDaysForInsulin = if (daysCount == 1) 1 else activeDays
+
         return (0..23).map { hr ->
             val values = hourBuckets[hr]
+            val totRapid = hourlyRapid[hr]
+            val avgRapid = totRapid / activeDaysForInsulin
+            val avgIob = hourlyRapidIob[hr] / activeDaysForInsulin
+            val avgCarbs = hourlyCarbs[hr] / activeDaysForInsulin
+
             if (values.isEmpty()) {
-                AgpPoint(hr, 0.0, 0.0, 0.0, 0.0, 0.0)
+                AgpPoint(
+                    hour = hr, median = 0.0, p25 = 0.0, p75 = 0.0, p10 = 0.0, p90 = 0.0,
+                    avgGlucose = 0.0, avgRapidU = avgRapid, totalRapidU = totRapid,
+                    avgRapidIob = avgIob, avgCarbsG = avgCarbs
+                )
             } else {
                 values.sort()
+                val avgG = values.average()
                 AgpPoint(
                     hour = hr,
                     median = getPercentile(values, 0.5),
                     p25 = getPercentile(values, 0.25),
                     p75 = getPercentile(values, 0.75),
                     p10 = getPercentile(values, 0.10),
-                    p90 = getPercentile(values, 0.90)
+                    p90 = getPercentile(values, 0.90),
+                    avgGlucose = avgG,
+                    avgRapidU = avgRapid,
+                    totalRapidU = totRapid,
+                    avgRapidIob = avgIob,
+                    avgCarbsG = avgCarbs
                 )
             }
         }

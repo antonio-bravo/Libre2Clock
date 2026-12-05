@@ -108,7 +108,12 @@ data class ReportMetrics(
 @Serializable
 data class AgpPoint(
     val hour: Int, val median: Double, val p25: Double, val p75: Double,
-    val p10: Double, val p90: Double
+    val p10: Double, val p90: Double,
+    val avgGlucose: Double = 0.0,
+    val avgRapidU: Double = 0.0,
+    val totalRapidU: Double = 0.0,
+    val avgRapidIob: Double = 0.0,
+    val avgCarbsG: Double = 0.0
 )
 
 @Serializable
@@ -264,8 +269,8 @@ class ReportViewModel(
             FullReportData(
                 metrics = ReportCalculator.calculateMetrics(selectedRangeGlucose, input.doses, daysCount, useOffset = true),
                 rawMetrics = ReportCalculator.calculateMetrics(selectedRangeGlucose, input.doses, daysCount, useOffset = false),
-                agp = ReportCalculator.calculateAgp(selectedRangeGlucose, zone, useOffset = true),
-                rawAgp = ReportCalculator.calculateAgp(selectedRangeGlucose, zone, useOffset = false),
+                agp = ReportCalculator.calculateAgp(selectedRangeGlucose, input.doses, daysCount, zone, useOffset = true),
+                rawAgp = ReportCalculator.calculateAgp(selectedRangeGlucose, input.doses, daysCount, zone, useOffset = false),
                 dailySummaries = ReportCalculator.calculateDailySummaries(selectedRangeGlucose, input.doses, zone),
                 multiPeriodCv = multiPeriodCv
             )

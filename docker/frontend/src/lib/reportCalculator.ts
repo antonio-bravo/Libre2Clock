@@ -247,12 +247,20 @@ export function calculateReportMetrics(
     {
       sumCal: number;
       sumSqCal: number;
-      sumRaw: number;
       minCal: number;
       maxCal: number;
-      tir: number;
-      tbr: number;
-      tar: number;
+      tirCal: number;
+      tbrCal: number;
+      tarCal: number;
+
+      sumRaw: number;
+      sumSqRaw: number;
+      minRaw: number;
+      maxRaw: number;
+      tirRaw: number;
+      tbrRaw: number;
+      tarRaw: number;
+
       count: number;
       rapid: number;
       slow: number;
@@ -266,12 +274,20 @@ export function calculateReportMetrics(
       row = {
         sumCal: 0,
         sumSqCal: 0,
-        sumRaw: 0,
         minCal: Number.MAX_VALUE,
         maxCal: 0,
-        tir: 0,
-        tbr: 0,
-        tar: 0,
+        tirCal: 0,
+        tbrCal: 0,
+        tarCal: 0,
+
+        sumRaw: 0,
+        sumSqRaw: 0,
+        minRaw: Number.MAX_VALUE,
+        maxRaw: 0,
+        tirRaw: 0,
+        tbrRaw: 0,
+        tarRaw: 0,
+
         count: 0,
         rapid: 0,
         slow: 0,
@@ -310,14 +326,24 @@ export function calculateReportMetrics(
 
     const dKey = localDateStr(item.ms);
     const dayRow = ensureDay(dKey);
+    // Calibrated
     dayRow.sumCal += item.cal;
     dayRow.sumSqCal += item.cal * item.cal;
-    dayRow.sumRaw += item.raw;
     if (item.cal < dayRow.minCal) dayRow.minCal = item.cal;
     if (item.cal > dayRow.maxCal) dayRow.maxCal = item.cal;
-    if (v >= 70 && v <= 180) dayRow.tir++;
-    else if (v < 70) dayRow.tbr++;
-    else dayRow.tar++;
+    if (item.cal >= 70 && item.cal <= 180) dayRow.tirCal++;
+    else if (item.cal < 70) dayRow.tbrCal++;
+    else dayRow.tarCal++;
+
+    // Raw
+    dayRow.sumRaw += item.raw;
+    dayRow.sumSqRaw += item.raw * item.raw;
+    if (item.raw < dayRow.minRaw) dayRow.minRaw = item.raw;
+    if (item.raw > dayRow.maxRaw) dayRow.maxRaw = item.raw;
+    if (item.raw >= 70 && item.raw <= 180) dayRow.tirRaw++;
+    else if (item.raw < 70) dayRow.tbrRaw++;
+    else dayRow.tarRaw++;
+
     dayRow.count++;
   }
 
@@ -421,16 +447,27 @@ export function calculateReportMetrics(
       const avgC = r.count > 0 ? r.sumCal / r.count : 0;
       const varC = r.count > 0 ? Math.max(0, r.sumSqCal / r.count - avgC * avgC) : 0;
       const cvC = avgC > 0 ? (Math.sqrt(varC) / avgC) * 100 : 0;
+
+      const avgR = r.count > 0 ? r.sumRaw / r.count : 0;
+      const varR = r.count > 0 ? Math.max(0, r.sumSqRaw / r.count - avgR * avgR) : 0;
+      const cvR = avgR > 0 ? (Math.sqrt(varR) / avgR) * 100 : 0;
+
+      const activeTir = useCalibrated ? r.tirCal : r.tirRaw;
+      const activeTbr = useCalibrated ? r.tbrCal : r.tbrRaw;
+      const activeTar = useCalibrated ? r.tarCal : r.tarRaw;
+
       return {
         date,
         avgCal: avgC,
-        avgRaw: r.count > 0 ? r.sumRaw / r.count : 0,
-        minCal: r.count > 0 ? r.minCal : 0,
+        avgRaw: avgR,
+        minCal: r.count > 0 && r.minCal !== Number.MAX_VALUE ? r.minCal : 0,
         maxCal: r.count > 0 ? r.maxCal : 0,
-        tirPct: r.count > 0 ? (r.tir / r.count) * 100 : 0,
-        tbrPct: r.count > 0 ? (r.tbr / r.count) * 100 : 0,
-        tarPct: r.count > 0 ? (r.tar / r.count) * 100 : 0,
-        cvPct: cvC,
+        minRaw: r.count > 0 && r.minRaw !== Number.MAX_VALUE ? r.minRaw : 0,
+        maxRaw: r.count > 0 ? r.maxRaw : 0,
+        tirPct: r.count > 0 ? (activeTir / r.count) * 100 : 0,
+        tbrPct: r.count > 0 ? (activeTbr / r.count) * 100 : 0,
+        tarPct: r.count > 0 ? (activeTar / r.count) * 100 : 0,
+        cvPct: useCalibrated ? cvC : cvR,
         readingsCount: r.count,
         rapidUnits: r.rapid,
         slowUnits: r.slow,

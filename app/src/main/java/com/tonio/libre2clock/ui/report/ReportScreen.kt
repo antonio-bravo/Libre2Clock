@@ -4,8 +4,10 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,11 +19,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -262,32 +268,10 @@ fun ReportScreen(
                         rawAgpData = compareAgp,
                         compareRawAndCalibrated = compareRawAndCalibrated
                     )
+                    HourlyBlocksSummary(agpPoints = activeAgp)
                 }
 
-                Text(text = stringResource(R.string.report_preview_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                
-                // OPTIMIZACIÓN CRÍTICA: Evitar flatMap en toda la lista. 
-                // Solo tomamos 200 elementos sin crear listas intermedias gigantes en memoria.
-                val previewData = remember(dailySummaries) {
-                    val result = mutableListOf<com.tonio.libre2clock.data.model.GlucoseMeasurement>()
-                    var count = 0
-                    for (summary in dailySummaries) {
-                        for (g in summary.glucose) {
-                            result.add(g)
-                            count++
-                            if (count >= 200) break
-                        }
-                        if (count >= 200) break
-                    }
-                    result
-                }
-                
-                InteractiveTrendGraph(
-                    measurements = previewData,
-                    modifier = Modifier.fillMaxWidth().height(250.dp)
-                )
-                
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(16.dp))
             }
             
             if (isGenerating) {
@@ -577,24 +561,81 @@ private fun TargetChip(label: String, isMet: Boolean, modifier: Modifier = Modif
 private fun InsulinStatsSection(metrics: ReportMetrics) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(text = stringResource(R.string.report_insulin_stats), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                text = stringResource(R.string.report_insulin_stats),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
             Spacer(modifier = Modifier.height(4.dp))
-            MetricRow(stringResource(R.string.report_avg_tdi), "%.1f U".format(metrics.avgTdi))
-            MetricRow(stringResource(R.string.report_basal_bolus), "%.0f%% Basal / %.0f%% Rápida".format(metrics.basalPercentage, metrics.bolusPercentage))
-            MetricRow("Dosis Comida vs Corrección", "%.0f%% / %.0f%%".format(metrics.insulinAnalysis.mealRapidPct, metrics.insulinAnalysis.correctionRapidPct))
-            MetricRow("Re-pinchazos/Correcciones", "%.1f dosis/día".format(metrics.insulinAnalysis.correctionDosesPerDay))
-            if (metrics.insulinAnalysis.clinicalDoseInsight.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+            MetricRow(
+                stringResource(R.string.report_avg_tdi),
+                "%.1f U".format(metrics.avgTdi)
+            )
+            MetricRow(
+                stringResource(R.string.report_rapid_avg),
+                "%.1f U (%.0f%%)".format(metrics.avgTdi * (metrics.bolusPercentage / 100.0), metrics.bolusPercentage)
+            )
+            MetricRow(
+                stringResource(R.string.report_slow_avg),
+                "%.1f U (%.0f%%)".format(metrics.avgTdi * (metrics.basalPercentage / 100.0), metrics.basalPercentage)
+            )
+            MetricRow(
+                stringResource(R.string.report_basal_bolus),
+                "%.0f%% / %.0f%%".format(metrics.basalPercentage, metrics.bolusPercentage)
+            )
+        }
+    }
+}
+
+@Composable
+private fun HourlyBlocksSummary(agpPoints: List<AgpPoint>) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        listOf(
+            Triple(stringResource(R.string.report_block_overnight), "00:00–06:00", 0..5 to Color(0xFF4FC3F7)),
+            Triple(stringResource(R.string.report_block_morning), "06:00–12:00", 6..11 to Color(0xFFFFD54F)),
+            Triple(stringResource(R.string.report_block_afternoon), "12:00–18:00", 12..17 to Color(0xFFFF8A65)),
+            Triple(stringResource(R.string.report_block_evening), "18:00–00:00", 18..23 to Color(0xFFBA68C8))
+        ).forEach { (blockTitle, hrLabel, hrData) ->
+            val (hrRange, accentColor) = hrData
+            val slice = agpPoints.filter { it.hour in hrRange }
+            val avgG = slice.mapNotNull { it.avgGlucose.takeIf { g -> g > 0 } }.let { if (it.isNotEmpty()) it.average() else 0.0 }
+            val sumRapid = slice.sumOf { it.avgRapidU }
+
+            Surface(
+                modifier = Modifier.weight(1f),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
-                        text = metrics.insulinAnalysis.clinicalDoseInsight,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(8.dp)
+                        text = blockTitle,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = accentColor,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = hrLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = if (avgG > 0) "%.0f mg/dL".format(avgG) else "--",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "%.1f U".format(sumRapid),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFF00ACC1),
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }

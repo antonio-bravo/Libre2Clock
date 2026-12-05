@@ -189,8 +189,16 @@
     <string name="report_episodes_hyper_severe">Severa &gt;250 mg/dL</string>
     <string name="report_episodes_typical_hour">Hora más frecuente de hipo: %1$02d:00</string>
     <string name="report_insulin_stats">Estadísticas de Insulina</string>
-    <string name="report_avg_tdi">Insulina Diaria Media</string>
-    <string name="report_basal_bolus">Basal vs Bolo</string>
+    <string name="report_avg_tdi">Dosis Total Diaria (TDI)</string>
+    <string name="report_basal_bolus">Pauta Basal / Rápida</string>
+    <string name="report_rapid_avg">Insulina Rápida Prom.</string>
+    <string name="report_slow_avg">Insulina Lenta/Basal Prom.</string>
+    <string name="report_clinical_hourly_title">Perfil Horario Clínico: Glucosa vs Insulina Rápida e IOB</string>
+    <string name="report_clinical_hourly_summary">Banda verde: objetivo 70–180 mg/dL • Barras: bolo rápido • Línea violeta: insulina activa (IOB)</string>
+    <string name="report_block_overnight">Madrugada (00–06h)</string>
+    <string name="report_block_morning">Mañana (06–12h)</string>
+    <string name="report_block_afternoon">Tarde (12–18h)</string>
+    <string name="report_block_evening">Noche (18–00h)</string>
     <string name="report_layout_snapshot">Resumen (1 pág)</string>
     <string name="report_layout_daily">Registros Diarios</string>
     <string name="report_layout_full">Informe Completo</string>
@@ -231,6 +239,8 @@
     <string name="report_export_csv">Exportar CSV</string>
     <string name="report_export_json">Exportar JSON</string>
     <string name="report_export_chooser">Compartir datos clínicos</string>
+    <string name="report_legend_rapid">Insulina Rápida (U)</string>
+    <string name="report_legend_iob">Insulina Activa (IOB)</string>
     <string name="nightscout_sync_treatments_button">Sincronizar Tratamientos (Insulina / HC / Capilares)</string>
     <plurals name="nightscout_sync_treatments_success">
         <item quantity="one">Sincronizado %1$d tratamiento a Nightscout</item>

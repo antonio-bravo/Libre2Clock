@@ -959,7 +959,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
               <thead>
                 <tr className="border-b border-slate-800 text-slate-400">
                   <th className="py-2 pr-3">Fecha</th>
-                  <th className="py-2 pr-3">Media (Cal / Real)</th>
+                  <th className="py-2 pr-3">Glucosa Media</th>
                   <th className="py-2 pr-3">Mín–Máx</th>
                   <th className="py-2 pr-3">TIR / TBR / TAR</th>
                   <th className="py-2 pr-3">Insulina (R / L / Tot)</th>
@@ -969,54 +969,56 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70 text-slate-200">
-                {metrics.dailyRows.map((row) => (
-                  <tr
-                    key={row.date}
-                    onClick={() => setSelectedDetailDay(row.date)}
-                    className="cursor-pointer hover:bg-slate-800/50 transition"
-                  >
-                    <td className="py-2.5 pr-3 font-mono font-semibold text-cyan-300">{row.date}</td>
-                    <td className="py-2.5 pr-3">
-                      {row.readingsCount > 0 ? (
-                        <>
-                          <span className="font-semibold text-white">{Math.round(row.avgCal)}</span>{' '}
-                          <span className="text-slate-400">/ {Math.round(row.avgRaw)}</span>
-                        </>
-                      ) : (
-                        <span className="text-slate-500">--</span>
-                      )}
-                    </td>
-                    <td className="py-2.5 pr-3 text-slate-300">
-                      {row.readingsCount > 0 ? `${Math.round(row.minCal)}–${Math.round(row.maxCal)}` : '--'}
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      {row.readingsCount > 0 ? (
-                        <>
-                          <span className="text-emerald-400 font-semibold">{row.tirPct.toFixed(0)}%</span>{' '}
-                          / <span className="text-rose-400">{row.tbrPct.toFixed(0)}%</span>{' '}
-                          / <span className="text-amber-400">{row.tarPct.toFixed(0)}%</span>
-                        </>
-                      ) : (
-                        <span className="text-slate-500">--</span>
-                      )}
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      {row.rapidUnits.toFixed(1)}R / {row.slowUnits.toFixed(1)}L ={' '}
-                      <b className="text-white">{row.totalInsulin.toFixed(1)} U</b>
-                    </td>
-                    <td className="py-2.5 pr-3 text-slate-300">
-                      {row.carbsGrams > 0 ? `${Math.round(row.carbsGrams)}g` : '--'}
-                    </td>
-                    <td className="py-2.5 pr-3 font-semibold text-slate-300">
-                      {row.readingsCount > 0 ? `${row.cvPct.toFixed(0)}%` : '--'}
-                    </td>
-                    <td className="py-2.5 text-right">
-                      <button className="rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-cyan-300 hover:bg-cyan-500 hover:text-slate-950 transition">
-                        Ver día
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {metrics.dailyRows.map((row) => {
+                  const dayAvg = useCalibrated ? row.avgCal : row.avgRaw;
+                  const dayMin = useCalibrated ? row.minCal : row.minRaw;
+                  const dayMax = useCalibrated ? row.maxCal : row.maxRaw;
+                  return (
+                    <tr
+                      key={row.date}
+                      onClick={() => setSelectedDetailDay(row.date)}
+                      className="cursor-pointer hover:bg-slate-800/50 transition"
+                    >
+                      <td className="py-2.5 pr-3 font-mono font-semibold text-cyan-300">{row.date}</td>
+                      <td className="py-2.5 pr-3">
+                        {row.readingsCount > 0 ? (
+                          <span className="font-bold text-white">{Math.round(dayAvg)} mg/dL</span>
+                        ) : (
+                          <span className="text-slate-500">--</span>
+                        )}
+                      </td>
+                      <td className="py-2.5 pr-3 text-slate-300">
+                        {row.readingsCount > 0 ? `${Math.round(dayMin)}–${Math.round(dayMax)} mg/dL` : '--'}
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        {row.readingsCount > 0 ? (
+                          <>
+                            <span className="text-emerald-400 font-semibold">{row.tirPct.toFixed(0)}%</span>{' '}
+                            / <span className="text-rose-400">{row.tbrPct.toFixed(0)}%</span>{' '}
+                            / <span className="text-amber-400">{row.tarPct.toFixed(0)}%</span>
+                          </>
+                        ) : (
+                          <span className="text-slate-500">--</span>
+                        )}
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        {row.rapidUnits.toFixed(1)}R / {row.slowUnits.toFixed(1)}L ={' '}
+                        <b className="text-white">{row.totalInsulin.toFixed(1)} U</b>
+                      </td>
+                      <td className="py-2.5 pr-3 text-slate-300">
+                        {row.carbsGrams > 0 ? `${Math.round(row.carbsGrams)}g` : '--'}
+                      </td>
+                      <td className="py-2.5 pr-3 font-semibold text-slate-300">
+                        {row.readingsCount > 0 ? `${row.cvPct.toFixed(0)}%` : '--'}
+                      </td>
+                      <td className="py-2.5 text-right">
+                        <button className="rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-cyan-300 hover:bg-cyan-500 hover:text-slate-950 transition">
+                          Ver día
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
                 {metrics.dailyRows.length === 0 && (
                   <tr>
                     <td colSpan={8} className="py-6 text-center text-slate-500">

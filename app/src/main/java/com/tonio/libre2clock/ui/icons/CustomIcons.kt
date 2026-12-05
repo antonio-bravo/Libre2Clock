@@ -465,3 +465,46 @@ val Icons.Filled.ZoomOut: ImageVector
     }
 private var _zoomOut: ImageVector? = null
 
+val Icons.Filled.Fullscreen: ImageVector
+    get() {
+        if (_fullscreen != null) return _fullscreen!!
+        _fullscreen = materialIcon(name = "Filled.Fullscreen") {
+            materialPath {
+                moveTo(7f, 14f)
+                horizontalLineTo(5f)
+                verticalLineToRelative(5f)
+                horizontalLineToRelative(5f)
+                verticalLineToRelative(-2f)
+                horizontalLineTo(7f)
+                verticalLineToRelative(-3f)
+                close()
+                moveTo(5f, 10f)
+                horizontalLineToRelative(2f)
+                verticalLineTo(7f)
+                horizontalLineToRelative(3f)
+                verticalLineTo(5f)
+                horizontalLineTo(5f)
+                verticalLineToRelative(5f)
+                close()
+                moveTo(17f, 17f)
+                horizontalLineToRelative(-3f)
+                verticalLineToRelative(2f)
+                horizontalLineToRelative(5f)
+                verticalLineToRelative(-5f)
+                horizontalLineToRelative(-2f)
+                verticalLineToRelative(3f)
+                close()
+                moveTo(14f, 5f)
+                verticalLineToRelative(2f)
+                horizontalLineToRelative(3f)
+                verticalLineToRelative(3f)
+                horizontalLineToRelative(2f)
+                verticalLineTo(5f)
+                horizontalLineToRelative(-5f)
+                close()
+            }
+        }
+        return _fullscreen!!
+    }
+private var _fullscreen: ImageVector? = null
+
