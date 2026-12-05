@@ -149,9 +149,12 @@ export interface AgpHourBucket {
   p95: number;
   avgGlucose: number | null;
   avgRapidU: number;
+  totalRapidU: number;
   avgSlowU: number;
+  totalSlowU: number;
   avgRapidIob: number;
   avgCarbsG: number;
+  totalCarbsG: number;
   count: number;
 }
 

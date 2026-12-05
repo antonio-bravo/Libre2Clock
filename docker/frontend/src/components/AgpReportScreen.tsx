@@ -725,7 +725,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                       if (!row) return null;
                       return (
                         <div className="rounded-xl border border-slate-700 bg-slate-950/95 p-3 text-[11px] shadow-xl">
-                          <div className="mb-1.5 font-bold text-white">{label}</div>
+                          <div className="mb-1.5 font-bold text-white">{label} h (Promedio horaria del periodo)</div>
                           <div className="space-y-1">
                             <div className="text-amber-300">
                               Glucosa media: <b>{row.avgGlucose ?? '--'} mg/dL</b>
@@ -734,10 +734,13 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                               Rango P25–P75: {row.p25}–{row.p75} mg/dL
                             </div>
                             <div className="text-cyan-300">
-                              Rápida inyectada: <b>{row.avgRapidU.toFixed(2)} U</b>
+                              Rápida prom. diaria: <b>{row.avgRapidU.toFixed(1)} U/día</b>
+                              {row.totalRapidU > 0 && row.totalRapidU !== row.avgRapidU && (
+                                <span className="ml-1 text-slate-400 font-normal">(Dosis total: {row.totalRapidU.toFixed(1)} U)</span>
+                              )}
                             </div>
                             <div className="text-violet-300">
-                              Insulina activa (IOB): <b>{row.avgRapidIob.toFixed(2)} U</b>
+                              Insulina activa (IOB prom.): <b>{row.avgRapidIob.toFixed(1)} U</b>
                             </div>
                             {row.avgCarbsG > 0 && (
                               <div className="text-emerald-300">
