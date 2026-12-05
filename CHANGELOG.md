@@ -1,5 +1,29 @@
 # Changelog
 
+## 8cffb65 (Dec 05, 2026 11:02:45)
+docker report screen — antonio-bravo
+[detail](#8cffb65-details)
+
+<details id='8cffb65-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
+</details>
+
+
+---
+## 7927880 (Dec 05, 2026 09:53:44)
+Update changelog — github-actions[bot]
+[detail](#7927880-details)
+
+<details id='7927880-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 01eeba0 (Dec 05, 2026 10:53:29)
 docker front — antonio-bravo
 [detail](#01eeba0-details)
@@ -646,33 +670,6 @@ Update changelog — github-actions[bot]
 [detail](#bb11a13-details)
 
 <details id='bb11a13-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 08d98d1 (Dec 04, 2026 21:28:22)
-update packages — antonio-bravo
-[detail](#08d98d1-details)
-
-<details id='08d98d1-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-- docker/frontend/package.json [Modified]
-- docker/frontend/tsconfig.tsbuildinfo [Modified]
-- renovate.json [Modified]
-</details>
-
-
----
-## e398955 (Dec 04, 2026 20:26:59)
-Update changelog — github-actions[bot]
-[detail](#e398955-details)
-
-<details id='e398955-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
