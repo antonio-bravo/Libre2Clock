@@ -428,13 +428,15 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
             </div>
 
             <div className="print-card rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-              <div className="text-xs font-medium text-slate-400">TDI Media</div>
+              <div className="text-xs font-medium text-slate-400">Pauta Insulina Prom.</div>
               <div className="mt-1 flex items-baseline gap-1">
                 <span className="text-3xl font-extrabold text-violet-400">{metrics.avgTdi.toFixed(1)}</span>
-                <span className="text-xs font-semibold text-violet-400/80">U</span>
+                <span className="text-xs font-semibold text-violet-400/80">U/día</span>
               </div>
-              <div className="mt-1 text-[11px] text-slate-500">
-                {metrics.basalPercentage.toFixed(0)}% Bas / {metrics.bolusPercentage.toFixed(0)}% Bol
+              <div className="mt-1 text-[11px] text-slate-400 font-medium">
+                <span className="text-cyan-300 font-semibold">{(metrics.avgTdi * (metrics.bolusPercentage / 100)).toFixed(1)}U Rápida ({metrics.bolusPercentage.toFixed(0)}%)</span>
+                <span className="mx-1 text-slate-600">•</span>
+                <span className="text-violet-300 font-semibold">{(metrics.avgTdi * (metrics.basalPercentage / 100)).toFixed(1)}U Lenta ({metrics.basalPercentage.toFixed(0)}%)</span>
               </div>
             </div>
           </div>
@@ -839,90 +841,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
         </div>
       )}
 
-      {/* NEW: ANÁLISIS DE DOSIS Y CORRECCIONES DE INSULINA */}
-      {showEpisodesAndDetails && (
-        <div className="print-card rounded-3xl border border-slate-800 bg-slate-900/70 p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
-            <div className="flex items-center gap-2">
-              <Syringe className="h-5 w-5 text-cyan-400" />
-              <h3 className="text-sm font-semibold text-white">Análisis de Dosis y Correcciones de Insulina</h3>
-            </div>
-            <span className="text-xs text-slate-400">Detección de necesidad de corrección de pauta</span>
-          </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            {/* Bolos de Comida */}
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/80 p-4">
-              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
-                <Utensils className="h-4 w-4" /> Bolos para Comida
-              </div>
-              <div className="mt-2 flex items-baseline gap-1">
-                <span className="text-3xl font-black text-white">{metrics.insulinAnalysis.mealRapidUnits.toFixed(1)}</span>
-                <span className="text-xs font-semibold text-slate-400">U/total</span>
-              </div>
-              <div className="mt-1 text-xs text-slate-400">
-                <b>{Math.round(metrics.insulinAnalysis.mealRapidPct)}%</b> de la rápida • {metrics.insulinAnalysis.mealDosesPerDay.toFixed(1)} com/día
-              </div>
-            </div>
-
-            {/* Bolos de Corrección sin Comida */}
-            <div className="rounded-2xl border border-amber-500/30 bg-slate-950/80 p-4">
-              <div className="flex items-center gap-2 text-xs font-semibold text-amber-400">
-                <AlertTriangle className="h-4 w-4" /> Correcciones (Sin Comida)
-              </div>
-              <div className="mt-2 flex items-baseline gap-1">
-                <span className="text-3xl font-black text-amber-300">{metrics.insulinAnalysis.correctionRapidUnits.toFixed(1)}</span>
-                <span className="text-xs font-semibold text-slate-400">U/total</span>
-              </div>
-              <div className="mt-1 text-xs text-slate-400">
-                <b className="text-amber-300">{Math.round(metrics.insulinAnalysis.correctionRapidPct)}%</b> de la rápida • <b className="text-amber-300">{metrics.insulinAnalysis.correctionDosesPerDay.toFixed(1)}</b> re-pinchazos/día
-              </div>
-            </div>
-
-            {/* Pauta Basal vs Rápida */}
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/80 p-4">
-              <div className="text-xs font-semibold text-violet-400">Pauta Basal / Rápida</div>
-              <div className="mt-2 flex items-baseline gap-1">
-                <span className="text-3xl font-black text-white">{Math.round(metrics.basalPercentage)} / {Math.round(metrics.bolusPercentage)}</span>
-                <span className="text-xs font-semibold text-slate-400">%</span>
-              </div>
-              <div className="mt-1 text-xs text-slate-400">
-                Basal: {metrics.basalPercentage.toFixed(0)}% • Rápida: {metrics.bolusPercentage.toFixed(0)}%
-              </div>
-            </div>
-          </div>
-
-          {/* Recomendación Clínica Automática */}
-          <div className="rounded-2xl border border-cyan-500/30 bg-cyan-950/20 p-4 text-xs leading-relaxed text-cyan-200">
-            {metrics.insulinAnalysis.clinicalDoseInsight}
-          </div>
-
-          {/* Días fuera de rango con re-pinchazos */}
-          {metrics.insulinAnalysis.outOfRangeDaysWithCorrections.length > 0 && (
-            <div className="pt-2">
-              <div className="mb-2 text-xs font-semibold text-slate-300">
-                Días con glucosa fuera de rango y múltiples re-pinchazos (Haz clic para analizar en detalle):
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {metrics.insulinAnalysis.outOfRangeDaysWithCorrections.map((d) => (
-                  <button
-                    key={d.date}
-                    onClick={() => setSelectedDetailDay(d.date)}
-                    className="flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20"
-                  >
-                    <span>{d.date}</span>
-                    <span className="rounded bg-rose-500/30 px-1.5 py-0.5 text-[10px] font-bold text-rose-200">
-                      {d.correctionCount} correcc.
-                    </span>
-                    <span className="text-[10px] text-slate-400">TIR {d.tirPct}%</span>
-                    <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
 
       {/* BLOQUE 3: DETALLE TÁCTICO Y REGISTRO */}
       {/* 6. Episodios Glucémicos + Multi-Period CV% */}
