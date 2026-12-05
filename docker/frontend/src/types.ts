@@ -185,6 +185,24 @@ export interface DailyReportRow {
   carbsGrams: number;
 }
 
+export interface InsulinAnalysisMetrics {
+  mealRapidUnits: number;
+  correctionRapidUnits: number;
+  mealRapidPct: number;
+  correctionRapidPct: number;
+  correctionDosesCount: number;
+  correctionDosesPerDay: number;
+  mealDosesCount: number;
+  mealDosesPerDay: number;
+  outOfRangeDaysWithCorrections: Array<{
+    date: string;
+    correctionCount: number;
+    maxGlucose: number;
+    tirPct: number;
+  }>;
+  clinicalDoseInsight: string;
+}
+
 export interface ReportMetrics {
   avgGlucose: number;
   gmi: number;
@@ -225,4 +243,5 @@ export interface ReportMetrics {
     isCvMet: boolean;
   };
   agpBuckets: AgpHourBucket[];
+  insulinAnalysis: InsulinAnalysisMetrics;
 }

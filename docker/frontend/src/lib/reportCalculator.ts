@@ -204,7 +204,19 @@ export function calculateReportMetrics(
         isTarVHighMet: true,
         isCvMet: true
       },
-      agpBuckets: emptyBuckets
+      agpBuckets: emptyBuckets,
+      insulinAnalysis: {
+        mealRapidUnits: 0,
+        correctionRapidUnits: 0,
+        mealRapidPct: 0,
+        correctionRapidPct: 0,
+        correctionDosesCount: 0,
+        correctionDosesPerDay: 0,
+        mealDosesCount: 0,
+        mealDosesPerDay: 0,
+        outOfRangeDaysWithCorrections: [],
+        clinicalDoseInsight: 'Sin registros de glucosa o insulina.'
+      }
     };
   }
 
@@ -328,10 +340,17 @@ export function calculateReportMetrics(
   let totalInsulin = 0;
   let basal = 0;
   let bolus = 0;
+  let mealRapidUnits = 0;
+  let correctionRapidUnits = 0;
+  let mealDosesCount = 0;
+  let correctionDosesCount = 0;
+  const dailyCorrectionCounts = new Map<string, number>();
+
   const hourlyRapid = Array(24).fill(0) as number[];
   const hourlySlow = Array(24).fill(0) as number[];
   const hourlyRapidIob = Array(24).fill(0) as number[];
   const hourlyCarbs = Array(24).fill(0) as number[];
+
   for (const d of doses) {
     if (d.isDeleted) continue;
     const ms = parseFlexibleTimestamp(d.timestamp);
@@ -340,12 +359,23 @@ export function calculateReportMetrics(
     const doseDate = new Date(ms);
     const hr = doseDate.getHours();
     if (d.carbs && d.carbs > 0) hourlyCarbs[hr] += d.carbs;
+
     if (d.type === 'SLOW') {
       basal += d.units;
       hourlySlow[hr] += d.units;
     } else {
       bolus += d.units;
       hourlyRapid[hr] += d.units;
+
+      if (d.carbs && d.carbs > 0) {
+        mealRapidUnits += d.units;
+        mealDosesCount++;
+      } else {
+        correctionRapidUnits += d.units;
+        correctionDosesCount++;
+        const dKey = localDateStr(ms);
+        dailyCorrectionCounts.set(dKey, (dailyCorrectionCounts.get(dKey) || 0) + 1);
+      }
 
       // Accumulate active IOB curve across subsequent hours (4-stage decay)
       const durHours = Math.ceil((d.durationMinutes || 240) / 60);
@@ -405,6 +435,30 @@ export function calculateReportMetrics(
         carbsGrams: r.carbs
       };
     });
+
+  const totalRapidUnits = mealRapidUnits + correctionRapidUnits;
+  const mealRapidPct = totalRapidUnits > 0 ? (mealRapidUnits / totalRapidUnits) * 100 : 0;
+  const correctionRapidPct = totalRapidUnits > 0 ? (correctionRapidUnits / totalRapidUnits) * 100 : 0;
+  const correctionDosesPerDay = correctionDosesCount / effectiveDays;
+  const mealDosesPerDay = mealDosesCount / effectiveDays;
+
+  const outOfRangeDaysWithCorrections = dailyRows
+    .filter((r) => (r.tirPct < 70 || r.tarPct > 20 || r.tbrPct > 4) && (dailyCorrectionCounts.get(r.date) || 0) >= 1)
+    .map((r) => ({
+      date: r.date,
+      correctionCount: dailyCorrectionCounts.get(r.date) || 0,
+      maxGlucose: Math.round(r.maxCal),
+      tirPct: Math.round(r.tirPct)
+    }));
+
+  let clinicalDoseInsight = '';
+  if (totalRapidUnits === 0) {
+    clinicalDoseInsight = 'Sin registros suficientes de insulina rápida en este periodo.';
+  } else if (correctionRapidPct > 25 || correctionDosesPerDay >= 1.5) {
+    clinicalDoseInsight = `⚠️ El ${Math.round(correctionRapidPct)}% de la insulina rápida se emplea en correcciones sin comida (${correctionDosesPerDay.toFixed(1)} re-pinchazos/día). Esto sugiere necesidad de revisar la pauta de Basal o el ISF.`;
+  } else {
+    clinicalDoseInsight = `✅ Buen equilibrio de dosis: el ${Math.round(mealRapidPct)}% de la insulina rápida está cubierta por ingesta de hidratos de carbono.`;
+  }
 
   const activeDaysForInsulin = Math.max(1, dailyMap.size || effectiveDays);
   const agpBuckets: AgpHourBucket[] = hourlyValues.map((vals, hour) => {
@@ -466,6 +520,18 @@ export function calculateReportMetrics(
       isTarVHighMet: tarVHighPct <= 5,
       isCvMet: cv <= 36
     },
-    agpBuckets
+    agpBuckets,
+    insulinAnalysis: {
+      mealRapidUnits,
+      correctionRapidUnits,
+      mealRapidPct,
+      correctionRapidPct,
+      correctionDosesCount,
+      correctionDosesPerDay,
+      mealDosesCount,
+      mealDosesPerDay,
+      outOfRangeDaysWithCorrections,
+      clinicalDoseInsight
+    }
   };
 }

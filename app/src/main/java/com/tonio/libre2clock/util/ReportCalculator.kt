@@ -121,13 +121,69 @@ object ReportCalculator {
         val expectedReadings = if (count > maxExpected15Min * 1.2) maxExpected1Min else maxExpected15Min
         val activeSensorPct = ((count / expectedReadings) * 100.0).coerceAtMost(100.0)
 
+        val zone = ZoneId.systemDefault()
         var totalInsulin = 0.0; var basal = 0.0; var bolus = 0.0
+        var mealRapidUnits = 0.0; var correctionRapidUnits = 0.0
+        var mealDosesCount = 0; var correctionDosesCount = 0
+        val dailyCorrectionCounts = mutableMapOf<String, Int>()
+
         for (d in doses) {
             totalInsulin += d.units
-            if (d.type == InsulinType.SLOW) basal += d.units else bolus += d.units
+            if (d.type == InsulinType.SLOW) {
+                basal += d.units
+            } else {
+                bolus += d.units
+                if ((d.carbs ?: 0.0) > 0.0) {
+                    mealRapidUnits += d.units
+                    mealDosesCount++
+                } else {
+                    correctionRapidUnits += d.units
+                    correctionDosesCount++
+                    val instant = TimestampParser.parseFlexibleInstant(d.timestamp)
+                    if (instant != null) {
+                        val dStr = instant.atZone(zone).toLocalDate().toString()
+                        dailyCorrectionCounts[dStr] = (dailyCorrectionCounts[dStr] ?: 0) + 1
+                    }
+                }
+            }
         }
 
-        val zone = ZoneId.systemDefault()
+        val totalRapidUnits = mealRapidUnits + correctionRapidUnits
+        val mealRapidPct = if (totalRapidUnits > 0) (mealRapidUnits / totalRapidUnits) * 100.0 else 0.0
+        val correctionRapidPct = if (totalRapidUnits > 0) (correctionRapidUnits / totalRapidUnits) * 100.0 else 0.0
+        val correctionDosesPerDay = correctionDosesCount.toDouble() / safeDays
+        val mealDosesPerDay = mealDosesCount.toDouble() / safeDays
+
+        val outOfRangeDaysWithCorrections = dailyCorrectionCounts.filter { it.value >= 1 }.map { (dStr, cCount) ->
+            OutOfRangeDayCorrection(
+                dateStr = dStr,
+                correctionCount = cCount,
+                maxGlucose = 0,
+                tirPct = 0
+            )
+        }
+
+        val clinicalDoseInsight = when {
+            totalRapidUnits == 0.0 -> "Sin registros suficientes de insulina rápida en este periodo."
+            correctionRapidPct > 25.0 || correctionDosesPerDay >= 1.5 ->
+                "⚠️ El ${correctionRapidPct.toInt()}% de la insulina rápida se emplea en correcciones sin comida (${String.format(java.util.Locale.US, "%.1f", correctionDosesPerDay)} re-pinchazos/día). Esto sugiere necesidad de revisar la pauta de Basal o el ISF."
+            else ->
+                "✅ Buen equilibrio de dosis: el ${mealRapidPct.toInt()}% de la insulina rápida está cubierta por ingesta de hidratos de carbono."
+        }
+
+        val insulinAnalysis = InsulinAnalysisSummary(
+            mealRapidUnits = mealRapidUnits,
+            correctionRapidUnits = correctionRapidUnits,
+            mealRapidPct = mealRapidPct,
+            correctionRapidPct = correctionRapidPct,
+            correctionDosesCount = correctionDosesCount,
+            correctionDosesPerDay = correctionDosesPerDay,
+            mealDosesCount = mealDosesCount,
+            mealDosesPerDay = mealDosesPerDay,
+            outOfRangeDaysWithCorrections = outOfRangeDaysWithCorrections,
+            clinicalDoseInsight = clinicalDoseInsight
+        )
+
         var nightSum = 0.0; var nightCount = 0; var nightTir = 0; var nightTbr = 0
         for (pg in processed) {
             val hour = pg.instant.atZone(zone).hour
@@ -169,7 +225,8 @@ object ReportCalculator {
             overnightTbr = overnightTbr,
             gri = gri,
             griZone = griZone,
-            episodes = episodes
+            episodes = episodes,
+            insulinAnalysis = insulinAnalysis
         )
     }
 

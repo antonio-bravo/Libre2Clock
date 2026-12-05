@@ -57,6 +57,28 @@ data class GlycemicEpisodesSummary(
 )
 
 @Serializable
+data class OutOfRangeDayCorrection(
+    val dateStr: String,
+    val correctionCount: Int,
+    val maxGlucose: Int,
+    val tirPct: Int
+)
+
+@Serializable
+data class InsulinAnalysisSummary(
+    val mealRapidUnits: Double = 0.0,
+    val correctionRapidUnits: Double = 0.0,
+    val mealRapidPct: Double = 0.0,
+    val correctionRapidPct: Double = 0.0,
+    val correctionDosesCount: Int = 0,
+    val correctionDosesPerDay: Double = 0.0,
+    val mealDosesCount: Int = 0,
+    val mealDosesPerDay: Double = 0.0,
+    val outOfRangeDaysWithCorrections: List<OutOfRangeDayCorrection> = emptyList(),
+    val clinicalDoseInsight: String = ""
+)
+
+@Serializable
 data class ReportMetrics(
     val avgGlucose: Double,
     val gmi: Double,
@@ -79,7 +101,8 @@ data class ReportMetrics(
     val overnightTbr: Double = 0.0,
     val gri: Double = 0.0,
     val griZone: String = "A",
-    val episodes: GlycemicEpisodesSummary = GlycemicEpisodesSummary()
+    val episodes: GlycemicEpisodesSummary = GlycemicEpisodesSummary(),
+    val insulinAnalysis: InsulinAnalysisSummary = InsulinAnalysisSummary()
 )
 
 @Serializable

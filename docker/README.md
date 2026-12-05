@@ -8,11 +8,12 @@ Para que el inicio de sesión con Google funcione en tu navegador (NAS o Render.
 
 1. Entra en [Firebase Console](https://console.firebase.google.com/) → proyecto **`libre2clock`**.
 2. Ve a **Configuración del proyecto → Tus apps → Añadir aplicación → Web (`</>`)** y copia el **`apiKey`** y **`appId`**.
-3. Ve a **Authentication → Settings → Authorized domains** y añade:
-   - La IP o dominio de tu NAS (ej. `nas.tudominio.com` o `localhost`).
-   - Tu dominio de Render (ej. `libre2clock-web.onrender.com`).
+3. Ve a **Authentication → Settings → Authorized domains** y añade el origen desde el que accedes a la web:
+   - La IP local de tu NAS (ej. `192.168.1.100` o la IP de tu red local).
+   - El dominio o nombre de host de tu NAS (ej. `nas.tudominio.com` o `synology.local`).
+   - Tu dominio de Render/producción (ej. `libre2clock-web.onrender.com`).
 
-> Nota: Si no pones `VITE_FIREBASE_*` al construir la imagen, la propia web te pedirá `API Key` y `App ID` la primera vez y los guardará en tu navegador.
+> **Importante para NAS**: Si intentas iniciar sesión desde un navegador usando `http://192.168.x.x:3000` sin haber añadido `192.168.x.x` a los *Authorized domains* en Firebase Console, Firebase rechazará el inicio de sesión con el error `auth/unauthorized-domain`.
 
 ## 2. Despliegue en tu NAS (Docker Compose)
 

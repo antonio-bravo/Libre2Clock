@@ -217,8 +217,22 @@ export function App() {
     setAuthError(null);
     try {
       await signInWithPopup(services.auth, services.googleProvider);
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Error al iniciar sesión con Google');
+    } catch (err: any) {
+      console.error('Error al iniciar sesión con Google:', err);
+      const code = err?.code || '';
+      const msg = err?.message || '';
+      if (code === 'auth/unauthorized-domain' || msg.includes('auth/unauthorized-domain')) {
+        const currentHost = window.location.hostname;
+        setAuthError(
+          `⚠️ Dominio o IP no autorizado en Firebase ("${currentHost}").\n\n` +
+          `Para solucionarlo:\n` +
+          `1. Entra en Firebase Console (console.firebase.google.com) → tu proyecto.\n` +
+          `2. Ve a Authentication → pestaña Settings → Authorized domains (Dominios autorizados).\n` +
+          `3. Haz clic en "Añadir dominio" y añade: ${currentHost}`
+        );
+      } else {
+        setAuthError(err instanceof Error ? err.message : 'Error al iniciar sesión con Google');
+      }
     }
   };
 
@@ -483,7 +497,7 @@ export function App() {
             </p>
 
             {authError && (
-              <div className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
+              <div className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3.5 text-left text-xs leading-relaxed text-rose-300 whitespace-pre-line">
                 {authError}
               </div>
             )}

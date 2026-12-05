@@ -576,11 +576,28 @@ private fun TargetChip(label: String, isMet: Boolean, modifier: Modifier = Modif
 @Composable
 private fun InsulinStatsSection(metrics: ReportMetrics) {
     Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(text = stringResource(R.string.report_insulin_stats), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             MetricRow(stringResource(R.string.report_avg_tdi), "%.1f U".format(metrics.avgTdi))
-            MetricRow(stringResource(R.string.report_basal_bolus), "%.0f%% / %.0f%%".format(metrics.basalPercentage, metrics.bolusPercentage))
+            MetricRow(stringResource(R.string.report_basal_bolus), "%.0f%% Basal / %.0f%% Rápida".format(metrics.basalPercentage, metrics.bolusPercentage))
+            MetricRow("Dosis Comida vs Corrección", "%.0f%% / %.0f%%".format(metrics.insulinAnalysis.mealRapidPct, metrics.insulinAnalysis.correctionRapidPct))
+            MetricRow("Re-pinchazos/Correcciones", "%.1f dosis/día".format(metrics.insulinAnalysis.correctionDosesPerDay))
+            if (metrics.insulinAnalysis.clinicalDoseInsight.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                ) {
+                    Text(
+                        text = metrics.insulinAnalysis.clinicalDoseInsight,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(8.dp)
+                    )
+                }
+            }
         }
     }
 }
