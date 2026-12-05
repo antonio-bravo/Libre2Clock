@@ -26,6 +26,7 @@ import {
   GlucoseUnit,
   InsulinDose,
   SensorLog,
+  ShareInviteInfo,
   SosConfig,
   VoiceAlarmConfig
 } from '../types';
@@ -40,13 +41,16 @@ interface Props {
   capillaries: CapillaryMeasurement[];
   sensorLogs: SensorLog[];
   followers: FollowerInfo[];
+  shareInvites: ShareInviteInfo[];
   isReadOnly: boolean;
   onSaveCloudSettings: (next: CloudSettings) => Promise<void>;
   onSaveSosConfig: (next: SosConfig) => void;
   onSaveVoiceConfig: (next: VoiceAlarmConfig) => void;
   onGenerateInvite: (multiUse?: boolean) => Promise<string>;
   onRevokeFollower: (uid: string) => Promise<void>;
+  onDeleteShareInvite: (code: string) => Promise<void>;
   onRestoreBackup: (payload: Record<string, unknown>) => Promise<void>;
+  onForceResyncHistory: () => Promise<void>;
   userEmail?: string;
   onSignOut: () => Promise<void>;
 }
@@ -66,13 +70,16 @@ export const SettingsScreen: React.FC<Props> = ({
   capillaries,
   sensorLogs,
   followers,
+  shareInvites,
   isReadOnly,
   onSaveCloudSettings,
   onSaveSosConfig,
   onSaveVoiceConfig,
   onGenerateInvite,
   onRevokeFollower,
+  onDeleteShareInvite,
   onRestoreBackup,
+  onForceResyncHistory,
   userEmail,
   onSignOut
 }) => {
@@ -240,6 +247,38 @@ export const SettingsScreen: React.FC<Props> = ({
     const a = document.createElement('a');
     a.href = url;
     a.download = `libre2clock-glucose-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportInsulinCsv = () => {
+    const rows = ['timestamp,type,units,duration_minutes,carbs_g'];
+    for (const d of doses) {
+      if (d.isDeleted) continue;
+      rows.push(`${d.timestamp},${d.type},${d.units},${d.durationMinutes},${d.carbs ?? ''}`);
+    }
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `libre2clock-insulin-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportCapillaryCsv = () => {
+    const rows = ['timestamp,capillary_mg_dl,sensor_mg_dl,delta,sensor_sn'];
+    for (const c of capillaries) {
+      if (c.isDeleted) continue;
+      rows.push(
+        `${c.timestamp},${c.value},${c.sensorValue ?? ''},${c.delta ?? ''},${c.sensorSerialNumber ?? ''}`
+      );
+    }
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `libre2clock-capillary-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -666,6 +705,42 @@ export const SettingsScreen: React.FC<Props> = ({
           ) : (
             <div className="text-xs text-slate-500">No hay seguidores conectados actualmente.</div>
           )}
+
+          {shareInvites.length > 0 && (
+            <div className="border-t border-slate-800 pt-3">
+              <div className="mb-2 text-xs font-semibold text-slate-300">
+                Códigos de invitación creados ({shareInvites.length})
+              </div>
+              <div className="divide-y divide-slate-800/70">
+                {shareInvites.map((inv) => (
+                  <div key={inv.code} className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-bold text-white">{inv.code}</span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                          inv.multiUse
+                            ? 'bg-cyan-500/15 text-cyan-300'
+                            : 'bg-slate-800 text-slate-300'
+                        }`}
+                      >
+                        {inv.multiUse ? 'Multiuso' : inv.isUsed ? 'Usado' : '1 Uso'}
+                      </span>
+                      {(inv.label || inv.patientName) && (
+                        <span className="text-slate-400">{inv.label || inv.patientName}</span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteShareInvite(inv.code)}
+                      className="rounded-lg border border-rose-500/40 px-2.5 py-1 text-rose-300 hover:bg-rose-500/15"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -780,7 +855,33 @@ export const SettingsScreen: React.FC<Props> = ({
               className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800"
             >
               <Download className="h-3.5 w-3.5" />
-              Exportar CSV
+              CSV Glucosa
+            </button>
+            <button
+              type="button"
+              onClick={handleExportInsulinCsv}
+              className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800"
+            >
+              <Download className="h-3.5 w-3.5" />
+              CSV Insulina
+            </button>
+            <button
+              type="button"
+              onClick={handleExportCapillaryCsv}
+              className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800"
+            >
+              <Download className="h-3.5 w-3.5" />
+              CSV Capilares
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await onForceResyncHistory();
+                setStatusMsg('Caché local limpiada. Descargando historial completo desde Firestore...');
+              }}
+              className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-medium text-cyan-300 hover:bg-slate-800"
+            >
+              Resincronizar caché 90d
             </button>
           </div>
 

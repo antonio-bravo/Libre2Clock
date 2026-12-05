@@ -22,6 +22,17 @@ export interface FollowerInfo {
   addedAt?: number;
 }
 
+export interface ShareInviteInfo {
+  code: string;
+  label?: string;
+  patientName?: string;
+  multiUse?: boolean;
+  active?: boolean;
+  isUsed?: boolean;
+  createdAtMs?: number;
+  expiresAtMs?: number | null;
+}
+
 export interface GlucoseOffsetRange {
   min: number;
   max: number | null;

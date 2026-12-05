@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   onAuthStateChanged,
   signInAnonymously,
@@ -34,13 +34,24 @@ import { getMeasurementEpochMs, getRawGlucoseValue } from './lib/glucoseProcesso
 import { FirebaseSetupModal } from './components/FirebaseSetupModal';
 import { DirectSourceModal } from './components/DirectSourceModal';
 import { Dashboard } from './components/Dashboard';
-import { InsulinHub } from './components/InsulinHub';
-import { CapillaryScreen } from './components/CapillaryScreen';
-import { AgpReportScreen } from './components/AgpReportScreen';
-import { SensorLogsScreen } from './components/SensorLogsScreen';
-import { SettingsScreen } from './components/SettingsScreen';
 import { SosConfig, VoiceAlarmConfig } from './types';
 import { playAlarmBeep, speakGlucoseAlert } from './lib/voiceAlarm';
+
+const InsulinHub = lazy(() =>
+  import('./components/InsulinHub').then((m) => ({ default: m.InsulinHub }))
+);
+const CapillaryScreen = lazy(() =>
+  import('./components/CapillaryScreen').then((m) => ({ default: m.CapillaryScreen }))
+);
+const AgpReportScreen = lazy(() =>
+  import('./components/AgpReportScreen').then((m) => ({ default: m.AgpReportScreen }))
+);
+const SensorLogsScreen = lazy(() =>
+  import('./components/SensorLogsScreen').then((m) => ({ default: m.SensorLogsScreen }))
+);
+const SettingsScreen = lazy(() =>
+  import('./components/SettingsScreen').then((m) => ({ default: m.SettingsScreen }))
+);
 
 type Tab = 'dashboard' | 'insulin' | 'capillary' | 'agp' | 'sensors' | 'settings';
 
@@ -123,6 +134,7 @@ export function App() {
     capillaries,
     sensorLogs,
     followers,
+    shareInvites,
     discoveredPatients,
     syncStatus,
     syncError,
@@ -138,7 +150,9 @@ export function App() {
     redeemShareInvite,
     generateShareInvite,
     revokeFollower,
-    restoreBackupPayload
+    deleteShareInvite,
+    restoreBackupPayload,
+    forceResyncHistory
   } = useCloudSync(user, patientId, followOwnerUid);
 
   // Auto-select first discovered patientId if current is 'default' and another exists
@@ -614,74 +628,86 @@ export function App() {
               </div>
             )}
 
-            {activeTab === 'dashboard' && (
-              <Dashboard
-                glucose={glucose}
-                doses={doses}
-                settings={settings}
-                sensorLogs={sensorLogs}
-              />
-            )}
-            {activeTab === 'insulin' && (
-              <InsulinHub
-                doses={doses}
-                settings={settings}
-                currentRawGlucose={latestRaw}
-                currentCalGlucose={latestCal}
-                isReadOnly={isReadOnly}
-                onAddDose={addInsulinDose}
-                onDeleteDose={deleteInsulinDose}
-              />
-            )}
-            {activeTab === 'capillary' && (
-              <CapillaryScreen
-                capillaries={capillaries}
-                currentRawGlucose={latestRaw}
-                sensorLogs={sensorLogs}
-                isReadOnly={isReadOnly}
-                onAddCapillary={addCapillaryReading}
-                onDeleteCapillary={deleteCapillaryReading}
-              />
-            )}
-            {activeTab === 'agp' && <AgpReportScreen glucose={glucose} doses={doses} />}
-            {activeTab === 'sensors' && (
-              <SensorLogsScreen
-                sensorLogs={sensorLogs}
-                capillaries={capillaries}
-                glucose={glucose}
-                settings={settings}
-                isReadOnly={isReadOnly}
-                onSaveSensor={saveSensorLog}
-                onDeleteSensor={deleteSensorLog}
-              />
-            )}
-            {activeTab === 'settings' && (
-              <SettingsScreen
-                settings={settings}
-                sosConfig={sosConfig}
-                voiceConfig={voiceConfig}
-                glucose={glucose}
-                doses={doses}
-                capillaries={capillaries}
-                sensorLogs={sensorLogs}
-                followers={followers}
-                isReadOnly={isReadOnly}
-                onSaveCloudSettings={saveCloudSettings}
-                onSaveSosConfig={(next) => {
-                  setSosConfig(next);
-                  localStorage.setItem('libre2clock_sos_config', JSON.stringify(next));
-                }}
-                onSaveVoiceConfig={(next) => {
-                  setVoiceConfig(next);
-                  localStorage.setItem('libre2clock_voice_config', JSON.stringify(next));
-                }}
-                onGenerateInvite={generateShareInvite}
-                onRevokeFollower={revokeFollower}
-                onRestoreBackup={restoreBackupPayload}
-                userEmail={user.email || undefined}
-                onSignOut={handleSignOut}
-              />
-            )}
+            <Suspense
+              fallback={
+                <div className="rounded-3xl border border-slate-800 bg-slate-900/50 p-10 text-center text-sm text-slate-400">
+                  Cargando módulo...
+                </div>
+              }
+            >
+              {activeTab === 'dashboard' && (
+                <Dashboard
+                  glucose={glucose}
+                  doses={doses}
+                  capillaries={capillaries}
+                  settings={settings}
+                  sensorLogs={sensorLogs}
+                />
+              )}
+              {activeTab === 'insulin' && (
+                <InsulinHub
+                  doses={doses}
+                  settings={settings}
+                  currentRawGlucose={latestRaw}
+                  currentCalGlucose={latestCal}
+                  isReadOnly={isReadOnly}
+                  onAddDose={addInsulinDose}
+                  onDeleteDose={deleteInsulinDose}
+                />
+              )}
+              {activeTab === 'capillary' && (
+                <CapillaryScreen
+                  capillaries={capillaries}
+                  currentRawGlucose={latestRaw}
+                  sensorLogs={sensorLogs}
+                  isReadOnly={isReadOnly}
+                  onAddCapillary={addCapillaryReading}
+                  onDeleteCapillary={deleteCapillaryReading}
+                />
+              )}
+              {activeTab === 'agp' && <AgpReportScreen glucose={glucose} doses={doses} />}
+              {activeTab === 'sensors' && (
+                <SensorLogsScreen
+                  sensorLogs={sensorLogs}
+                  capillaries={capillaries}
+                  glucose={glucose}
+                  settings={settings}
+                  isReadOnly={isReadOnly}
+                  onSaveSensor={saveSensorLog}
+                  onDeleteSensor={deleteSensorLog}
+                />
+              )}
+              {activeTab === 'settings' && (
+                <SettingsScreen
+                  settings={settings}
+                  sosConfig={sosConfig}
+                  voiceConfig={voiceConfig}
+                  glucose={glucose}
+                  doses={doses}
+                  capillaries={capillaries}
+                  sensorLogs={sensorLogs}
+                  followers={followers}
+                  shareInvites={shareInvites}
+                  isReadOnly={isReadOnly}
+                  onSaveCloudSettings={saveCloudSettings}
+                  onSaveSosConfig={(next) => {
+                    setSosConfig(next);
+                    localStorage.setItem('libre2clock_sos_config', JSON.stringify(next));
+                  }}
+                  onSaveVoiceConfig={(next) => {
+                    setVoiceConfig(next);
+                    localStorage.setItem('libre2clock_voice_config', JSON.stringify(next));
+                  }}
+                  onGenerateInvite={generateShareInvite}
+                  onRevokeFollower={revokeFollower}
+                  onDeleteShareInvite={deleteShareInvite}
+                  onRestoreBackup={restoreBackupPayload}
+                  onForceResyncHistory={forceResyncHistory}
+                  userEmail={user.email || undefined}
+                  onSignOut={handleSignOut}
+                />
+              )}
+            </Suspense>
           </div>
         )}
       </main>

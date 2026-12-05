@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ComposedChart,
   Area,
-  AreaChart,
   CartesianGrid,
+  Line,
   ReferenceArea,
+  ReferenceDot,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -19,7 +21,13 @@ import {
   TrendingUp,
   Zap
 } from 'lucide-react';
-import { CloudSettings, GlucoseMeasurement, InsulinDose, SensorLog } from '../types';
+import {
+  CapillaryMeasurement,
+  CloudSettings,
+  GlucoseMeasurement,
+  InsulinDose,
+  SensorLog
+} from '../types';
 import {
   getMeasurementEpochMs,
   getRawGlucoseValue,
@@ -30,7 +38,8 @@ import {
   calculateAverageDailyTDI,
   calculateBolusSuggestion,
   calculateSplitForDays,
-  calculateTotalIOB
+  calculateTotalIOB,
+  parseFlexibleTimestamp
 } from '../lib/insulinProcessor';
 import { calculateAndroidDashboardMetrics, DisplayMetric } from '../lib/dashboardMetrics';
 import { formatDateTime } from '../lib/dateFormat';
@@ -39,6 +48,7 @@ import { formatGlucose, unitLabel } from '../lib/unitConverter';
 interface Props {
   glucose: GlucoseMeasurement[];
   doses: InsulinDose[];
+  capillaries: CapillaryMeasurement[];
   settings: CloudSettings;
   sensorLogs: SensorLog[];
 }
@@ -65,7 +75,13 @@ const MetricCell: React.FC<{ label: string; metric: DisplayMetric }> = ({ label,
   </div>
 );
 
-export const Dashboard: React.FC<Props> = ({ glucose, doses, settings, sensorLogs }) => {
+export const Dashboard: React.FC<Props> = ({
+  glucose,
+  doses,
+  capillaries,
+  settings,
+  sensorLogs
+}) => {
   const [hoursWindow, setHoursWindow] = useState<3 | 6 | 12 | 24>(6);
   const [insulinSlide, setInsulinSlide] = useState<0 | 1 | 2>(0);
   const [summaryTab, setSummaryTab] = useState<SummaryTab>(0);
@@ -193,7 +209,7 @@ export const Dashboard: React.FC<Props> = ({ glucose, doses, settings, sensorLog
 
   const chartData = useMemo(() => {
     const cutoff = Date.now() - hoursWindow * 3600000;
-    return glucose
+    const points = glucose
       .filter((m) => getMeasurementEpochMs(m) >= cutoff)
       .slice()
       .reverse()
@@ -203,12 +219,90 @@ export const Dashboard: React.FC<Props> = ({ glucose, doses, settings, sensorLog
         const cal = m.calibratedValue ?? raw;
         const d = new Date(ms);
         return {
+          ms,
           time: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`,
-          raw,
-          calibrated: cal
+          raw: raw as number | null,
+          calibrated: cal as number | null,
+          projected: null as number | null
         };
       });
-  }, [glucose, hoursWindow]);
+
+    // Add 30m and 60m projection based on recent slope + active IOB effect
+    if (points.length >= 2) {
+      const last = points[points.length - 1];
+      const prevPt = points[Math.max(0, points.length - 4)];
+      const dtMins = Math.max(1, (last.ms - prevPt.ms) / 60000);
+      const slopePerMin = ((last.calibrated ?? 0) - (prevPt.calibrated ?? 0)) / dtMins;
+      const clampedSlope = Math.max(-3, Math.min(3, slopePerMin));
+      const iob30 = calculateTotalIOB(doses, 'RAPID', last.ms + 30 * 60000);
+      const iob60 = calculateTotalIOB(doses, 'RAPID', last.ms + 60 * 60000);
+      const drop30 = Math.max(0, rapidIob - iob30) * effectiveIsf;
+      const drop60 = Math.max(0, rapidIob - iob60) * effectiveIsf;
+
+      last.projected = last.calibrated;
+      const d30 = new Date(last.ms + 30 * 60000);
+      const d60 = new Date(last.ms + 60 * 60000);
+      points.push({
+        ms: last.ms + 30 * 60000,
+        time: `${String(d30.getHours()).padStart(2, '0')}:${String(d30.getMinutes()).padStart(2, '0')}`,
+        raw: null,
+        calibrated: null,
+        projected: Math.max(40, Math.min(350, Math.round((last.calibrated ?? 100) + clampedSlope * 30 - drop30)))
+      });
+      points.push({
+        ms: last.ms + 60 * 60000,
+        time: `${String(d60.getHours()).padStart(2, '0')}:${String(d60.getMinutes()).padStart(2, '0')}`,
+        raw: null,
+        calibrated: null,
+        projected: Math.max(40, Math.min(350, Math.round((last.calibrated ?? 100) + clampedSlope * 60 - drop60)))
+      });
+    }
+    return points;
+  }, [glucose, hoursWindow, doses, rapidIob, effectiveIsf]);
+
+  const eventMarkers = useMemo(() => {
+    const cutoff = Date.now() - hoursWindow * 3600000;
+    const realPts = chartData.filter((p) => p.calibrated !== null);
+    if (realPts.length === 0) return { rapid: [], slow: [], caps: [] };
+
+    const findNearestTime = (targetMs: number) => {
+      let best = realPts[0];
+      let bestDiff = Math.abs(realPts[0].ms - targetMs);
+      for (const p of realPts) {
+        const diff = Math.abs(p.ms - targetMs);
+        if (diff < bestDiff) {
+          best = p;
+          bestDiff = diff;
+        }
+      }
+      return bestDiff <= 25 * 60000 ? best : null;
+    };
+
+    const rapid: Array<{ time: string; y: number; label: string }> = [];
+    const slow: Array<{ time: string; y: number; label: string }> = [];
+    for (const d of doses) {
+      if (d.isDeleted) continue;
+      const ms = parseFlexibleTimestamp(d.timestamp);
+      if (!ms || ms < cutoff) continue;
+      const nearest = findNearestTime(ms);
+      if (!nearest || nearest.calibrated === null) continue;
+      const item = { time: nearest.time, y: nearest.calibrated, label: `${d.units}U` };
+      if (d.type === 'RAPID') rapid.push(item);
+      else slow.push(item);
+    }
+
+    const caps: Array<{ time: string; y: number; label: string }> = [];
+    for (const c of capillaries) {
+      if (c.isDeleted) continue;
+      const ms = parseFlexibleTimestamp(c.timestamp);
+      if (!ms || ms < cutoff) continue;
+      const nearest = findNearestTime(ms);
+      if (!nearest) continue;
+      caps.push({ time: nearest.time, y: c.value, label: `${c.value}` });
+    }
+
+    return { rapid, slow, caps };
+  }, [chartData, doses, capillaries, hoursWindow]);
 
   const minsAgo = latestMs ? Math.max(0, Math.floor((Date.now() - latestMs) / 60000)) : null;
 
@@ -501,7 +595,7 @@ export const Dashboard: React.FC<Props> = ({ glucose, doses, settings, sensorLog
         <div className="h-72 w-full">
           {chartData.length > 0 ? (
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
+              <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
                 <defs>
                   <linearGradient id="calGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.35} />
@@ -528,16 +622,60 @@ export const Dashboard: React.FC<Props> = ({ glucose, doses, settings, sensorLog
                   strokeWidth={2.5}
                   fill="url(#calGrad)"
                 />
-                <Area
+                <Line
                   type="monotone"
                   dataKey="raw"
                   name="Sensor Real (mg/dL)"
                   stroke="#94a3b8"
                   strokeWidth={1.5}
                   strokeDasharray="4 4"
-                  fill="none"
+                  dot={false}
                 />
-              </AreaChart>
+                <Line
+                  type="monotone"
+                  dataKey="projected"
+                  name="Proyección 30–60m (mg/dL)"
+                  stroke="#f59e0b"
+                  strokeWidth={2}
+                  strokeDasharray="5 4"
+                  dot={{ r: 3, fill: '#f59e0b' }}
+                />
+                {eventMarkers.rapid.map((m, idx) => (
+                  <ReferenceDot
+                    key={`r-${idx}`}
+                    x={m.time}
+                    y={m.y}
+                    r={5}
+                    fill="#22d3ee"
+                    stroke="#0f172a"
+                    strokeWidth={1.5}
+                    label={{ value: m.label, position: 'top', fill: '#22d3ee', fontSize: 10 }}
+                  />
+                ))}
+                {eventMarkers.slow.map((m, idx) => (
+                  <ReferenceDot
+                    key={`s-${idx}`}
+                    x={m.time}
+                    y={m.y}
+                    r={5}
+                    fill="#8b5cf6"
+                    stroke="#0f172a"
+                    strokeWidth={1.5}
+                    label={{ value: m.label, position: 'bottom', fill: '#a78bfa', fontSize: 10 }}
+                  />
+                ))}
+                {eventMarkers.caps.map((m, idx) => (
+                  <ReferenceDot
+                    key={`c-${idx}`}
+                    x={m.time}
+                    y={m.y}
+                    r={5}
+                    fill="#f43f5e"
+                    stroke="#ffffff"
+                    strokeWidth={1.5}
+                  />
+                ))}
+              </ComposedChart>
             </ResponsiveContainer>
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-slate-500">

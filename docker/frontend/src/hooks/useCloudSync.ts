@@ -12,6 +12,7 @@ import {
   query,
   setDoc,
   startAfter,
+  where,
   writeBatch,
   type Query,
   type QueryDocumentSnapshot
@@ -23,13 +24,19 @@ import {
   FollowerInfo,
   GlucoseMeasurement,
   InsulinDose,
-  SensorLog
+  SensorLog,
+  ShareInviteInfo
 } from '../types';
 import {
   getCalibratedValue,
   getMeasurementEpochMs,
   getRawGlucoseValue
 } from '../lib/glucoseProcessor';
+import {
+  clearCachedGlucose,
+  loadCachedGlucose,
+  saveCachedGlucose
+} from '../lib/historyCache';
 
 export function useCloudSync(user: User | null, patientId: string, ownerUidOverride?: string) {
   const [settings, setSettings] = useState<CloudSettings>({});
@@ -38,9 +45,11 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
   const [capillaries, setCapillaries] = useState<CapillaryMeasurement[]>([]);
   const [sensorLogs, setSensorLogs] = useState<SensorLog[]>([]);
   const [followers, setFollowers] = useState<FollowerInfo[]>([]);
+  const [shareInvites, setShareInvites] = useState<ShareInviteInfo[]>([]);
   const [discoveredPatients, setDiscoveredPatients] = useState<string[]>([]);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'connected' | 'error'>('idle');
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncNonce, setSyncNonce] = useState(0);
 
   const effectiveUid = ownerUidOverride || user?.uid || '';
 
@@ -96,7 +105,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       limit(200)
     );
 
-    const mergeGlucoseDocs = (incoming: GlucoseMeasurement[]) => {
+    const mergeGlucoseDocs = (incoming: GlucoseMeasurement[], persistToCache = false) => {
       setRawGlucose((prev) => {
         const map = new Map<string, GlucoseMeasurement>();
         for (const item of prev) {
@@ -107,7 +116,11 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
           const key = item.id || `${getMeasurementEpochMs(item)}-${getRawGlucoseValue(item)}`;
           map.set(key, item);
         }
-        return Array.from(map.values());
+        const merged = Array.from(map.values());
+        if (persistToCache) {
+          saveCachedGlucose(effectiveUid, patientId, merged);
+        }
+        return merged;
       });
     };
 
@@ -118,7 +131,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
           id: d.id,
           ...(d.data() as GlucoseMeasurement)
         }));
-        mergeGlucoseDocs(items);
+        mergeGlucoseDocs(items, true);
         setSyncStatus('connected');
       },
       (err) => {
@@ -127,11 +140,21 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       }
     );
 
-    // Paginated background load without custom index requirements (default ascending __name__)
+    // Load from IndexedDB first; only run full paginated download if local cache is empty
     let cancelled = false;
     (async () => {
+      const cached = await loadCachedGlucose(effectiveUid, patientId);
+      if (cancelled) return;
+
+      if (cached && cached.docs.length > 0) {
+        mergeGlucoseDocs(cached.docs, false);
+        setSyncStatus('connected');
+        return;
+      }
+
       let lastDoc: QueryDocumentSnapshot | null = null;
       const accumulated: GlucoseMeasurement[] = [];
+      const fullSet: GlucoseMeasurement[] = [];
       for (let page = 0; page < 150; page++) {
         if (cancelled) break;
         const q: Query = lastDoc
@@ -144,14 +167,19 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
           ...(d.data() as GlucoseMeasurement)
         }));
         accumulated.push(...items);
+        fullSet.push(...items);
         if (page % 5 === 4) {
-          mergeGlucoseDocs(accumulated.splice(0, accumulated.length));
+          mergeGlucoseDocs(accumulated.splice(0, accumulated.length), false);
         }
         lastDoc = snap.docs[snap.docs.length - 1];
         if (snap.docs.length < 1000) break;
       }
-      if (!cancelled && accumulated.length > 0) {
-        mergeGlucoseDocs(accumulated);
+      if (!cancelled) {
+        if (accumulated.length > 0) {
+          mergeGlucoseDocs(accumulated, true);
+        } else if (fullSet.length > 0) {
+          saveCachedGlucose(effectiveUid, patientId, fullSet);
+        }
       }
     })().catch((err) => {
       if (!cancelled) {
@@ -209,6 +237,19 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         )
       : () => {};
 
+    const unsubInvites = !ownerUidOverride
+      ? onSnapshot(
+          query(collection(db, 'share_invites'), where('ownerUid', '==', user.uid)),
+          (snap) => {
+            const items = snap.docs
+              .map((d) => ({ code: d.id, ...(d.data() as Omit<ShareInviteInfo, 'code'>) }))
+              .sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
+            setShareInvites(items);
+          },
+          () => {}
+        )
+      : () => {};
+
     return () => {
       cancelled = true;
       unsubSettings();
@@ -217,8 +258,9 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       unsubCaps();
       unsubSensors();
       unsubFollowers();
+      unsubInvites();
     };
-  }, [user, effectiveUid, patientId]);
+  }, [user, effectiveUid, patientId, syncNonce]);
 
   // Apply calibration rules to all glucose readings
   const calibratedGlucose = useMemo(() => {
@@ -439,6 +481,12 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     await deleteDoc(doc(services.db, 'users', user.uid, 'followers', followerUid));
   };
 
+  const deleteShareInvite = async (code: string) => {
+    const services = getFirebaseServices();
+    if (!services || !user || ownerUidOverride) return;
+    await deleteDoc(doc(services.db, 'share_invites', code));
+  };
+
   const restoreBackupPayload = async (payload: Record<string, unknown>) => {
     const services = getFirebaseServices();
     if (!services || !user || !patientId || ownerUidOverride) {
@@ -525,6 +573,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     capillaries,
     sensorLogs,
     followers,
+    shareInvites,
     discoveredPatients,
     syncStatus,
     syncError,
@@ -540,6 +589,14 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     redeemShareInvite,
     generateShareInvite,
     revokeFollower,
-    restoreBackupPayload
+    deleteShareInvite,
+    restoreBackupPayload,
+    forceResyncHistory: async () => {
+      if (effectiveUid && patientId) {
+        await clearCachedGlucose(effectiveUid, patientId);
+        setRawGlucose([]);
+        setSyncNonce((n) => n + 1);
+      }
+    }
   };
 }

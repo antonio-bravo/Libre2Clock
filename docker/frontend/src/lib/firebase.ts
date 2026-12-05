@@ -1,6 +1,12 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, type Auth } from 'firebase/auth';
-import { getFirestore, type Firestore } from 'firebase/firestore';
+import {
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  type Firestore
+} from 'firebase/firestore';
 
 export interface FirebaseWebConfig {
   apiKey: string;
@@ -54,7 +60,15 @@ export function getFirebaseServices(): { app: FirebaseApp; auth: Auth; db: Fires
     const cfg = getFirebaseConfig();
     appInstance = getApps().length > 0 ? getApps()[0] : initializeApp(cfg);
     authInstance = getAuth(appInstance);
-    dbInstance = getFirestore(appInstance);
+    try {
+      dbInstance = initializeFirestore(appInstance, {
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager()
+        })
+      });
+    } catch {
+      dbInstance = getFirestore(appInstance);
+    }
   }
 
   const googleProvider = new GoogleAuthProvider();

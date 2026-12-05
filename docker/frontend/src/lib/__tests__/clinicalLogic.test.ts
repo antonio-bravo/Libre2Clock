@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import { calculateDoseIOB, calculateBolusSuggestion } from '../insulinProcessor';
+import { getMeasurementEpochMs, getRawGlucoseValue } from '../glucoseProcessor';
+import { calculateAndroidDashboardMetrics } from '../dashboardMetrics';
+import { calculateReportMetrics } from '../reportCalculator';
+import { computeAuditFromPairs } from '../sensorAudit';
+import { formatGlucose } from '../unitConverter';
+import type { CapillaryMeasurement, GlucoseMeasurement, InsulinDose } from '../../types';
+
+describe('InsulinProcessor (4-stage IOB & Bolus)', () => {
+  it('computes 4-stage rapid IOB decay accurately', () => {
+    const baseMs = Date.UTC(2026, 11, 5, 12, 0, 0);
+    const dose: InsulinDose = {
+      id: 'd1',
+      units: 10,
+      timestamp: new Date(baseMs).toISOString(),
+      type: 'RAPID',
+      durationMinutes: 240,
+      updatedAtMs: baseMs
+    };
+
+    expect(calculateDoseIOB(dose, baseMs)).toBe(10);
+    expect(calculateDoseIOB(dose, baseMs + 30 * 60000)).toBeCloseTo(9.01, 2);
+    expect(calculateDoseIOB(dose, baseMs + 120 * 60000)).toBeCloseTo(5.32575, 2);
+    expect(calculateDoseIOB(dose, baseMs + 182 * 60000)).toBeCloseTo(2.3684, 2);
+    expect(calculateDoseIOB(dose, baseMs + 240 * 60000)).toBe(0);
+  });
+
+  it('computes slow linear IOB decay', () => {
+    const baseMs = Date.UTC(2026, 11, 5, 12, 0, 0);
+    const dose: InsulinDose = {
+      id: 's1',
+      units: 24,
+      timestamp: new Date(baseMs).toISOString(),
+      type: 'SLOW',
+      durationMinutes: 1440,
+      updatedAtMs: baseMs
+    };
+
+    expect(calculateDoseIOB(dose, baseMs + 720 * 60000)).toBeCloseTo(12, 2);
+    expect(calculateDoseIOB(dose, baseMs + 1440 * 60000)).toBe(0);
+  });
+
+  it('computes bolus suggestion with Rule 450/1800 and IOB deduction', () => {
+    const suggestion = calculateBolusSuggestion({
+      glucoseMgDl: 200,
+      carbsGrams: 45,
+      targetGlucose: 110,
+      activeRapidIob: 1.0,
+      deductIob: true,
+      icRuleConstant: 450,
+      isfRuleConstant: 1800,
+      doses: [],
+      tdiCalculationDays: 7,
+      manualTdi: 45
+    });
+
+    // TDI = 45 -> I:C = 10, ISF = 40. Carbs = 4.5U, Correction = (200-110)/40 = 2.25U, -1U IOB = 5.75 -> 5.8U
+    expect(suggestion.icRatio).toBeCloseTo(10, 2);
+    expect(suggestion.isf).toBeCloseTo(40, 2);
+    expect(suggestion.suggestedTotal).toBe(5.8);
+  });
+});
+
+describe('GlucoseProcessor (Epoch seconds/ms & Raw extraction)', () => {
+  it('normalizes sort_epoch_ms whether stored in seconds or milliseconds', () => {
+    const mSec: GlucoseMeasurement = { sort_epoch_ms: 1796412953, Value: 110 };
+    const mMs: GlucoseMeasurement = { sort_epoch_ms: 1796412953000, Value: 110 };
+    const mId: GlucoseMeasurement = { id: '1796412953-110', Value: 110 };
+
+    expect(getMeasurementEpochMs(mSec)).toBe(1796412953000);
+    expect(getMeasurementEpochMs(mMs)).toBe(1796412953000);
+    expect(getMeasurementEpochMs(mId)).toBe(1796412953000);
+  });
+
+  it('skips zero fields when extracting raw glucose value', () => {
+    const m: GlucoseMeasurement = { valueInMgPerDl: 0, value: 118 };
+    expect(getRawGlucoseValue(m)).toBe(118);
+  });
+});
+
+describe('DashboardMetrics, ReportCalculator & SensorAudit', () => {
+  it('computes 90d HbA1c and GRI accurately', () => {
+    const now = Date.now();
+    const readings: GlucoseMeasurement[] = Array.from({ length: 20 }, (_, i) => ({
+      sort_epoch_ms: Math.floor((now - i * 3600000) / 1000),
+      value: 108,
+      calibratedValue: 118
+    }));
+
+    const dash = calculateAndroidDashboardMetrics(readings, 'MG_DL');
+    // (108 + 46.7) / 28.7 = 5.39 -> 5.4%
+    expect(dash.estimatedA1c.primary).toBe('5.4%');
+    // (118 + 46.7) / 28.7 = 5.738 -> 5.7%
+    expect(dash.estimatedA1c.secondary).toBe('(5.7%)');
+
+    const report = calculateReportMetrics(readings, [], 7, true);
+    expect(report.tir).toBe(100);
+    expect(report.gri).toBe(0);
+    expect(report.griZone).toBe('A');
+  });
+
+  it('computes MARD%, Bias% and ISO Accuracy ±15/15%', () => {
+    const pairs: CapillaryMeasurement[] = [
+      { id: '1', value: 100, sensorValue: 110, timestamp: '2026-12-05T10:00:00Z', updatedAtMs: 1 },
+      { id: '2', value: 200, sensorValue: 180, timestamp: '2026-12-05T12:00:00Z', updatedAtMs: 2 }
+    ];
+    const audit = computeAuditFromPairs('SN1', pairs);
+    expect(audit).not.toBeNull();
+    expect(audit!.mardPct).toBeCloseTo(10, 1);
+    expect(audit!.accuracy15Pct).toBe(100);
+    expect(audit!.qualityTier).toBe('EXCELLENT');
+  });
+
+  it('formats mg/dL and mmol/L properly', () => {
+    expect(formatGlucose(180, 'MG_DL')).toBe('180');
+    expect(formatGlucose(180, 'MMOL_L')).toBe('10.0');
+  });
+});

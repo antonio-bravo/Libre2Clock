@@ -1,0 +1,18 @@
+{
+  "name": "Libre2Clock Web",
+  "short_name": "Libre2Clock",
+  "description": "Monitorización de glucosa en tiempo real, calculadora de insulina IOB e informes AGP",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

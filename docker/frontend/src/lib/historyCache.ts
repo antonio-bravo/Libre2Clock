@@ -1,0 +1,82 @@
+import { GlucoseMeasurement } from '../types';
+
+const DB_NAME = 'libre2clock_history_cache';
+const DB_VERSION = 1;
+const STORE_NAME = 'patients';
+
+interface CachedPatientHistory {
+  key: string;
+  syncedAtMs: number;
+  docs: GlucoseMeasurement[];
+}
+
+function openCacheDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: 'key' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function loadCachedGlucose(
+  uid: string,
+  patientId: string
+): Promise<CachedPatientHistory | null> {
+  try {
+    const db = await openCacheDb();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.get(`${uid}_${patientId}`);
+      req.onsuccess = () => resolve((req.result as CachedPatientHistory) || null);
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function saveCachedGlucose(
+  uid: string,
+  patientId: string,
+  docs: GlucoseMeasurement[],
+  syncedAtMs: number = Date.now()
+): Promise<void> {
+  try {
+    const db = await openCacheDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.put({
+        key: `${uid}_${patientId}`,
+        syncedAtMs,
+        docs
+      } satisfies CachedPatientHistory);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export async function clearCachedGlucose(uid: string, patientId: string): Promise<void> {
+  try {
+    const db = await openCacheDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.delete(`${uid}_${patientId}`);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    // Ignore
+  }
+}
