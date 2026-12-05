@@ -1,5 +1,30 @@
 # Changelog
 
+## cd09146 (Dec 05, 2026 19:07:42)
+fix divisor 24h in graph — antonio-bravo
+[detail](#cd09146-details)
+
+<details id='cd09146-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
+- docker/frontend/src/lib/reportCalculator.ts [Modified]
+</details>
+
+
+---
+## 90e06ee (Dec 05, 2026 17:48:37)
+Update changelog — github-actions[bot]
+[detail](#90e06ee-details)
+
+<details id='90e06ee-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## c49c1b2 (Dec 05, 2026 18:48:18)
 docker tooltip — antonio-bravo
 [detail](#c49c1b2-details)
@@ -625,37 +650,6 @@ update docker-compose — antonio-bravo
 <summary>Changed files</summary>
 
 - docker/docker-compose.yml [Modified]
-</details>
-
-
----
-## f63ab71 (Dec 04, 2026 21:50:13)
-Update changelog — github-actions[bot]
-[detail](#f63ab71-details)
-
-<details id='f63ab71-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 38e3f79 (Dec 04, 2026 22:49:49)
-codigo multiuso — antonio-bravo
-[detail](#38e3f79-details)
-
-<details id='38e3f79-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/data/model/ShareModels.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/data/sync/CloudSyncManager.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/components/ShareDialog.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardViewModel.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsViewModel.kt [Modified]
-- docker/frontend/src/App.tsx [Modified]
-- docker/frontend/src/components/SettingsScreen.tsx [Modified]
-- docker/frontend/src/hooks/useCloudSync.ts [Modified]
 </details>
 
 
