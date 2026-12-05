@@ -1,5 +1,29 @@
 # Changelog
 
+## 9a6a2d4 (Dec 05, 2026 18:33:43)
+improve AgpReportScreen.tsx — antonio-bravo
+[detail](#9a6a2d4-details)
+
+<details id='9a6a2d4-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
+</details>
+
+
+---
+## 5db5261 (Dec 05, 2026 17:20:12)
+Update changelog — github-actions[bot]
+[detail](#5db5261-details)
+
+<details id='5db5261-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 8127051 (Dec 05, 2026 18:19:52)
 mejoras en graficas — antonio-bravo
 [detail](#8127051-details)
@@ -645,30 +669,6 @@ improve container — antonio-bravo
 - docker/frontend/src/lib/voiceAlarm.ts [Deleted]
 - docker/frontend/src/types.ts [Modified]
 - docker/frontend/tsconfig.tsbuildinfo [Modified]
-</details>
-
-
----
-## 2fe82ae (Dec 04, 2026 21:18:45)
-Update Node.js to v26 — renovate[bot]
-[detail](#2fe82ae-details)
-
-<details id='2fe82ae-details'>
-<summary>Changed files</summary>
-
-- docker/Dockerfile [Modified]
-</details>
-
-
----
-## 397e686 (Dec 04, 2026 21:17:51)
-Update changelog — github-actions[bot]
-[detail](#397e686-details)
-
-<details id='397e686-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
 </details>
 
 
