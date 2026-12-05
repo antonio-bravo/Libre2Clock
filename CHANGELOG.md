@@ -1,5 +1,29 @@
 # Changelog
 
+## dda3934 (Dec 05, 2026 11:14:25)
+fix docker time — antonio-bravo
+[detail](#dda3934-details)
+
+<details id='dda3934-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+</details>
+
+
+---
+## 5a7a33b (Dec 05, 2026 10:08:19)
+Update changelog — github-actions[bot]
+[detail](#5a7a33b-details)
+
+<details id='5a7a33b-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 5796c1c (Dec 05, 2026 11:08:06)
 docker adjust time to local time — antonio-bravo
 [detail](#5796c1c-details)
@@ -645,31 +669,6 @@ Update react monorepo to v19 — renovate[bot]
 
 - docker/frontend/package-lock.json [Modified]
 - docker/frontend/package.json [Modified]
-</details>
-
-
----
-## 27bd8e0 (Dec 04, 2026 20:29:37)
-Update dependency firebase to v13 — renovate[bot]
-[detail](#27bd8e0-details)
-
-<details id='27bd8e0-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-- docker/frontend/package.json [Modified]
-</details>
-
-
----
-## 6f83f00 (Dec 04, 2026 20:29:02)
-Update changelog — github-actions[bot]
-[detail](#6f83f00-details)
-
-<details id='6f83f00-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
 </details>
 
 
