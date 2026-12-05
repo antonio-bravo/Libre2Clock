@@ -1,5 +1,29 @@
 # Changelog
 
+## cc5be83 (Dec 05, 2026 11:18:25)
+fix prune docker images — antonio-bravo
+[detail](#cc5be83-details)
+
+<details id='cc5be83-details'>
+<summary>Changed files</summary>
+
+- .github/workflows/docker-publish.yml [Modified]
+</details>
+
+
+---
+## f69efd6 (Dec 05, 2026 10:14:39)
+Update changelog — github-actions[bot]
+[detail](#f69efd6-details)
+
+<details id='f69efd6-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## dda3934 (Dec 05, 2026 11:14:25)
 fix docker time — antonio-bravo
 [detail](#dda3934-details)
@@ -641,34 +665,6 @@ Update changelog — github-actions[bot]
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
-</details>
-
-
----
-## df1dd2b (Dec 04, 2026 21:32:33)
-Merge pull request #106 from antonio-bravo/renovate/major-react-monorepo
-
-Update react monorepo to v19 — antonio-bravo
-[detail](#df1dd2b-details)
-
-<details id='df1dd2b-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-- docker/frontend/package.json [Modified]
-</details>
-
-
----
-## c5b60fb (Dec 04, 2026 20:29:47)
-Update react monorepo to v19 — renovate[bot]
-[detail](#c5b60fb-details)
-
-<details id='c5b60fb-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-- docker/frontend/package.json [Modified]
 </details>
 
 
