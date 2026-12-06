@@ -1,5 +1,59 @@
 # Changelog
 
+## 1e94ddc (Dec 06, 2026 12:03:00)
+corregido MetricRow en ReportScreen.kt — antonio-bravo
+[detail](#1e94ddc-details)
+
+<details id='1e94ddc-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
+</details>
+
+
+---
+## 3181804 (Dec 06, 2026 12:03:00)
+Leyenda superior de la gráfica AGP y bloques horarios Botón Avanzado: Registro Diario y vista de detalle diario — antonio-bravo
+[detail](#3181804-details)
+
+<details id='3181804-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/ui/report/AgpChartComponent.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/report/ReportViewModel.kt [Modified]
+- app/src/main/res/values-es/strings.xml [Modified]
+- app/src/main/res/values/strings.xml [Modified]
+</details>
+
+
+---
+## 0c98095 (Dec 06, 2026 12:03:00)
+adjust Avg Glucose, GMI, GRI, Variability (CV), Standard Deviation (SD), Active Sensor and time in range — antonio-bravo
+[detail](#0c98095-details)
+
+<details id='0c98095-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
+- app/src/main/res/values-es/strings.xml [Modified]
+- app/src/main/res/values/strings.xml [Modified]
+</details>
+
+
+---
+## dfa080c (Dec 05, 2026 19:52:31)
+Update changelog — github-actions[bot]
+[detail](#dfa080c-details)
+
+<details id='dfa080c-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 494b725 (Dec 05, 2026 20:52:12)
 improve graph — antonio-bravo
 [detail](#494b725-details)
@@ -608,58 +662,6 @@ Update changelog — github-actions[bot]
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
-</details>
-
-
----
-## 4301f6c (Dec 04, 2026 22:56:25)
-Merge pull request #107 from antonio-bravo/renovate/docker-dockerfile-1.x
-
-Update docker/dockerfile Docker tag to v1.29 — antonio-bravo
-[detail](#4301f6c-details)
-
-<details id='4301f6c-details'>
-<summary>Changed files</summary>
-
-- docker/Dockerfile [Modified]
-</details>
-
-
----
-## 00a7861 (Dec 04, 2026 21:56:09)
-Update docker/dockerfile Docker tag to v1.29 — renovate[bot]
-[detail](#00a7861-details)
-
-<details id='00a7861-details'>
-<summary>Changed files</summary>
-
-- docker/Dockerfile [Modified]
-</details>
-
-
----
-## c9907d9 (Dec 04, 2026 21:55:33)
-Update changelog — github-actions[bot]
-[detail](#c9907d9-details)
-
-<details id='c9907d9-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 475104d (Dec 04, 2026 22:55:21)
-Merge pull request #108 from antonio-bravo/renovate/node-26.x
-
-Update Node.js to v26 — antonio-bravo
-[detail](#475104d-details)
-
-<details id='475104d-details'>
-<summary>Changed files</summary>
-
-- docker/Dockerfile [Modified]
 </details>
 
 
