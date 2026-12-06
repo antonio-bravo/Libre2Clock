@@ -450,10 +450,19 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                 <span className="text-3xl font-extrabold text-violet-400">{metrics.avgTdi.toFixed(1)}</span>
                 <span className="text-xs font-semibold text-violet-400/80">U/día</span>
               </div>
-              <div className="mt-1 text-[11px] text-slate-400 font-medium">
-                <span className="text-cyan-300 font-semibold">{(metrics.avgTdi * (metrics.bolusPercentage / 100)).toFixed(1)}U Rápida ({metrics.bolusPercentage.toFixed(0)}%)</span>
-                <span className="mx-1 text-slate-600">•</span>
-                <span className="text-violet-300 font-semibold">{(metrics.avgTdi * (metrics.basalPercentage / 100)).toFixed(1)}U Lenta ({metrics.basalPercentage.toFixed(0)}%)</span>
+              <div className="mt-1.5 flex flex-col gap-0.5 text-[11px] font-medium">
+                <div className="flex items-center justify-between gap-2 whitespace-nowrap text-cyan-300">
+                  <span>Rápida</span>
+                  <span className="font-semibold">
+                    {(metrics.avgTdi * (metrics.bolusPercentage / 100)).toFixed(1)} U ({metrics.bolusPercentage.toFixed(0)}%)
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 whitespace-nowrap text-violet-300">
+                  <span>Lenta</span>
+                  <span className="font-semibold">
+                    {(metrics.avgTdi * (metrics.basalPercentage / 100)).toFixed(1)} U ({metrics.basalPercentage.toFixed(0)}%)
+                  </span>
+                </div>
               </div>
             </div>
           </div>
