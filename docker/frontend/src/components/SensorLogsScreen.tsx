@@ -274,6 +274,15 @@ export const SensorLogsScreen: React.FC<Props> = ({
                     </div>
                     <div className="mt-0.5 text-xs text-slate-400">
                       Inicio: {formatDate(s.startDate)} • Expira: {formatDate(s.expiryDate)}
+                      {!s.endDate && !s.isDeleted && (() => {
+                        const expMs = Date.parse(s.expiryDate);
+                        if (Number.isNaN(expMs)) return null;
+                        const totalMins = Math.max(0, Math.floor((expMs - Date.now()) / 60000));
+                        const d = Math.floor(totalMins / 1440);
+                        const h = Math.floor((totalMins % 1440) / 60);
+                        const m = totalMins % 60;
+                        return ` • Restante: ${d}d ${h}h ${m}m`;
+                      })()}
                       {s.actualDaysUsed ? ` • Uso real: ${s.actualDaysUsed.toFixed(1)}d` : ''}
                     </div>
                     {s.notes && <div className="mt-0.5 text-xs text-slate-500">{s.notes}</div>}

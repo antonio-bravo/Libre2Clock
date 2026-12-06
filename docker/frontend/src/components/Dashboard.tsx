@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ComposedChart,
   Area,
@@ -204,14 +204,20 @@ export const Dashboard: React.FC<Props> = ({
     [glucose, unit]
   );
 
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 60000);
+    return () => window.clearInterval(id);
+  }, []);
+
   const activeSensor = useMemo(() => {
     const active = sensorLogs.find((s) => !s.endDate && !s.isDeleted) || sensorLogs[0];
     if (!active) return null;
     const expiryMs = Date.parse(active.expiryDate);
     if (Number.isNaN(expiryMs)) return active;
-    const daysLeft = Math.max(0, (expiryMs - Date.now()) / 86400000);
-    return { ...active, daysLeft };
-  }, [sensorLogs]);
+    const remainingMs = Math.max(0, expiryMs - nowMs);
+    return { ...active, remainingMs };
+  }, [sensorLogs, nowMs]);
 
   const chartData = useMemo(() => {
     const cutoff = Date.now() - hoursWindow * 3600000;
@@ -310,7 +316,7 @@ export const Dashboard: React.FC<Props> = ({
     return { rapid, slow, caps };
   }, [chartData, doses, capillaries, hoursWindow]);
 
-  const minsAgo = latestMs ? Math.max(0, Math.floor((Date.now() - latestMs) / 60000)) : null;
+  const minsAgo = latestMs ? Math.max(0, Math.floor((nowMs - latestMs) / 60000)) : null;
 
   const lookupResult = useMemo(() => {
     if (!lookupDateTime || glucose.length === 0) return null;
@@ -416,11 +422,20 @@ export const Dashboard: React.FC<Props> = ({
                   ? `${formatDateTime(latestMs)} (hace ${minsAgo} min)`
                   : 'Esperando sincronización...'}
               </span>
-              {activeSensor && 'daysLeft' in activeSensor && (
-                <span className="rounded-full border border-slate-700 bg-slate-950/50 px-2.5 py-0.5 text-slate-300">
-                  Sensor {activeSensor.serialNumber}: {activeSensor.daysLeft?.toFixed(1)} días restantes
-                </span>
-              )}
+              {activeSensor && 'remainingMs' in activeSensor && typeof activeSensor.remainingMs === 'number' && (() => {
+                const totalMins = Math.max(0, Math.floor(activeSensor.remainingMs / 60000));
+                const d = Math.floor(totalMins / 1440);
+                const h = Math.floor((totalMins % 1440) / 60);
+                const m = totalMins % 60;
+                return (
+                  <span
+                    className="rounded-full border border-slate-700 bg-slate-950/50 px-2.5 py-0.5 text-slate-300"
+                    title={`${d} días, ${h} horas, ${m} minutos restantes`}
+                  >
+                    Sensor {activeSensor.serialNumber}: {d}d {h}h {m}m restantes
+                  </span>
+                );
+              })()}
             </div>
           </div>
 
