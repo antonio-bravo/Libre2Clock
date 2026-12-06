@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tonio.libre2clock.data.model.*
 import com.tonio.libre2clock.data.repository.GlucoseProcessor
+import com.tonio.libre2clock.data.repository.InsulinProcessor
 import com.tonio.libre2clock.data.repository.PreferenceManager
 import com.tonio.libre2clock.data.repository.GlucoseRepository
 import com.tonio.libre2clock.util.TimestampParser
@@ -121,6 +122,23 @@ data class DailySummary(
     @Serializable(with = LocalDateSerializer::class)
     val date: LocalDate, val glucose: List<GlucoseMeasurement>,
     val insulin: Double, val carbs: Double, val basal: Double, val bolus: Double
+)
+
+data class DailyHourlyPoint(
+    val hour: Int,
+    val avgGlucose: Double?,
+    val rapidInjectedU: Double,
+    val iobActiveU: Double
+)
+
+data class DailyDetailData(
+    val date: LocalDate,
+    val avgGlucose: Double,
+    val tirPercent: Int,
+    val rapidTotalU: Double,
+    val basalTotalU: Double,
+    val correctionCount: Int,
+    val hourlyPoints: List<DailyHourlyPoint>
 )
 
 @Serializable
@@ -317,6 +335,77 @@ class ReportViewModel(
     fun setShowPdfViewer(show: Boolean) {
         _showPdfViewer.value = show
     }
+
+    suspend fun getDailyDetailData(summary: DailySummary, useOffset: Boolean): DailyDetailData =
+        kotlinx.coroutines.withContext(Dispatchers.Default) {
+            val zone = ZoneId.systemDefault()
+            val doses = preferenceManager.insulinDoses.first()
+            val dayStart = summary.date.atStartOfDay(zone).toInstant()
+            val dayEnd = summary.date.plusDays(1).atStartOfDay(zone).toInstant()
+            // Include doses from 6 hours prior so IOB carried over from the night before is accurate
+            val iobLookbackStart = dayStart.minusSeconds(6 * 3600)
+
+            val hourBuckets = Array(24) { mutableListOf<Double>() }
+            val allValues = mutableListOf<Double>()
+            for (g in summary.glucose) {
+                val instant = TimestampParser.parseMeasurementInstant(g) ?: continue
+                val valMg = if (useOffset) (g.calibratedValue ?: g.valueInMgPerDl).toDouble() else g.valueInMgPerDl.toDouble()
+                val hr = instant.atZone(zone).hour
+                hourBuckets[hr].add(valMg)
+                allValues.add(valMg)
+            }
+
+            val avgGlucose = if (allValues.isNotEmpty()) allValues.average() else 0.0
+            val inRangeCount = allValues.count { it in 70.0..180.0 }
+            val tirPercent = if (allValues.isNotEmpty()) ((inRangeCount * 100.0) / allValues.size).toInt() else 0
+
+            val hourlyRapid = DoubleArray(24)
+            var correctionCount = 0
+            val relevantDoses = doses.filter { d ->
+                !d.isDeleted && d.type == InsulinType.RAPID && run {
+                    val inst = TimestampParser.parseFlexibleInstant(d.timestamp)
+                    inst != null && !inst.isBefore(iobLookbackStart) && inst.isBefore(dayEnd)
+                }
+            }
+
+            for (d in relevantDoses) {
+                val inst = TimestampParser.parseFlexibleInstant(d.timestamp) ?: continue
+                if (!inst.isBefore(dayStart) && inst.isBefore(dayEnd)) {
+                    val hr = inst.atZone(zone).hour
+                    hourlyRapid[hr] += d.units
+                    if ((d.carbs ?: 0.0) <= 0.0) {
+                        correctionCount++
+                    }
+                }
+            }
+
+            val hourlyPoints = (0..23).map { hr ->
+                val checkInstant = summary.date.atTime(hr, 30).atZone(zone).toInstant()
+                var iobSum = 0.0
+                for (d in relevantDoses) {
+                    val inst = TimestampParser.parseFlexibleInstant(d.timestamp) ?: continue
+                    if (!checkInstant.isBefore(inst)) {
+                        iobSum += InsulinProcessor.calculateIOB(d, checkInstant)
+                    }
+                }
+                DailyHourlyPoint(
+                    hour = hr,
+                    avgGlucose = if (hourBuckets[hr].isNotEmpty()) hourBuckets[hr].average() else null,
+                    rapidInjectedU = hourlyRapid[hr],
+                    iobActiveU = iobSum
+                )
+            }
+
+            DailyDetailData(
+                date = summary.date,
+                avgGlucose = avgGlucose,
+                tirPercent = tirPercent,
+                rapidTotalU = summary.bolus,
+                basalTotalU = summary.basal,
+                correctionCount = correctionCount,
+                hourlyPoints = hourlyPoints
+            )
+        }
 
     suspend fun exportClinicalFile(context: Context, isJson: Boolean): File? = kotlinx.coroutines.withContext(Dispatchers.IO) {
         val (glucose, doses) = windowedData.first()

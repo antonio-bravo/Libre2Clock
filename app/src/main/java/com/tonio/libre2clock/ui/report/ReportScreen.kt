@@ -9,7 +9,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -22,8 +26,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -31,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tonio.libre2clock.R
@@ -79,6 +90,8 @@ fun ReportScreen(
     var showDatePicker by remember { mutableStateOf<DatePickerType?>(null) }
     var activeMetricHelp by remember { mutableStateOf<ReportMetricHelp?>(null) }
     var showFullLegend by remember { mutableStateOf(false) }
+    var showAdvancedDailyLog by remember { mutableStateOf(false) }
+    var selectedDayDetail by remember { mutableStateOf<DailyDetailData?>(null) }
 
     val reportFailedMsg = stringResource(R.string.report_failed_generate)
     val shareReportTitle = stringResource(R.string.report_share_chooser)
@@ -281,6 +294,41 @@ fun ReportScreen(
                     HourlyBlocksSummary(agpPoints = activeAgp)
                 }
 
+                FilledTonalButton(
+                    onClick = { showAdvancedDailyLog = !showAdvancedDailyLog },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DateRange,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.report_advanced_daily_button, dailySummaries.size),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(
+                        imageVector = if (showAdvancedDailyLog) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                        contentDescription = null
+                    )
+                }
+
+                if (showAdvancedDailyLog) {
+                    DetailedDailyLogSection(
+                        dailySummaries = dailySummaries,
+                        useOffset = useOffset,
+                        onDayClick = { summary ->
+                            scope.launch {
+                                selectedDayDetail = viewModel.getDailyDetailData(summary, useOffset)
+                            }
+                        }
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(16.dp))
             }
             
@@ -341,6 +389,13 @@ fun ReportScreen(
                         showFullLegend = false
                         activeMetricHelp = it
                     }
+                )
+            }
+
+            selectedDayDetail?.let { detail ->
+                DayDetailAnalysisDialog(
+                    detail = detail,
+                    onDismiss = { selectedDayDetail = null }
                 )
             }
         }
@@ -749,8 +804,9 @@ private fun HourlyBlocksSummary(agpPoints: List<AgpPoint>) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = if (avgG > 0) "%.0f mg/dL".format(avgG) else "--",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
                     )
                     Text(
                         text = "%.1f U".format(sumRapid),
@@ -1273,6 +1329,556 @@ private fun FullMetricsLegendDialog(
             }
         }
     )
+}
+
+@Composable
+private fun DetailedDailyLogSection(
+    dailySummaries: List<DailySummary>,
+    useOffset: Boolean,
+    onDayClick: (DailySummary) -> Unit
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Column {
+                Text(
+                    text = stringResource(R.string.report_daily_log_title, dailySummaries.size),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = stringResource(R.string.report_daily_log_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            if (dailySummaries.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.report_daily_log_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                dailySummaries.forEach { summary ->
+                    DailySummaryRowCard(
+                        summary = summary,
+                        useOffset = useOffset,
+                        onClick = { onDayClick(summary) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DailySummaryRowCard(
+    summary: DailySummary,
+    useOffset: Boolean,
+    onClick: () -> Unit
+) {
+    val values = remember(summary, useOffset) {
+        summary.glucose.map { g ->
+            if (useOffset) (g.calibratedValue ?: g.valueInMgPerDl).toDouble()
+            else g.valueInMgPerDl.toDouble()
+        }
+    }
+    val avg = if (values.isNotEmpty()) values.average() else 0.0
+    val minG = values.minOrNull()?.toInt() ?: 0
+    val maxG = values.maxOrNull()?.toInt() ?: 0
+    val count = values.size
+    val tirPct = if (count > 0) ((values.count { it in 70.0..180.0 } * 100.0) / count).toInt() else 0
+    val tbrPct = if (count > 0) ((values.count { it < 70.0 } * 100.0) / count).toInt() else 0
+    val tarPct = if (count > 0) (100 - tirPct - tbrPct).coerceAtLeast(0) else 0
+    val cvPct = if (count > 1 && avg > 0.0) {
+        val variance = values.sumOf { (it - avg) * (it - avg) } / count
+        ((kotlin.math.sqrt(variance) / avg) * 100.0).toInt()
+    } else 0
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = summary.date.toString(),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                ) {
+                    Text(
+                        text = stringResource(R.string.report_daily_log_view_day),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (count > 0) "%.0f mg/dL  (%d–%d)".format(avg, minG, maxG) else "--",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "CV $cvPct%",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (cvPct >= 36) Color(0xFFC62828) else MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "$tirPct%",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF2E7D32)
+                    )
+                    Text("/", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        text = "$tbrPct%",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFC62828)
+                    )
+                    Text("/", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        text = "$tarPct%",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFEF6C00)
+                    )
+                }
+
+                val carbsPart = if (summary.carbs > 0) " • %.0fg HC".format(summary.carbs) else ""
+                Text(
+                    text = "%.1fR / %.1fL = %.1f U%s".format(summary.bolus, summary.basal, summary.insulin, carbsPart),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DayDetailAnalysisDialog(
+    detail: DailyDetailData,
+    onDismiss: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(16.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text(
+                            text = stringResource(R.string.report_day_detail_title, detail.date.toString()),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = stringResource(R.string.report_day_detail_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = "Close")
+                    }
+                }
+
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    maxItemsInEachRow = 3
+                ) {
+                    DayDetailKpiCard(
+                        label = stringResource(R.string.report_day_detail_avg_glucose),
+                        value = "%.0f mg/dL".format(detail.avgGlucose),
+                        valueColor = Color(0xFFFFA000),
+                        modifier = Modifier.weight(1f)
+                    )
+                    DayDetailKpiCard(
+                        label = stringResource(R.string.report_day_detail_tir),
+                        value = "${detail.tirPercent}%",
+                        valueColor = Color(0xFF2E7D32),
+                        modifier = Modifier.weight(1f)
+                    )
+                    DayDetailKpiCard(
+                        label = stringResource(R.string.report_day_detail_rapid),
+                        value = "%.1f U".format(detail.rapidTotalU),
+                        valueColor = Color(0xFF00ACC1),
+                        modifier = Modifier.weight(1f)
+                    )
+                    DayDetailKpiCard(
+                        label = stringResource(R.string.report_day_detail_basal),
+                        value = "%.1f U".format(detail.basalTotalU),
+                        valueColor = Color(0xFF8E24AA),
+                        modifier = Modifier.weight(1f)
+                    )
+                    DayDetailKpiCard(
+                        label = stringResource(R.string.report_day_detail_corrections),
+                        value = "${detail.correctionCount}",
+                        valueColor = Color(0xFFD81B60),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                DayDetailHourlyChart(hourlyPoints = detail.hourlyPoints)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayDetailKpiCard(
+    label: String,
+    value: String,
+    valueColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = valueColor,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DayDetailHourlyChart(hourlyPoints: List<DailyHourlyPoint>) {
+    val density = LocalDensity.current
+    var selectedHour by remember { mutableStateOf<Int?>(null) }
+
+    val glucoseColor = Color(0xFFFFA000)
+    val iobColor = Color(0xFF9C27B0)
+    val rapidColor = Color(0xFF00ACC1)
+
+    val maxGlucoseData = hourlyPoints.mapNotNull { it.avgGlucose }.maxOrNull() ?: 250.0
+    val yMaxGlucose = maxOf(300.0, ((maxGlucoseData + 40.0) / 50.0).toInt() * 50.0).toFloat()
+    val yMinGlucose = 40f
+
+    val maxInsulinData = maxOf(
+        hourlyPoints.maxOfOrNull { it.rapidInjectedU } ?: 0.0,
+        hourlyPoints.maxOfOrNull { it.iobActiveU } ?: 0.0
+    )
+    val yMaxInsulin = maxOf(16.0, kotlin.math.ceil(maxInsulinData / 4.0) * 4.0).toFloat()
+
+    val yTextPaint = remember(density) {
+        android.graphics.Paint().apply {
+            color = android.graphics.Color.GRAY
+            textSize = with(density) { 9.sp.toPx() }
+            textAlign = android.graphics.Paint.Align.RIGHT
+            isAntiAlias = true
+        }
+    }
+    val yRightPaint = remember(density) {
+        android.graphics.Paint().apply {
+            color = android.graphics.Color.parseColor("#00ACC1")
+            textSize = with(density) { 9.sp.toPx() }
+            textAlign = android.graphics.Paint.Align.LEFT
+            isAntiAlias = true
+        }
+    }
+    val xTextPaint = remember(density) {
+        android.graphics.Paint().apply {
+            color = android.graphics.Color.DKGRAY
+            textSize = with(density) { 9.sp.toPx() }
+            textAlign = android.graphics.Paint.Align.CENTER
+            isAntiAlias = true
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        selectedHour?.let { hr ->
+            val pt = hourlyPoints.getOrNull(hr)
+            if (pt != null) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    FlowRow(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "%02d:00 h".format(hr),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        pt.avgGlucose?.let { g ->
+                            Text(
+                                text = "%.0f mg/dL".format(g),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Bold,
+                                color = glucoseColor
+                            )
+                        }
+                        if (pt.rapidInjectedU > 0.0) {
+                            Text(
+                                text = "%.1f U".format(pt.rapidInjectedU),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = rapidColor
+                            )
+                        }
+                        if (pt.iobActiveU > 0.05) {
+                            Text(
+                                text = "IOB: %.1f U".format(pt.iobActiveU),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = iobColor
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(230.dp)
+                .pointerInput(hourlyPoints) {
+                    detectTapGestures { offset ->
+                        val leftPad = with(density) { 34.dp.toPx() }
+                        val rightPad = with(density) { 28.dp.toPx() }
+                        val chartW = (size.width - leftPad - rightPad).coerceAtLeast(1f)
+                        val relX = (offset.x - leftPad).coerceIn(0f, chartW)
+                        val hr = ((relX / chartW) * 23f).toInt().coerceIn(0, 23)
+                        selectedHour = if (selectedHour == hr) null else hr
+                    }
+                }
+        ) {
+            val leftPad = 34.dp.toPx()
+            val rightPad = 28.dp.toPx()
+            val topPad = 12.dp.toPx()
+            val bottomPad = 24.dp.toPx()
+            val chartW = (size.width - leftPad - rightPad).coerceAtLeast(1f)
+            val chartH = (size.height - topPad - bottomPad).coerceAtLeast(1f)
+
+            fun xForHour(hr: Int): Float = leftPad + (hr / 23f) * chartW
+            fun yForGlucose(mg: Float): Float {
+                val clamped = mg.coerceIn(yMinGlucose, yMaxGlucose)
+                return topPad + chartH * (1f - (clamped - yMinGlucose) / (yMaxGlucose - yMinGlucose))
+            }
+            fun yForInsulin(u: Float): Float {
+                val clamped = u.coerceIn(0f, yMaxInsulin)
+                return topPad + chartH * (1f - clamped / yMaxInsulin)
+            }
+
+            // Target range band (70 - 180)
+            val y180 = yForGlucose(180f)
+            val y70 = yForGlucose(70f)
+            drawRect(
+                color = Color(0xFF4CAF50).copy(alpha = 0.09f),
+                topLeft = Offset(leftPad, y180),
+                size = Size(chartW, (y70 - y180).coerceAtLeast(0f))
+            )
+
+            val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
+            drawLine(Color(0xFFFFA000).copy(alpha = 0.65f), Offset(leftPad, y180), Offset(leftPad + chartW, y180), strokeWidth = 1.dp.toPx(), pathEffect = dash)
+            drawLine(Color(0xFFE91E63).copy(alpha = 0.65f), Offset(leftPad, y70), Offset(leftPad + chartW, y70), strokeWidth = 1.dp.toPx(), pathEffect = dash)
+
+            // Y axis labels (Glucose left, Insulin right)
+            listOf(40, 105, 170, 235, yMaxGlucose.toInt()).forEach { gv ->
+                val y = yForGlucose(gv.toFloat())
+                drawLine(Color.Gray.copy(alpha = 0.15f), Offset(leftPad, y), Offset(leftPad + chartW, y), strokeWidth = 1.dp.toPx())
+                drawContext.canvas.nativeCanvas.drawText("$gv", leftPad - 4.dp.toPx(), y + 3.dp.toPx(), yTextPaint)
+            }
+            val insStep = (yMaxInsulin / 4f).toInt().coerceAtLeast(1)
+            for (iv in 0..yMaxInsulin.toInt() step insStep) {
+                val y = yForInsulin(iv.toFloat())
+                drawContext.canvas.nativeCanvas.drawText("$iv", leftPad + chartW + 4.dp.toPx(), y + 3.dp.toPx(), yRightPaint)
+            }
+
+            // X axis labels
+            listOf(1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23).forEach { hr ->
+                val x = xForHour(hr)
+                drawContext.canvas.nativeCanvas.drawText("%02d".format(hr), x, size.height - 6.dp.toPx(), xTextPaint)
+            }
+
+            // Rapid insulin bars
+            val barWidth = (chartW / 24f) * 0.58f
+            hourlyPoints.forEach { pt ->
+                if (pt.rapidInjectedU > 0.0) {
+                    val cx = xForHour(pt.hour)
+                    val topY = yForInsulin(pt.rapidInjectedU.toFloat())
+                    val bottomY = topPad + chartH
+                    drawRect(
+                        color = rapidColor.copy(alpha = 0.78f),
+                        topLeft = Offset(cx - barWidth / 2f, topY),
+                        size = Size(barWidth, (bottomY - topY).coerceAtLeast(0f))
+                    )
+                }
+            }
+
+            // Active IOB dotted curve
+            val iobPath = Path()
+            var iobStarted = false
+            hourlyPoints.forEach { pt ->
+                val x = xForHour(pt.hour)
+                val y = yForInsulin(pt.iobActiveU.toFloat())
+                if (!iobStarted) {
+                    iobPath.moveTo(x, y)
+                    iobStarted = true
+                } else {
+                    iobPath.lineTo(x, y)
+                }
+            }
+            if (iobStarted) {
+                drawPath(
+                    path = iobPath,
+                    color = iobColor,
+                    style = Stroke(
+                        width = 2.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f),
+                        cap = StrokeCap.Round
+                    )
+                )
+            }
+
+            // Glucose curve + points
+            val glucosePath = Path()
+            var gStarted = false
+            hourlyPoints.forEach { pt ->
+                val g = pt.avgGlucose ?: return@forEach
+                val x = xForHour(pt.hour)
+                val y = yForGlucose(g.toFloat())
+                if (!gStarted) {
+                    glucosePath.moveTo(x, y)
+                    gStarted = true
+                } else {
+                    glucosePath.lineTo(x, y)
+                }
+            }
+            if (gStarted) {
+                drawPath(
+                    path = glucosePath,
+                    color = glucoseColor,
+                    style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
+            hourlyPoints.forEach { pt ->
+                val g = pt.avgGlucose ?: return@forEach
+                val x = xForHour(pt.hour)
+                val y = yForGlucose(g.toFloat())
+                drawCircle(color = glucoseColor, radius = 3.5.dp.toPx(), center = Offset(x, y))
+            }
+
+            // Selected hour vertical highlight
+            selectedHour?.let { hr ->
+                val x = xForHour(hr)
+                drawLine(
+                    color = Color.Gray.copy(alpha = 0.6f),
+                    start = Offset(x, topPad),
+                    end = Offset(x, topPad + chartH),
+                    strokeWidth = 1.5.dp.toPx()
+                )
+            }
+        }
+
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            DayChartLegendItem(color = glucoseColor, label = stringResource(R.string.report_day_detail_legend_glucose))
+            DayChartLegendItem(color = iobColor, label = stringResource(R.string.report_day_detail_legend_iob))
+            DayChartLegendItem(color = rapidColor, label = stringResource(R.string.report_day_detail_legend_rapid))
+        }
+    }
+}
+
+@Composable
+private fun DayChartLegendItem(color: Color, label: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(10.dp)
+                .background(color, shape = CircleShape)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
 }
 
 private fun shareClinicalFile(context: android.content.Context, file: File, mimeType: String, chooserTitle: String) {

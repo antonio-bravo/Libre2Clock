@@ -827,4 +827,21 @@
     <string name="report_help_insulin_what">Dosis Total Diaria media de insulina (TDI) dividida en Rápida (bolo/comidas/correcciones) y Lenta (basal).</string>
     <string name="report_help_insulin_use">Permite comprobar si el reparto entre insulina basal y rápida es equilibrado y ayuda a ajustar ratios.</string>
     <string name="report_help_insulin_values" formatted="false">Reparto habitual orientativo: ~40–50% basal y ~50–60% rápida (varía según cada persona).</string>
+
+    <!-- Advanced Daily Log & Day Detail -->
+    <string name="report_advanced_daily_button">Avanzado: Registro Diario (%1$d días)</string>
+    <string name="report_daily_log_title">Registro Diario Detallado (%1$d días)</string>
+    <string name="report_daily_log_hint">Haz clic en cualquier día para ver la gráfica en detalle</string>
+    <string name="report_daily_log_view_day">Ver día</string>
+    <string name="report_daily_log_empty">No hay registros diarios en el rango seleccionado.</string>
+    <string name="report_day_detail_title">Análisis en Detalle del Día %1$s</string>
+    <string name="report_day_detail_subtitle">Glucosa horaria superpuesta con bolos de insulina e insulina activa (IOB)</string>
+    <string name="report_day_detail_avg_glucose">Glucosa Media</string>
+    <string name="report_day_detail_tir">Tiempo en Rango</string>
+    <string name="report_day_detail_rapid">Rápida Inyectada</string>
+    <string name="report_day_detail_basal">Basal (Lenta)</string>
+    <string name="report_day_detail_corrections">Re-pinchazos/Correcc.</string>
+    <string name="report_day_detail_legend_glucose">Glucosa (mg/dL)</string>
+    <string name="report_day_detail_legend_iob">IOB activa (U)</string>
+    <string name="report_day_detail_legend_rapid">Rápida inyectada (U)</string>
 </resources>

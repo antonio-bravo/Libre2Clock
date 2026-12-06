@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -41,6 +43,7 @@ private val ColorTargetGreenBand = Color(0xFFE8F5E9)
 private val ColorRapidCyan = Color(0xFF00ACC1)
 private val ColorIobViolet = Color(0xFFAB47BC)
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AgpChartComponent(
     agpData: List<AgpPoint>,
@@ -100,10 +103,10 @@ fun AgpChartComponent(
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    FlowRow(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
                             text = String.format(java.util.Locale.US, "%02d:00 h", hr),
@@ -128,13 +131,15 @@ fun AgpChartComponent(
                             Text(
                                 text = "IOB: ${String.format(java.util.Locale.US, "%.1f", pt.avgRapidIob)} U",
                                 style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
                                 color = ColorIobViolet
                             )
                         }
                         if (compareRawAndCalibrated && rawPt != null) {
                             Text(
-                                text = "Raw: ${rawPt.median.roundToInt()}",
+                                text = "Raw: ${rawPt.median.roundToInt()} mg/dL",
                                 style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
                                 color = ColorRawOrange
                             )
                         }

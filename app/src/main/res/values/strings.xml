@@ -820,4 +820,21 @@
     <string name="report_help_insulin_what">Average Total Daily Insulin (TDI) broken down into Rapid (bolus/meal/correction) and Slow (basal) insulin.</string>
     <string name="report_help_insulin_use">Helps verify whether your basal-to-bolus balance is appropriate and supports adjusting insulin-to-carb or sensitivity ratios.</string>
     <string name="report_help_insulin_values" formatted="false">Typical basal/bolus balance is roughly 40–50% basal and 50–60% bolus (varies by individual).</string>
+
+    <!-- Advanced Daily Log & Day Detail -->
+    <string name="report_advanced_daily_button">Advanced: Daily Log (%1$d days)</string>
+    <string name="report_daily_log_title">Detailed Daily Log (%1$d days)</string>
+    <string name="report_daily_log_hint">Tap any day to view its hourly chart in detail</string>
+    <string name="report_daily_log_view_day">View day</string>
+    <string name="report_daily_log_empty">No daily records in the selected range.</string>
+    <string name="report_day_detail_title">Detailed Day Analysis %1$s</string>
+    <string name="report_day_detail_subtitle">Hourly glucose overlaid with insulin boluses and active insulin (IOB)</string>
+    <string name="report_day_detail_avg_glucose">Avg Glucose</string>
+    <string name="report_day_detail_tir">Time in Range</string>
+    <string name="report_day_detail_rapid">Rapid Injected</string>
+    <string name="report_day_detail_basal">Basal (Slow)</string>
+    <string name="report_day_detail_corrections">Corrections</string>
+    <string name="report_day_detail_legend_glucose">Glucose (mg/dL)</string>
+    <string name="report_day_detail_legend_iob">Active IOB (U)</string>
+    <string name="report_day_detail_legend_rapid">Rapid Injected (U)</string>
 </resources>
