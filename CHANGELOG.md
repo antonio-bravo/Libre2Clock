@@ -1,5 +1,29 @@
 # Changelog
 
+## f34aaf8 (Dec 06, 2026 20:47:38)
+adjust box avg insulin — antonio-bravo
+[detail](#f34aaf8-details)
+
+<details id='f34aaf8-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
+</details>
+
+
+---
+## c91c5bf (Dec 06, 2026 19:44:47)
+Update changelog — github-actions[bot]
+[detail](#c91c5bf-details)
+
+<details id='c91c5bf-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## a4550a8 (Dec 06, 2026 20:44:32)
 fix graph insulin consumption — antonio-bravo
 [detail](#a4550a8-details)
@@ -625,35 +649,6 @@ Update changelog — github-actions[bot]
 [detail](#61553df-details)
 
 <details id='61553df-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## dac7e1f (Dec 04, 2026 23:36:48)
-docker front — antonio-bravo
-[detail](#dac7e1f-details)
-
-<details id='dac7e1f-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/App.tsx [Modified]
-- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
-- docker/frontend/src/hooks/useCloudSync.ts [Modified]
-- docker/frontend/src/lib/glucoseProcessor.ts [Modified]
-- docker/frontend/src/lib/reportCalculator.ts [Modified]
-- docker/frontend/src/types.ts [Modified]
-</details>
-
-
----
-## 148ce21 (Dec 04, 2026 22:18:42)
-Update changelog — github-actions[bot]
-[detail](#148ce21-details)
-
-<details id='148ce21-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
