@@ -162,6 +162,8 @@ export function calculateReportMetrics(
     avgSlowU: 0,
     totalSlowU: 0,
     avgRapidIob: 0,
+    avgSlowIob: 0,
+    avgTotalIob: 0,
     avgCarbsG: 0,
     totalCarbsG: 0,
     count: 0
@@ -378,6 +380,7 @@ export function calculateReportMetrics(
   const hourlyRapid = Array(24).fill(0) as number[];
   const hourlySlow = Array(24).fill(0) as number[];
   const hourlyRapidIob = Array(24).fill(0) as number[];
+  const hourlySlowIob = Array(24).fill(0) as number[];
   const hourlyCarbs = Array(24).fill(0) as number[];
 
   for (const d of doses) {
@@ -392,6 +395,34 @@ export function calculateReportMetrics(
     if (d.type === 'SLOW') {
       basal += d.units;
       hourlySlow[hr] += d.units;
+
+      // Accumulate linear 24h basal IOB across subsequent hours
+      const durHours = Math.ceil((d.durationMinutes > 0 ? d.durationMinutes : 1440) / 60);
+      for (let offset = 0; offset <= durHours; offset++) {
+        let hourIobSum = 0;
+        let samples = 0;
+        for (const min of [0, 15, 30, 45]) {
+          const checkMs = new Date(
+            doseDate.getFullYear(),
+            doseDate.getMonth(),
+            doseDate.getDate(),
+            hr + offset,
+            min,
+            0,
+            0
+          ).getTime();
+          if (checkMs < ms) continue;
+          const iob = calculateDoseIOB(d, checkMs);
+          if (iob > 0.01) {
+            hourIobSum += iob;
+            samples++;
+          }
+        }
+        if (samples > 0) {
+          const targetHour = (hr + offset) % 24;
+          hourlySlowIob[targetHour] += hourIobSum / 4;
+        }
+      }
     } else {
       bolus += d.units;
       hourlyRapid[hr] += d.units;
@@ -406,24 +437,31 @@ export function calculateReportMetrics(
         dailyCorrectionCounts.set(dKey, (dailyCorrectionCounts.get(dKey) || 0) + 1);
       }
 
-      // Accumulate active IOB curve across subsequent hours (4-stage decay)
-      const durHours = Math.ceil((d.durationMinutes || 240) / 60);
+      // Accumulate active IOB curve across subsequent hours (4-stage decay, 15-min sampling)
+      const durHours = Math.ceil((d.durationMinutes > 0 ? d.durationMinutes : 240) / 60);
       for (let offset = 0; offset <= durHours; offset++) {
-        const checkMs =
-          new Date(
+        let hourIobSum = 0;
+        let samples = 0;
+        for (const min of [0, 15, 30, 45]) {
+          const checkMs = new Date(
             doseDate.getFullYear(),
             doseDate.getMonth(),
             doseDate.getDate(),
             hr + offset,
-            30,
+            min,
             0,
             0
           ).getTime();
-        if (checkMs < ms) continue;
-        const iob = calculateDoseIOB(d, checkMs);
-        if (iob > 0.01) {
+          if (checkMs < ms) continue;
+          const iob = calculateDoseIOB(d, checkMs);
+          if (iob > 0.01) {
+            hourIobSum += iob;
+            samples++;
+          }
+        }
+        if (samples > 0) {
           const targetHour = (hr + offset) % 24;
-          hourlyRapidIob[targetHour] += iob;
+          hourlyRapidIob[targetHour] += hourIobSum / 4;
         }
       }
     }
@@ -523,6 +561,9 @@ export function calculateReportMetrics(
       avgSlowU: Math.round((hourlySlow[hour] / activeDaysForInsulin) * 100) / 100,
       totalSlowU: totSlow,
       avgRapidIob: Math.round((hourlyRapidIob[hour] / activeDaysForInsulin) * 100) / 100,
+      avgSlowIob: Math.round((hourlySlowIob[hour] / activeDaysForInsulin) * 100) / 100,
+      avgTotalIob:
+        Math.round(((hourlyRapidIob[hour] + hourlySlowIob[hour]) / activeDaysForInsulin) * 100) / 100,
       avgCarbsG: Math.round((hourlyCarbs[hour] / activeDaysForInsulin) * 10) / 10,
       totalCarbsG: totCarbs,
       count: sorted.length

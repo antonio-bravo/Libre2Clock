@@ -153,6 +153,8 @@ export interface AgpHourBucket {
   avgSlowU: number;
   totalSlowU: number;
   avgRapidIob: number;
+  avgSlowIob: number;
+  avgTotalIob: number;
   avgCarbsG: number;
   totalCarbsG: number;
   count: number;

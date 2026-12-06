@@ -44,9 +44,12 @@ export function calculateDoseIOB(dose: InsulinDose, atMs: number = Date.now()): 
   const doseMs = parseFlexibleTimestamp(dose.timestamp);
   if (doseMs === null) return 0;
 
+  const durationMinutes =
+    dose.durationMinutes > 0 ? dose.durationMinutes : dose.type === 'RAPID' ? 240 : 1440;
+
   const minutesPassed = Math.floor((atMs - doseMs) / 60000);
   if (minutesPassed <= 0) return dose.units;
-  if (minutesPassed >= dose.durationMinutes) return 0;
+  if (minutesPassed >= durationMinutes) return 0;
 
   if (dose.type === 'RAPID') {
     let factorRestante = 0;
@@ -59,13 +62,13 @@ export function calculateDoseIOB(dose: InsulinDose, atMs: number = Date.now()): 
       const minDesde3Horas = minutesPassed - 180;
       factorRestante = 0.26315 - 0.013155 * minDesde3Horas;
     } else {
-      const remainingWindow = Math.max(1, dose.durationMinutes - 184);
+      const remainingWindow = Math.max(1, durationMinutes - 184);
       const progresoFinal = (minutesPassed - 184) / remainingWindow;
       factorRestante = Math.max(0, 0.21053 * (1.0 - progresoFinal));
     }
     return Math.max(0, dose.units * factorRestante);
   } else {
-    const timeFraction = minutesPassed / Math.max(1, dose.durationMinutes);
+    const timeFraction = minutesPassed / Math.max(1, durationMinutes);
     return Math.max(0, dose.units * (1.0 - timeFraction));
   }
 }

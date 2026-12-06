@@ -145,6 +145,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
       rapidU: 0,
       slowU: 0,
       iobU: 0,
+      slowIobU: 0,
       carbsG: 0,
       isCorrectionOnly: false,
       notes: [] as string[]
@@ -201,18 +202,34 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
           buckets[hr].isCorrectionOnly = true;
           dayCorrectionCount++;
         }
+      }
+    }
 
-        // Active IOB curve decay
-        for (let off = 0; off <= 4; off++) {
-          const checkMs = dayStartMs + (hr + off) * 3600000 + 1800000;
-          if (checkMs < ms) continue;
+    // Active IOB curves (including carryover from previous 24h for basal and 4h for rapid)
+    const lookbackStartMs = dayStartMs - 24 * 3600000;
+    const activeWindowDoses = doses.filter((d) => {
+      if (d.isDeleted) return false;
+      const ms = parseFlexibleTimestamp(d.timestamp);
+      return ms !== null && ms >= lookbackStartMs && ms <= dayEndMs;
+    });
+
+    for (let hr = 0; hr < 24; hr++) {
+      let rapidHourSum = 0;
+      let slowHourSum = 0;
+      for (const min of [0, 15, 30, 45]) {
+        const checkMs = dayStartMs + hr * 3600000 + min * 60000;
+        for (const d of activeWindowDoses) {
+          const dMs = parseFlexibleTimestamp(d.timestamp)!;
+          if (checkMs < dMs) continue;
           const iob = calculateDoseIOB(d, checkMs);
           if (iob > 0.01) {
-            const targetHr = (hr + off) % 24;
-            buckets[targetHr].iobU += iob;
+            if (d.type === 'SLOW') slowHourSum += iob;
+            else rapidHourSum += iob;
           }
         }
       }
+      buckets[hr].iobU = Math.round((rapidHourSum / 4) * 100) / 100;
+      buckets[hr].slowIobU = Math.round((slowHourSum / 4) * 100) / 100;
     }
 
     const validGluc = buckets.map((b) => b.glucose).filter((g): g is number => g !== null);
@@ -646,16 +663,28 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                 <Line yAxisId="gluc" type="monotone" dataKey="p25" name="P25" stroke="#38bdf8" strokeWidth={1} strokeDasharray="3 3" dot={false} />
                 <Line yAxisId="gluc" type="monotone" dataKey="p5" name="P5" stroke="#64748b" strokeWidth={1} strokeDasharray="2 2" dot={false} />
                 {showInsulinOnAgp && (
-                  <Area
-                    yAxisId="iob"
-                    type="monotone"
-                    dataKey="avgRapidIob"
-                    name="Insulina activa prom. (IOB U)"
-                    stroke="#a855f7"
-                    strokeWidth={2}
-                    fill="#a855f7"
-                    fillOpacity={0.15}
-                  />
+                  <>
+                    <Area
+                      yAxisId="iob"
+                      type="monotone"
+                      dataKey="avgRapidIob"
+                      name="IOB Rápida prom. (4 tramos, U)"
+                      stroke="#a855f7"
+                      strokeWidth={2}
+                      fill="#a855f7"
+                      fillOpacity={0.15}
+                    />
+                    <Line
+                      yAxisId="iob"
+                      type="monotone"
+                      dataKey="avgSlowIob"
+                      name="IOB Basal/Lenta prom. (lineal 24h, U)"
+                      stroke="#818cf8"
+                      strokeWidth={2}
+                      strokeDasharray="4 4"
+                      dot={false}
+                    />
+                  </>
                 )}
               </ComposedChart>
             </ResponsiveContainer>
@@ -1136,7 +1165,12 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                             )}
                             {row.iobU > 0.1 && (
                               <div className="text-violet-300">
-                                IOB activa: <b>{row.iobU.toFixed(1)} U</b>
+                                IOB Rápida: <b>{row.iobU.toFixed(1)} U</b>
+                              </div>
+                            )}
+                            {row.slowIobU > 0.1 && (
+                              <div className="text-indigo-300">
+                                IOB Basal: <b>{row.slowIobU.toFixed(1)} U</b>
                               </div>
                             )}
                           </div>
@@ -1150,7 +1184,8 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                   <ReferenceLine yAxisId="gluc" y={180} stroke="#f59e0b" strokeDasharray="4 4" strokeWidth={1} />
 
                   <Bar yAxisId="ins" dataKey="rapidU" name="Rápida inyectada (U)" fill="#06b6d4" fillOpacity={0.85} radius={[3, 3, 0, 0]} />
-                  <Line yAxisId="ins" type="monotone" dataKey="iobU" name="IOB activa (U)" stroke="#a855f7" strokeWidth={2} strokeDasharray="3 3" dot={false} />
+                  <Line yAxisId="ins" type="monotone" dataKey="iobU" name="IOB Rápida (U)" stroke="#a855f7" strokeWidth={2} strokeDasharray="3 3" dot={false} />
+                  <Line yAxisId="ins" type="monotone" dataKey="slowIobU" name="IOB Basal (U)" stroke="#818cf8" strokeWidth={2} strokeDasharray="5 5" dot={false} />
                   <Line yAxisId="gluc" type="monotone" dataKey="glucose" name="Glucosa (mg/dL)" stroke="#f59e0b" strokeWidth={2.5} dot={{ r: 3, fill: '#f59e0b' }} connectNulls={false} />
                 </ComposedChart>
               </ResponsiveContainer>
