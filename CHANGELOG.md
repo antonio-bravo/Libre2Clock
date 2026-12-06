@@ -1,5 +1,30 @@
 # Changelog
 
+## ad859e4 (Dec 06, 2026 16:06:00)
+web sensor outstanding d h m — antonio-bravo
+[detail](#ad859e4-details)
+
+<details id='ad859e4-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/components/Dashboard.tsx [Modified]
+- docker/frontend/src/components/SensorLogsScreen.tsx [Modified]
+</details>
+
+
+---
+## f21adda (Dec 06, 2026 11:03:18)
+Update changelog — github-actions[bot]
+[detail](#f21adda-details)
+
+<details id='f21adda-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 1e94ddc (Dec 06, 2026 12:03:00)
 corregido MetricRow en ReportScreen.kt — antonio-bravo
 [detail](#1e94ddc-details)
@@ -627,38 +652,6 @@ Update changelog — github-actions[bot]
 [detail](#9eb548e-details)
 
 <details id='9eb548e-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## b8e93ee (Dec 04, 2026 23:12:02)
-add missing parts to docker — antonio-bravo
-[detail](#b8e93ee-details)
-
-<details id='b8e93ee-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
-- docker/frontend/src/components/Dashboard.tsx [Modified]
-- docker/frontend/src/hooks/useCloudSync.ts [Modified]
-- docker/frontend/src/index.css [Modified]
-- docker/frontend/src/lib/dashboardMetrics.ts [Deleted]
-- docker/frontend/src/lib/glucoseProcessor.ts [Modified]
-- docker/frontend/src/lib/reportCalculator.ts [Modified]
-- docker/frontend/src/types.ts [Modified]
-- docker/frontend/tsconfig.tsbuildinfo [Modified]
-</details>
-
-
----
-## ff3ffef (Dec 04, 2026 21:56:37)
-Update changelog — github-actions[bot]
-[detail](#ff3ffef-details)
-
-<details id='ff3ffef-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
