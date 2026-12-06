@@ -820,29 +820,29 @@ private fun HourlyBlocksSummary(agpPoints: List<AgpPoint>) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MetricRow(
     label: String,
     value: String,
     onInfoClick: (() -> Unit)? = null
 ) {
-    Row(
+    FlowRow(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (onInfoClick != null) Modifier.clickable(onClick = onInfoClick) else Modifier)
             .padding(vertical = 3.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.Center
     ) {
         Row(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.padding(end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f, fill = false)
+                style = MaterialTheme.typography.bodyMedium
             )
             if (onInfoClick != null) {
                 Icon(
@@ -857,8 +857,7 @@ private fun MetricRow(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(1.25f, fill = false)
+            textAlign = TextAlign.End
         )
     }
 }
