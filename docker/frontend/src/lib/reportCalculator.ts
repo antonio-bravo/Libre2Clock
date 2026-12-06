@@ -163,6 +163,7 @@ export function calculateReportMetrics(
     totalSlowU: 0,
     avgRapidIob: 0,
     avgSlowIob: 0,
+    avgSlowRateU: 0,
     avgTotalIob: 0,
     avgCarbsG: 0,
     totalCarbsG: 0,
@@ -540,6 +541,7 @@ export function calculateReportMetrics(
 
   const isSingleDay = effectiveDays <= 1 || daysCount === 1;
   const activeDaysForInsulin = isSingleDay ? 1 : Math.max(1, dailyMap.size || effectiveDays);
+  const avgSlowRateU = Math.round((basal / activeDaysForInsulin / 24) * 100) / 100;
   const agpBuckets: AgpHourBucket[] = hourlyValues.map((vals, hour) => {
     const sorted = [...vals].sort((a, b) => a - b);
     const avgG = sorted.length > 0 ? sorted.reduce((a, b) => a + b, 0) / sorted.length : null;
@@ -562,6 +564,7 @@ export function calculateReportMetrics(
       totalSlowU: totSlow,
       avgRapidIob: Math.round((hourlyRapidIob[hour] / activeDaysForInsulin) * 100) / 100,
       avgSlowIob: Math.round((hourlySlowIob[hour] / activeDaysForInsulin) * 100) / 100,
+      avgSlowRateU,
       avgTotalIob:
         Math.round(((hourlyRapidIob[hour] + hourlySlowIob[hour]) / activeDaysForInsulin) * 100) / 100,
       avgCarbsG: Math.round((hourlyCarbs[hour] / activeDaysForInsulin) * 10) / 10,

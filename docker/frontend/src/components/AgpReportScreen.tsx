@@ -229,7 +229,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
         }
       }
       buckets[hr].iobU = Math.round((rapidHourSum / 4) * 100) / 100;
-      buckets[hr].slowIobU = Math.round((slowHourSum / 4) * 100) / 100;
+      buckets[hr].slowIobU = Math.round((daySlowTotal / 24) * 100) / 100;
     }
 
     const validGluc = buckets.map((b) => b.glucose).filter((g): g is number => g !== null);
@@ -677,7 +677,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                       yAxisId="iob"
                       type="monotone"
                       dataKey="avgRapidIob"
-                      name="IOB Rápida prom. (4 tramos, U)"
+                      name="IOB Rápida (4 tramos, U)"
                       stroke="#a855f7"
                       strokeWidth={2}
                       fill="#a855f7"
@@ -686,8 +686,8 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                     <Line
                       yAxisId="iob"
                       type="monotone"
-                      dataKey="avgSlowIob"
-                      name="IOB Basal/Lenta prom. (lineal 24h, U)"
+                      dataKey="avgSlowRateU"
+                      name="Basal / Lenta constante (U/h)"
                       stroke="#818cf8"
                       strokeWidth={2}
                       strokeDasharray="4 4"
@@ -697,6 +697,36 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                 )}
               </ComposedChart>
             </ResponsiveContainer>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-slate-800/80 pt-3 text-[11px] text-slate-300">
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-0.5 w-4 rounded bg-cyan-400" />
+              Mediana (P50)
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-2.5 w-3 rounded-sm border border-sky-400/70 bg-sky-400/30" />
+              Rango P25–P75
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-2.5 w-3 rounded-sm bg-sky-500/20 border border-slate-500/60" />
+              Rango P5–P95
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-2.5 w-3 rounded-sm bg-emerald-500/20 border border-emerald-500/40" />
+              Objetivo (70–180 mg/dL)
+            </span>
+            {showInsulinOnAgp && (
+              <>
+                <span className="flex items-center gap-1.5">
+                  <span className="inline-block h-0.5 w-4 rounded bg-purple-500" />
+                  IOB Rápida (4 tramos, U)
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-indigo-400" />
+                  Basal / Lenta constante (U/h)
+                </span>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -1177,9 +1207,9 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                                 IOB Rápida: <b>{row.iobU.toFixed(1)} U</b>
                               </div>
                             )}
-                            {row.slowIobU > 0.1 && (
+                            {row.slowIobU > 0.05 && (
                               <div className="text-indigo-300">
-                                IOB Basal: <b>{row.slowIobU.toFixed(1)} U</b>
+                                Basal constante: <b>{row.slowIobU.toFixed(2)} U/h</b>
                               </div>
                             )}
                           </div>
@@ -1194,7 +1224,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
 
                   <Bar yAxisId="ins" dataKey="rapidU" name="Rápida inyectada (U)" fill="#06b6d4" fillOpacity={0.85} radius={[3, 3, 0, 0]} />
                   <Line yAxisId="ins" type="monotone" dataKey="iobU" name="IOB Rápida (U)" stroke="#a855f7" strokeWidth={2} strokeDasharray="3 3" dot={false} />
-                  <Line yAxisId="ins" type="monotone" dataKey="slowIobU" name="IOB Basal (U)" stroke="#818cf8" strokeWidth={2} strokeDasharray="5 5" dot={false} />
+                  <Line yAxisId="ins" type="monotone" dataKey="slowIobU" name="Basal constante (U/h)" stroke="#818cf8" strokeWidth={2} strokeDasharray="5 5" dot={false} />
                   <Line yAxisId="gluc" type="monotone" dataKey="glucose" name="Glucosa (mg/dL)" stroke="#f59e0b" strokeWidth={2.5} dot={{ r: 3, fill: '#f59e0b' }} connectNulls={false} />
                 </ComposedChart>
               </ResponsiveContainer>
