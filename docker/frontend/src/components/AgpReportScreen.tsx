@@ -76,6 +76,12 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
   });
   const [useCalibrated, setUseCalibrated] = useState(true);
   const [showInsulinOnAgp, setShowInsulinOnAgp] = useState(true);
+  const [agpVisible, setAgpVisible] = useState({
+    p50: true,
+    p25_75: true,
+    p5_95: true,
+    target: true
+  });
   const [selectedDetailDay, setSelectedDetailDay] = useState<string | null>(null);
 
   const customRange = useMemo(() => {
@@ -665,68 +671,100 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                     fontSize: '12px'
                   }}
                 />
-                <ReferenceArea yAxisId="gluc" y1={70} y2={180} fill="#10b981" fillOpacity={0.08} />
-                <Area yAxisId="gluc" type="monotone" dataKey="p95" name="P95" stroke="none" fill="#0ea5e9" fillOpacity={0.12} />
-                <Area yAxisId="gluc" type="monotone" dataKey="p75" name="P75" stroke="#38bdf8" strokeWidth={1} fill="#0ea5e9" fillOpacity={0.22} />
-                <Line yAxisId="gluc" type="monotone" dataKey="p50" name="Mediana (P50)" stroke="#22d3ee" strokeWidth={3} dot={false} />
-                <Line yAxisId="gluc" type="monotone" dataKey="p25" name="P25" stroke="#38bdf8" strokeWidth={1} strokeDasharray="3 3" dot={false} />
-                <Line yAxisId="gluc" type="monotone" dataKey="p5" name="P5" stroke="#64748b" strokeWidth={1} strokeDasharray="2 2" dot={false} />
+                {agpVisible.target && (
+                  <ReferenceArea yAxisId="gluc" y1={70} y2={180} fill="#10b981" fillOpacity={0.08} />
+                )}
+                {agpVisible.p5_95 && (
+                  <Area yAxisId="gluc" type="monotone" dataKey="p95" name="P95" stroke="none" fill="#0ea5e9" fillOpacity={0.12} />
+                )}
+                {agpVisible.p25_75 && (
+                  <Area yAxisId="gluc" type="monotone" dataKey="p75" name="P75" stroke="#38bdf8" strokeWidth={1} fill="#0ea5e9" fillOpacity={0.22} />
+                )}
+                {agpVisible.p50 && (
+                  <Line yAxisId="gluc" type="monotone" dataKey="p50" name="Mediana (P50)" stroke="#22d3ee" strokeWidth={3} dot={false} />
+                )}
+                {agpVisible.p25_75 && (
+                  <Line yAxisId="gluc" type="monotone" dataKey="p25" name="P25" stroke="#38bdf8" strokeWidth={1} strokeDasharray="3 3" dot={false} />
+                )}
+                {agpVisible.p5_95 && (
+                  <Line yAxisId="gluc" type="monotone" dataKey="p5" name="P5" stroke="#64748b" strokeWidth={1} strokeDasharray="2 2" dot={false} />
+                )}
                 {showInsulinOnAgp && (
-                  <>
-                    <Area
-                      yAxisId="iob"
-                      type="monotone"
-                      dataKey="avgRapidIob"
-                      name="IOB Rápida (4 tramos, U)"
-                      stroke="#a855f7"
-                      strokeWidth={2}
-                      fill="#a855f7"
-                      fillOpacity={0.15}
-                    />
-                    <Line
-                      yAxisId="iob"
-                      type="monotone"
-                      dataKey="avgSlowRateU"
-                      name="Basal / Lenta constante (U/h)"
-                      stroke="#818cf8"
-                      strokeWidth={2}
-                      strokeDasharray="4 4"
-                      dot={false}
-                    />
-                  </>
+                  <Area
+                    yAxisId="iob"
+                    type="monotone"
+                    dataKey="avgRapidIob"
+                    name="IOB Rápida (4 tramos, U)"
+                    stroke="#a855f7"
+                    strokeWidth={2}
+                    fill="#a855f7"
+                    fillOpacity={0.15}
+                  />
                 )}
               </ComposedChart>
             </ResponsiveContainer>
           </div>
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-slate-800/80 pt-3 text-[11px] text-slate-300">
-            <span className="flex items-center gap-1.5">
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2 border-t border-slate-800/80 pt-3 text-[11px]">
+            <button
+              type="button"
+              onClick={() => setAgpVisible((v) => ({ ...v, p50: !v.p50 }))}
+              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition ${
+                agpVisible.p50
+                  ? 'border-slate-700 bg-slate-800/70 text-slate-200'
+                  : 'border-slate-800/70 bg-transparent text-slate-500 opacity-50 line-through'
+              }`}
+            >
               <span className="inline-block h-0.5 w-4 rounded bg-cyan-400" />
               Mediana (P50)
-            </span>
-            <span className="flex items-center gap-1.5">
+            </button>
+            <button
+              type="button"
+              onClick={() => setAgpVisible((v) => ({ ...v, p25_75: !v.p25_75 }))}
+              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition ${
+                agpVisible.p25_75
+                  ? 'border-slate-700 bg-slate-800/70 text-slate-200'
+                  : 'border-slate-800/70 bg-transparent text-slate-500 opacity-50 line-through'
+              }`}
+            >
               <span className="inline-block h-2.5 w-3 rounded-sm border border-sky-400/70 bg-sky-400/30" />
               Rango P25–P75
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block h-2.5 w-3 rounded-sm bg-sky-500/20 border border-slate-500/60" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setAgpVisible((v) => ({ ...v, p5_95: !v.p5_95 }))}
+              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition ${
+                agpVisible.p5_95
+                  ? 'border-slate-700 bg-slate-800/70 text-slate-200'
+                  : 'border-slate-800/70 bg-transparent text-slate-500 opacity-50 line-through'
+              }`}
+            >
+              <span className="inline-block h-2.5 w-3 rounded-sm border border-slate-500/60 bg-sky-500/20" />
               Rango P5–P95
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block h-2.5 w-3 rounded-sm bg-emerald-500/20 border border-emerald-500/40" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setAgpVisible((v) => ({ ...v, target: !v.target }))}
+              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition ${
+                agpVisible.target
+                  ? 'border-slate-700 bg-slate-800/70 text-slate-200'
+                  : 'border-slate-800/70 bg-transparent text-slate-500 opacity-50 line-through'
+              }`}
+            >
+              <span className="inline-block h-2.5 w-3 rounded-sm border border-emerald-500/40 bg-emerald-500/20" />
               Objetivo (70–180 mg/dL)
-            </span>
-            {showInsulinOnAgp && (
-              <>
-                <span className="flex items-center gap-1.5">
-                  <span className="inline-block h-0.5 w-4 rounded bg-purple-500" />
-                  IOB Rápida (4 tramos, U)
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-indigo-400" />
-                  Basal / Lenta constante (U/h)
-                </span>
-              </>
-            )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowInsulinOnAgp((v) => !v)}
+              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition ${
+                showInsulinOnAgp
+                  ? 'border-slate-700 bg-slate-800/70 text-slate-200'
+                  : 'border-slate-800/70 bg-transparent text-slate-500 opacity-50 line-through'
+              }`}
+            >
+              <span className="inline-block h-0.5 w-4 rounded bg-purple-500" />
+              IOB Rápida (4 tramos, U)
+            </button>
           </div>
         </div>
       )}
@@ -1207,11 +1245,6 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                                 IOB Rápida: <b>{row.iobU.toFixed(1)} U</b>
                               </div>
                             )}
-                            {row.slowIobU > 0.05 && (
-                              <div className="text-indigo-300">
-                                Basal constante: <b>{row.slowIobU.toFixed(2)} U/h</b>
-                              </div>
-                            )}
                           </div>
                         </div>
                       );
@@ -1224,7 +1257,6 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
 
                   <Bar yAxisId="ins" dataKey="rapidU" name="Rápida inyectada (U)" fill="#06b6d4" fillOpacity={0.85} radius={[3, 3, 0, 0]} />
                   <Line yAxisId="ins" type="monotone" dataKey="iobU" name="IOB Rápida (U)" stroke="#a855f7" strokeWidth={2} strokeDasharray="3 3" dot={false} />
-                  <Line yAxisId="ins" type="monotone" dataKey="slowIobU" name="Basal constante (U/h)" stroke="#818cf8" strokeWidth={2} strokeDasharray="5 5" dot={false} />
                   <Line yAxisId="gluc" type="monotone" dataKey="glucose" name="Glucosa (mg/dL)" stroke="#f59e0b" strokeWidth={2.5} dot={{ r: 3, fill: '#f59e0b' }} connectNulls={false} />
                 </ComposedChart>
               </ResponsiveContainer>
