@@ -1,5 +1,29 @@
 # Changelog
 
+## 88dc3a9 (Dec 06, 2026 21:44:04)
+fix graph web — antonio-bravo
+[detail](#88dc3a9-details)
+
+<details id='88dc3a9-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
+</details>
+
+
+---
+## 93bb8d8 (Dec 06, 2026 20:25:55)
+Update changelog — github-actions[bot]
+[detail](#93bb8d8-details)
+
+<details id='93bb8d8-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 34c9327 (Dec 06, 2026 21:25:40)
 fix graph — antonio-bravo
 [detail](#34c9327-details)
@@ -623,30 +647,6 @@ Update changelog — github-actions[bot]
 [detail](#addfb5e-details)
 
 <details id='addfb5e-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## c0e70df (Dec 04, 2026 23:50:00)
-update docker — antonio-bravo
-[detail](#c0e70df-details)
-
-<details id='c0e70df-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/hooks/useCloudSync.ts [Modified]
-</details>
-
-
----
-## dd6576b (Dec 04, 2026 22:47:04)
-Update changelog — github-actions[bot]
-[detail](#dd6576b-details)
-
-<details id='dd6576b-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
