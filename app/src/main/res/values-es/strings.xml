@@ -783,4 +783,48 @@
     <string name="share_followed_patients_header">PACIENTES SEGUIDOS</string>
     <string name="share_add_patient">➕ Conectar a otro paciente</string>
     <string name="share_exit_follower_mode">🔄 Salir de Modo Seguidor</string>
+
+    <!-- Report Metrics Legend & Explanations -->
+    <string name="report_legend_button">Leyenda</string>
+    <string name="report_legend_dialog_title">Guía y Leyenda de Métricas</string>
+    <string name="report_legend_what_is_it">Qué es</string>
+    <string name="report_legend_how_used">Cómo se usa</string>
+    <string name="report_legend_values">Valores de referencia</string>
+    <string name="report_legend_tap_hint">Pulsa en cualquier métrica para ver su explicación detallada.</string>
+
+    <string name="report_help_avg_glucose_what">Media de todas las lecturas de glucosa registradas en el rango seleccionado. Al comparar, muestra entre paréntesis el valor raw o calibrado.</string>
+    <string name="report_help_avg_glucose_use">Ofrece una visión rápida del nivel glucémico general, aunque no refleja picos, bajadas ni variabilidad diaria.</string>
+    <string name="report_help_avg_glucose_values" formatted="false">Objetivo general en adultos con diabetes: &lt; 154 mg/dL (equivale aprox. a un 7,0% de A1c). Rango habitual sin diabetes: 80–110 mg/dL.</string>
+
+    <string name="report_help_gmi_what">Indicador de Gestión de Glucosa (antes A1c Estimada). Estima tu hemoglobina glicosilada (HbA1c) a partir de la glucosa media del sensor.</string>
+    <string name="report_help_gmi_use">Permite anticipar la tendencia de tu A1c de laboratorio usando datos del sensor (más fiable con ≥ 14 días y ≥ 70% de sensor activo).</string>
+    <string name="report_help_gmi_values" formatted="false">Objetivo clínico general: &lt; 7,0%. Valores más bajos indican menor media, siempre manteniendo las hipoglucemias bajo control.</string>
+
+    <string name="report_help_gri_what">Índice de Riesgo Glucémico (0–100). Puntuación compuesta que pondera tanto hipoglucemias (especialmente &lt; 54 mg/dL) como hiperglucemias (especialmente &gt; 250 mg/dL).</string>
+    <string name="report_help_gri_use">Resume el riesgo glucémico global en un único número y zona de riesgo (A–E) para seguir tu evolución y seguridad.</string>
+    <string name="report_help_gri_values">Zona A (0–20): Riesgo muy bajo\nZona B (21–40): Riesgo bajo\nZona C (41–60): Riesgo moderado\nZona D (61–80): Riesgo alto\nZona E (81–100): Riesgo muy alto</string>
+
+    <string name="report_help_cv_what">Coeficiente de Variación (SD ÷ Glucosa Media × 100). Mide la estabilidad relativa de la glucosa.</string>
+    <string name="report_help_cv_use">Detecta oscilaciones bruscas. Un CV alto aumenta el riesgo de hipoglucemia incluso si la glucosa media o el GMI parecen buenos.</string>
+    <string name="report_help_cv_values" formatted="false">Objetivo: &lt; 36% (Estable). Valores ≥ 36% indican variabilidad glucémica inestable.</string>
+
+    <string name="report_help_sd_what">Desviación Estándar (SD): mide cuánto se dispersan las lecturas alrededor de la media, en mg/dL.</string>
+    <string name="report_help_sd_use">Complementa al CV mostrando la amplitud absoluta de las subidas y bajadas en mg/dL.</string>
+    <string name="report_help_sd_values">Cuanto más baja, mejor. Como referencia orientativa, se busca SD &lt; 50 mg/dL (o menor a un tercio de la glucosa media).</string>
+
+    <string name="report_help_active_sensor_what">Porcentaje de tiempo que el sensor estuvo capturando lecturas durante el periodo seleccionado.</string>
+    <string name="report_help_active_sensor_use">Indica la fiabilidad estadística del informe según los datos disponibles.</string>
+    <string name="report_help_active_sensor_values" formatted="false">Recomendado: ≥ 70% de tiempo activo durante al menos 14 días para decisiones clínicas fiables.</string>
+
+    <string name="report_help_tir_what">Tiempo en Rango (70–180 mg/dL), Tiempo Bajo Rango (&lt; 70 y &lt; 54 mg/dL) y Tiempo Sobre Rango (&gt; 180 y &gt; 250 mg/dL).</string>
+    <string name="report_help_tir_use">Es la métrica principal del día a día para ajustar insulina basal/rápida y horarios de comidas. Cada +5% en TIR aporta beneficio clínico.</string>
+    <string name="report_help_tir_values" formatted="false">Objetivos Consenso 2019:\n• TIR (70–180): &gt; 70% (&gt; 16h 48m/día)\n• Bajo (&lt; 70): &lt; 4% (&lt; 1h/día)\n• Muy Bajo (&lt; 54): &lt; 1% (&lt; 15m/día)\n• Alto (&gt; 180): &lt; 25% (&lt; 6h/día)\n• Muy Alto (&gt; 250): &lt; 5% (&lt; 1h 12m/día)</string>
+
+    <string name="report_help_episodes_what">Número y duración media de episodios sostenidos de hipoglucemia (&lt; 70, &lt; 54 mg/dL) o hiperglucemia (&gt; 180, &gt; 250 mg/dL) de al menos 15 minutos, junto con la hora más frecuente de hipo.</string>
+    <string name="report_help_episodes_use">Ayuda a detectar patrones horarios repetitivos (como hipos nocturnas) y a evaluar qué tan rápido se resuelven los episodios.</string>
+    <string name="report_help_episodes_values">Objetivo: 0 hipoglucemias graves (&lt; 54 mg/dL) y minimizar los episodios &lt; 70 mg/dL.</string>
+
+    <string name="report_help_insulin_what">Dosis Total Diaria media de insulina (TDI) dividida en Rápida (bolo/comidas/correcciones) y Lenta (basal).</string>
+    <string name="report_help_insulin_use">Permite comprobar si el reparto entre insulina basal y rápida es equilibrado y ayuda a ajustar ratios.</string>
+    <string name="report_help_insulin_values" formatted="false">Reparto habitual orientativo: ~40–50% basal y ~50–60% rápida (varía según cada persona).</string>
 </resources>

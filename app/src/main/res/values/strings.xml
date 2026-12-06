@@ -776,4 +776,48 @@
     <string name="share_followed_patients_header">FOLLOWED PATIENTS</string>
     <string name="share_add_patient">➕ Connect to another patient</string>
     <string name="share_exit_follower_mode">🔄 Exit Follower Mode</string>
+
+    <!-- Report Metrics Legend & Explanations -->
+    <string name="report_legend_button">Legend</string>
+    <string name="report_legend_dialog_title">Metrics Guide &amp; Legend</string>
+    <string name="report_legend_what_is_it">What it is</string>
+    <string name="report_legend_how_used">How it is used</string>
+    <string name="report_legend_values">Reference values</string>
+    <string name="report_legend_tap_hint">Tap any metric to see its detailed explanation.</string>
+
+    <string name="report_help_avg_glucose_what">Mean of all glucose readings recorded in the selected date range. When comparing, it shows calibrated vs. raw (or vice versa) in parentheses.</string>
+    <string name="report_help_avg_glucose_use">Gives a quick snapshot of your overall glucose level, though it does not reflect highs, lows, or daily swings.</string>
+    <string name="report_help_avg_glucose_values" formatted="false">General target for most adults with diabetes: &lt; 154 mg/dL (corresponds to ~7.0% A1c). Non-diabetic typical average: 80–110 mg/dL.</string>
+
+    <string name="report_help_gmi_what">Glucose Management Indicator (formerly Estimated A1c). Estimates your laboratory HbA1c from your CGM mean glucose.</string>
+    <string name="report_help_gmi_use">Helps anticipate your 3-month lab A1c trend using CGM data (most reliable with ≥ 14 days and ≥ 70% active sensor time).</string>
+    <string name="report_help_gmi_values" formatted="false">General clinical target: &lt; 7.0%. Lower values mean lower average glucose, provided hypoglycemia stays within target.</string>
+
+    <string name="report_help_gri_what">Glycemia Risk Index (0–100). A composite score that weights both hypoglycemia (especially &lt; 54 mg/dL) and hyperglycemia (especially &gt; 250 mg/dL).</string>
+    <string name="report_help_gri_use">Summarizes overall glycemic risk in a single number and risk zone (A–E) so you can track safety and control over time.</string>
+    <string name="report_help_gri_values">Zone A (0–20): Very low risk\nZone B (21–40): Low risk\nZone C (41–60): Moderate risk\nZone D (61–80): High risk\nZone E (81–100): Very high risk</string>
+
+    <string name="report_help_cv_what">Coefficient of Variation (SD ÷ Mean Glucose × 100). Measures relative glucose stability.</string>
+    <string name="report_help_cv_use">Identifies erratic glucose swings. High CV increases hypoglycemia risk even when average glucose or GMI looks good.</string>
+    <string name="report_help_cv_values" formatted="false">Target: &lt; 36% (Stable). Values ≥ 36% indicate unstable glycemic variability.</string>
+
+    <string name="report_help_sd_what">Standard Deviation (SD) measures how widely your glucose readings spread around the average, in mg/dL.</string>
+    <string name="report_help_sd_use">Complements CV by showing the absolute size of glucose fluctuations in mg/dL.</string>
+    <string name="report_help_sd_values">Lower is better. A common rule of thumb is SD &lt; 50 mg/dL (or less than one-third of your average glucose).</string>
+
+    <string name="report_help_active_sensor_what">Percentage of time the CGM sensor was actively capturing readings during the selected period.</string>
+    <string name="report_help_active_sensor_use">Measures data completeness so you know how reliable the report metrics are.</string>
+    <string name="report_help_active_sensor_values" formatted="false">Recommended: ≥ 70% active sensor time over at least 14 days for clinical decisions.</string>
+
+    <string name="report_help_tir_what">Time In Range (70–180 mg/dL), Time Below Range (&lt; 70 and &lt; 54 mg/dL), and Time Above Range (&gt; 180 and &gt; 250 mg/dL).</string>
+    <string name="report_help_tir_use">The primary daily metric for adjusting basal/bolus insulin and meal timing. Every +5% in TIR provides meaningful clinical benefit.</string>
+    <string name="report_help_tir_values" formatted="false">2019 Consensus Targets:\n• TIR (70–180): &gt; 70% (&gt; 16h 48m/day)\n• Low (&lt; 70): &lt; 4% (&lt; 1h/day)\n• Very Low (&lt; 54): &lt; 1% (&lt; 15m/day)\n• High (&gt; 180): &lt; 25% (&lt; 6h/day)\n• Very High (&gt; 250): &lt; 5% (&lt; 1h 12m/day)</string>
+
+    <string name="report_help_episodes_what">Count and average duration of sustained low (&lt; 70, &lt; 54 mg/dL) or high (&gt; 180, &gt; 250 mg/dL) episodes lasting at least 15 minutes, plus the most frequent hypo hour.</string>
+    <string name="report_help_episodes_use">Helps pinpoint recurring problem times (such as overnight lows) and see how quickly highs or lows are resolved.</string>
+    <string name="report_help_episodes_values">Target: 0 severe lows (&lt; 54 mg/dL) and as few &lt; 70 mg/dL episodes as possible.</string>
+
+    <string name="report_help_insulin_what">Average Total Daily Insulin (TDI) broken down into Rapid (bolus/meal/correction) and Slow (basal) insulin.</string>
+    <string name="report_help_insulin_use">Helps verify whether your basal-to-bolus balance is appropriate and supports adjusting insulin-to-carb or sensitivity ratios.</string>
+    <string name="report_help_insulin_values" formatted="false">Typical basal/bolus balance is roughly 40–50% basal and 50–60% bolus (varies by individual).</string>
 </resources>

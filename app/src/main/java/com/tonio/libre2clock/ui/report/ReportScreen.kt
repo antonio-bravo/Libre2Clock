@@ -26,6 +26,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -75,6 +77,8 @@ fun ReportScreen(
     val compareRawAndCalibrated by viewModel.compareRawAndCalibrated.collectAsStateWithLifecycle()
     
     var showDatePicker by remember { mutableStateOf<DatePickerType?>(null) }
+    var activeMetricHelp by remember { mutableStateOf<ReportMetricHelp?>(null) }
+    var showFullLegend by remember { mutableStateOf(false) }
 
     val reportFailedMsg = stringResource(R.string.report_failed_generate)
     val shareReportTitle = stringResource(R.string.report_share_chooser)
@@ -252,14 +256,20 @@ fun ReportScreen(
                         metrics = m,
                         compareMetrics = compareMetrics,
                         compareRawAndCalibrated = compareRawAndCalibrated,
-                        useOffset = useOffset
+                        useOffset = useOffset,
+                        onMetricHelpClick = { activeMetricHelp = it },
+                        onOpenLegendClick = { showFullLegend = true }
                     )
                     CvVariabilityCard(
                         multiPeriodCv = multiPeriodCv,
                         compareRawAndCalibrated = compareRawAndCalibrated,
-                        useOffset = useOffset
+                        useOffset = useOffset,
+                        onInfoClick = { activeMetricHelp = ReportMetricHelp.CV }
                     )
-                    InsulinStatsSection(m)
+                    InsulinStatsSection(
+                        metrics = m,
+                        onInfoClick = { activeMetricHelp = ReportMetricHelp.INSULIN }
+                    )
                 }
 
                 if (activeAgp.isNotEmpty()) {
@@ -316,6 +326,23 @@ fun ReportScreen(
                     DatePicker(state = datePickerState)
                 }
             }
+
+            activeMetricHelp?.let { help ->
+                MetricHelpDialog(
+                    help = help,
+                    onDismiss = { activeMetricHelp = null }
+                )
+            }
+
+            if (showFullLegend) {
+                FullMetricsLegendDialog(
+                    onDismiss = { showFullLegend = false },
+                    onSelectMetric = {
+                        showFullLegend = false
+                        activeMetricHelp = it
+                    }
+                )
+            }
         }
     }
 }
@@ -366,9 +393,9 @@ private fun PresetsSelector(onSelect: (ReportRange) -> Unit) {
                 OutlinedButton(
                     onClick = { onSelect(range) },
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(4.dp)
+                    contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp)
                 ) {
-                    Text(stringResource(labelRes), maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                    Text(stringResource(labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
@@ -417,66 +444,124 @@ private fun GlucoseStatsSection(
     metrics: ReportMetrics,
     compareMetrics: ReportMetrics? = null,
     compareRawAndCalibrated: Boolean = false,
-    useOffset: Boolean = true
+    useOffset: Boolean = true,
+    onMetricHelpClick: (ReportMetricHelp) -> Unit,
+    onOpenLegendClick: () -> Unit
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = stringResource(R.string.report_glucose_summary), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.report_glucose_summary),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp)
+                )
+                FilledTonalButton(
+                    onClick = onOpenLegendClick,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                    modifier = Modifier.height(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Info,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.report_legend_button),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.report_legend_tap_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Spacer(modifier = Modifier.height(8.dp))
             
             val comp = if (compareRawAndCalibrated) compareMetrics else null
             val rawTag = if (useOffset) "raw" else "cal"
 
             MetricRow(
-                stringResource(R.string.report_avg_glucose),
-                if (comp != null) "%.0f mg/dL (%.0f %s)".format(metrics.avgGlucose, comp.avgGlucose, rawTag)
-                else "%.0f mg/dL".format(metrics.avgGlucose)
+                label = stringResource(R.string.report_avg_glucose),
+                value = if (comp != null) "%.0f mg/dL (%.0f %s)".format(metrics.avgGlucose, comp.avgGlucose, rawTag)
+                else "%.0f mg/dL".format(metrics.avgGlucose),
+                onInfoClick = { onMetricHelpClick(ReportMetricHelp.AVG_GLUCOSE) }
             )
             MetricRow(
-                stringResource(R.string.report_gmi),
-                if (comp != null) "%.1f %% (%.1f %%)".format(metrics.gmi, comp.gmi)
-                else "%.1f %%".format(metrics.gmi)
+                label = stringResource(R.string.report_gmi),
+                value = if (comp != null) "%.1f %% (%.1f %%)".format(metrics.gmi, comp.gmi)
+                else "%.1f %%".format(metrics.gmi),
+                onInfoClick = { onMetricHelpClick(ReportMetricHelp.GMI) }
             )
             MetricRow(
-                stringResource(R.string.report_gri),
-                if (comp != null) java.lang.String.format(java.util.Locale.US, "%.0f / 100 (Zona %s) | %.0f (Zona %s)", metrics.gri, metrics.griZone, comp.gri, comp.griZone)
-                else java.lang.String.format(java.util.Locale.US, "%.0f / 100 (Zona %s)", metrics.gri, metrics.griZone)
+                label = stringResource(R.string.report_gri),
+                value = if (comp != null) java.lang.String.format(java.util.Locale.US, "%.0f / 100 (Zona %s) | %.0f (Zona %s)", metrics.gri, metrics.griZone, comp.gri, comp.griZone)
+                else java.lang.String.format(java.util.Locale.US, "%.0f / 100 (Zona %s)", metrics.gri, metrics.griZone),
+                onInfoClick = { onMetricHelpClick(ReportMetricHelp.GRI) }
             )
             MetricRow(
-                stringResource(R.string.report_variability_cv),
-                if (comp != null) "%.1f %% (%.1f %%)".format(metrics.cv, comp.cv)
-                else "%.1f %%".format(metrics.cv)
+                label = stringResource(R.string.report_variability_cv),
+                value = if (comp != null) "%.1f %% (%.1f %%)".format(metrics.cv, comp.cv)
+                else "%.1f %%".format(metrics.cv),
+                onInfoClick = { onMetricHelpClick(ReportMetricHelp.CV) }
             )
             MetricRow(
-                stringResource(R.string.report_std_dev),
-                if (comp != null) "%.1f mg/dL (%.1f mg/dL)".format(metrics.stdDev, comp.stdDev)
-                else "%.1f mg/dL".format(metrics.stdDev)
+                label = stringResource(R.string.report_std_dev),
+                value = if (comp != null) "%.1f mg/dL (%.1f mg/dL)".format(metrics.stdDev, comp.stdDev)
+                else "%.1f mg/dL".format(metrics.stdDev),
+                onInfoClick = { onMetricHelpClick(ReportMetricHelp.SD) }
             )
             MetricRow(
-                stringResource(R.string.report_active_sensor),
-                "%.1f %%".format(metrics.activeSensorPercent)
+                label = stringResource(R.string.report_active_sensor),
+                value = "%.1f %%".format(metrics.activeSensorPercent),
+                onInfoClick = { onMetricHelpClick(ReportMetricHelp.ACTIVE_SENSOR) }
             )
             
             Spacer(modifier = Modifier.height(16.dp))
-            TirBarAdvanced(metrics)
+            TirBarAdvanced(metrics, onInfoClick = { onMetricHelpClick(ReportMetricHelp.TIR) })
 
             Spacer(modifier = Modifier.height(16.dp))
-            ClinicalTargetsSection(metrics.targetsStatus)
+            ClinicalTargetsSection(metrics.targetsStatus, onMetricHelpClick = onMetricHelpClick)
 
             Spacer(modifier = Modifier.height(16.dp))
-            GlycemicEpisodesSection(metrics.episodes)
+            GlycemicEpisodesSection(metrics.episodes, onInfoClick = { onMetricHelpClick(ReportMetricHelp.EPISODES) })
         }
     }
 }
 
 @Composable
-private fun GlycemicEpisodesSection(episodes: GlycemicEpisodesSummary) {
+private fun GlycemicEpisodesSection(
+    episodes: GlycemicEpisodesSummary,
+    onInfoClick: () -> Unit
+) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = stringResource(R.string.report_episodes_title),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onInfoClick)
+                .padding(vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.report_episodes_title),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Icon(
+                imageVector = Icons.Default.Info,
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+            )
+        }
         MetricRow(
             stringResource(R.string.report_episodes_hypo_l1),
             "${episodes.hypoLevel1Count}" + if (episodes.hypoLevel1Count > 0) " (media %.0f min)".format(java.util.Locale.US, episodes.hypoLevel1AvgMinutes) else ""
@@ -504,7 +589,10 @@ private fun GlycemicEpisodesSection(episodes: GlycemicEpisodesSummary) {
 }
 
 @Composable
-private fun ClinicalTargetsSection(targets: AgpTargetsStatus) {
+private fun ClinicalTargetsSection(
+    targets: AgpTargetsStatus,
+    onMetricHelpClick: (ReportMetricHelp) -> Unit
+) {
     Column {
         Text(
             text = stringResource(R.string.report_clinical_targets),
@@ -519,16 +607,19 @@ private fun ClinicalTargetsSection(targets: AgpTargetsStatus) {
             TargetChip(
                 label = "TIR > 70%",
                 isMet = targets.isTirMet,
+                onClick = { onMetricHelpClick(ReportMetricHelp.TIR) },
                 modifier = Modifier.weight(1f)
             )
             TargetChip(
                 label = "TBR < 4%",
                 isMet = targets.isTbrMet,
+                onClick = { onMetricHelpClick(ReportMetricHelp.TIR) },
                 modifier = Modifier.weight(1f)
             )
             TargetChip(
                 label = "CV < 36%",
                 isMet = targets.isCvMet,
+                onClick = { onMetricHelpClick(ReportMetricHelp.CV) },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -536,13 +627,18 @@ private fun ClinicalTargetsSection(targets: AgpTargetsStatus) {
 }
 
 @Composable
-private fun TargetChip(label: String, isMet: Boolean, modifier: Modifier = Modifier) {
+private fun TargetChip(
+    label: String,
+    isMet: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val containerColor = if (isMet) Color(0xFFE8F5E9) else Color(0xFFFFEBEE)
     val contentColor = if (isMet) Color(0xFF2E7D32) else Color(0xFFC62828)
     val statusText = if (isMet) "✓" else "!"
 
     Surface(
-        modifier = modifier,
+        modifier = modifier.clickable(onClick = onClick),
         shape = MaterialTheme.shapes.small,
         color = containerColor
     ) {
@@ -551,21 +647,46 @@ private fun TargetChip(label: String, isMet: Boolean, modifier: Modifier = Modif
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = label, style = MaterialTheme.typography.labelSmall, color = contentColor)
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            Spacer(modifier = Modifier.width(2.dp))
             Text(text = statusText, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = contentColor)
         }
     }
 }
 
 @Composable
-private fun InsulinStatsSection(metrics: ReportMetrics) {
+private fun InsulinStatsSection(
+    metrics: ReportMetrics,
+    onInfoClick: () -> Unit
+) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = stringResource(R.string.report_insulin_stats),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onInfoClick),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.report_insulin_stats),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Icon(
+                    imageVector = Icons.Default.Info,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                )
+            }
             Spacer(modifier = Modifier.height(4.dp))
             MetricRow(
                 stringResource(R.string.report_avg_tdi),
@@ -610,7 +731,7 @@ private fun HourlyBlocksSummary(agpPoints: List<AgpPoint>) {
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
             ) {
                 Column(
-                    modifier = Modifier.padding(10.dp),
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
@@ -644,10 +765,45 @@ private fun HourlyBlocksSummary(agpPoints: List<AgpPoint>) {
 }
 
 @Composable
-private fun MetricRow(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(text = label, style = MaterialTheme.typography.bodyMedium)
-        Text(text = value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+private fun MetricRow(
+    label: String,
+    value: String,
+    onInfoClick: (() -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (onInfoClick != null) Modifier.clickable(onClick = onInfoClick) else Modifier)
+            .padding(vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            if (onInfoClick != null) {
+                Icon(
+                    imageVector = Icons.Default.Info,
+                    contentDescription = null,
+                    modifier = Modifier.size(15.dp),
+                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                )
+            }
+        }
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1.25f, fill = false)
+        )
     }
 }
 
@@ -659,16 +815,35 @@ private fun formatHoursMinutes(hours: Double): String {
 }
 
 @Composable
-private fun TirBarAdvanced(m: ReportMetrics) {
+private fun TirBarAdvanced(
+    m: ReportMetrics,
+    onInfoClick: () -> Unit
+) {
     val tirAnim by animateFloatAsState(targetValue = m.tir.toFloat(), animationSpec = tween(1000), label = "tir")
     val tbrLowAnim by animateFloatAsState(targetValue = m.tbrLow.toFloat(), animationSpec = tween(1000), label = "tbr_low")
     val tbrVLowAnim by animateFloatAsState(targetValue = m.tbrVLow.toFloat(), animationSpec = tween(1000), label = "tbr_vlow")
     val tarHighAnim by animateFloatAsState(targetValue = m.tarHigh.toFloat(), animationSpec = tween(1000), label = "tar_high")
     val tarVHighAnim by animateFloatAsState(targetValue = m.tarVHigh.toFloat(), animationSpec = tween(1000), label = "tar_vhigh")
 
-    Column {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(text = stringResource(R.string.report_time_in_range_label), style = MaterialTheme.typography.labelSmall)
+    Column(modifier = Modifier.clickable(onClick = onInfoClick)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.weight(1f).padding(end = 8.dp)
+            ) {
+                Text(text = stringResource(R.string.report_time_in_range_label), style = MaterialTheme.typography.labelSmall)
+                Icon(
+                    imageVector = Icons.Default.Info,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                )
+            }
             Text(
                 text = "%.0f%% (%s/día)".format(m.tir, formatHoursMinutes(m.timeInRangesHours.tirHours)),
                 style = MaterialTheme.typography.labelSmall,
@@ -709,7 +884,8 @@ private fun TirBarAdvanced(m: ReportMetrics) {
 private fun CvVariabilityCard(
     multiPeriodCv: MultiPeriodCv,
     compareRawAndCalibrated: Boolean,
-    useOffset: Boolean
+    useOffset: Boolean,
+    onInfoClick: () -> Unit
 ) {
     val currentCv = if (useOffset) multiPeriodCv.cv30d else multiPeriodCv.rawCv30d
     val isStable = currentCv < 36.0 && currentCv > 0.0
@@ -721,11 +897,24 @@ private fun CvVariabilityCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = stringResource(R.string.report_cv_card_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(
+                    modifier = Modifier.weight(1f).padding(end = 8.dp).clickable(onClick = onInfoClick),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.report_cv_card_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Icon(
+                        imageVector = Icons.Default.Info,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                    )
+                }
 
                 Surface(
                     shape = MaterialTheme.shapes.small,
@@ -851,6 +1040,239 @@ private fun CvPeriodCell(
             }
         }
     }
+}
+
+private enum class ReportMetricHelp(
+    val titleRes: Int,
+    val whatRes: Int,
+    val useRes: Int,
+    val valuesRes: Int
+) {
+    AVG_GLUCOSE(
+        R.string.report_avg_glucose,
+        R.string.report_help_avg_glucose_what,
+        R.string.report_help_avg_glucose_use,
+        R.string.report_help_avg_glucose_values
+    ),
+    GMI(
+        R.string.report_gmi,
+        R.string.report_help_gmi_what,
+        R.string.report_help_gmi_use,
+        R.string.report_help_gmi_values
+    ),
+    GRI(
+        R.string.report_gri,
+        R.string.report_help_gri_what,
+        R.string.report_help_gri_use,
+        R.string.report_help_gri_values
+    ),
+    CV(
+        R.string.report_variability_cv,
+        R.string.report_help_cv_what,
+        R.string.report_help_cv_use,
+        R.string.report_help_cv_values
+    ),
+    SD(
+        R.string.report_std_dev,
+        R.string.report_help_sd_what,
+        R.string.report_help_sd_use,
+        R.string.report_help_sd_values
+    ),
+    ACTIVE_SENSOR(
+        R.string.report_active_sensor,
+        R.string.report_help_active_sensor_what,
+        R.string.report_help_active_sensor_use,
+        R.string.report_help_active_sensor_values
+    ),
+    TIR(
+        R.string.report_time_in_range_label,
+        R.string.report_help_tir_what,
+        R.string.report_help_tir_use,
+        R.string.report_help_tir_values
+    ),
+    EPISODES(
+        R.string.report_episodes_title,
+        R.string.report_help_episodes_what,
+        R.string.report_help_episodes_use,
+        R.string.report_help_episodes_values
+    ),
+    INSULIN(
+        R.string.report_insulin_stats,
+        R.string.report_help_insulin_what,
+        R.string.report_help_insulin_use,
+        R.string.report_help_insulin_values
+    )
+}
+
+@Composable
+private fun MetricHelpDialog(
+    help: ReportMetricHelp,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = Icons.Default.Info,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+        },
+        title = {
+            Text(
+                text = stringResource(help.titleRes),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                MetricHelpSection(
+                    heading = stringResource(R.string.report_legend_what_is_it),
+                    body = stringResource(help.whatRes)
+                )
+                MetricHelpSection(
+                    heading = stringResource(R.string.report_legend_how_used),
+                    body = stringResource(help.useRes)
+                )
+                MetricHelpSection(
+                    heading = stringResource(R.string.report_legend_values),
+                    body = stringResource(help.valuesRes),
+                    highlight = true
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(android.R.string.ok))
+            }
+        }
+    )
+}
+
+@Composable
+private fun MetricHelpSection(
+    heading: String,
+    body: String,
+    highlight: Boolean = false
+) {
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = if (highlight) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = heading,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+    }
+}
+
+@Composable
+private fun FullMetricsLegendDialog(
+    onDismiss: () -> Unit,
+    onSelectMetric: (ReportMetricHelp) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = Icons.Default.Info,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+        },
+        title = {
+            Text(
+                text = stringResource(R.string.report_legend_dialog_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.report_legend_tap_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                ReportMetricHelp.entries.forEach { metric ->
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelectMetric(metric) },
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(metric.titleRes),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Icon(
+                                    imageVector = Icons.Default.Info,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            Text(
+                                text = stringResource(metric.whatRes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = stringResource(metric.valuesRes),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(android.R.string.ok))
+            }
+        }
+    )
 }
 
 private fun shareClinicalFile(context: android.content.Context, file: File, mimeType: String, chooserTitle: String) {
