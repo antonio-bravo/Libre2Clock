@@ -1,5 +1,32 @@
 # Changelog
 
+## a4550a8 (Dec 06, 2026 20:44:32)
+fix graph insulin consumption — antonio-bravo
+[detail](#a4550a8-details)
+
+<details id='a4550a8-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
+- docker/frontend/src/lib/insulinProcessor.ts [Modified]
+- docker/frontend/src/lib/reportCalculator.ts [Modified]
+- docker/frontend/src/types.ts [Modified]
+</details>
+
+
+---
+## 9fcea41 (Dec 06, 2026 15:06:14)
+Update changelog — github-actions[bot]
+[detail](#9fcea41-details)
+
+<details id='9fcea41-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## ad859e4 (Dec 06, 2026 16:06:00)
 web sensor outstanding d h m — antonio-bravo
 [detail](#ad859e4-details)
@@ -627,31 +654,6 @@ Update changelog — github-actions[bot]
 [detail](#148ce21-details)
 
 <details id='148ce21-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 3fd932b (Dec 04, 2026 23:18:27)
-update docker — antonio-bravo
-[detail](#3fd932b-details)
-
-<details id='3fd932b-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/App.tsx [Modified]
-- docker/frontend/src/hooks/useCloudSync.ts [Modified]
-</details>
-
-
----
-## 9eb548e (Dec 04, 2026 22:12:19)
-Update changelog — github-actions[bot]
-[detail](#9eb548e-details)
-
-<details id='9eb548e-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
