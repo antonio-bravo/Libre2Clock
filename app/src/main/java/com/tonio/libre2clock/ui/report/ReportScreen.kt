@@ -261,7 +261,7 @@ fun ReportScreen(
 
                 val activeMetrics = if (useOffset) metrics else (rawMetrics ?: metrics)
                 val compareMetrics = if (useOffset) rawMetrics else metrics
-                val activeAgp = if (useOffset) agpData else (rawAgpData ?: agpData)
+                val activeAgp = if (useOffset) agpData else rawAgpData
                 val compareAgp = if (useOffset) rawAgpData else agpData
 
                 activeMetrics?.let { m ->
@@ -1381,7 +1381,7 @@ private fun DailySummaryRowCard(
 ) {
     val values = remember(summary, useOffset) {
         summary.glucose.map { g ->
-            if (useOffset) (g.calibratedValue ?: g.valueInMgPerDl).toDouble()
+            if (useOffset) g.calibratedValue.toDouble()
             else g.valueInMgPerDl.toDouble()
         }
     }

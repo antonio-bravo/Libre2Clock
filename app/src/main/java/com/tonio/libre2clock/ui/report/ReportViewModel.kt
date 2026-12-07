@@ -349,7 +349,7 @@ class ReportViewModel(
             val allValues = mutableListOf<Double>()
             for (g in summary.glucose) {
                 val instant = TimestampParser.parseMeasurementInstant(g) ?: continue
-                val valMg = if (useOffset) (g.calibratedValue ?: g.valueInMgPerDl).toDouble() else g.valueInMgPerDl.toDouble()
+                val valMg = if (useOffset) g.calibratedValue.toDouble() else g.valueInMgPerDl.toDouble()
                 val hr = instant.atZone(zone).hour
                 hourBuckets[hr].add(valMg)
                 allValues.add(valMg)

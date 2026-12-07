@@ -526,7 +526,12 @@ class DashboardViewModel(
         checkBatteryOptimization()
         viewModelScope.launch {
             while (true) {
-                runCatching { repository.fetchLatestGlucose() }
+                try {
+                    repository.fetchLatestGlucose()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                }
                 delay(60_000)
             }
         }

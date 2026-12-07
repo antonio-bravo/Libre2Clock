@@ -1003,7 +1003,10 @@ fun InsulinHealthCard(
             onDeductIobChange = onDeductIobChange,
             onDismiss = { showAddDialog = false },
             onConfirm = { dose ->
-                runCatching { onAddDose(dose) }
+                try {
+                    onAddDose(dose)
+                } catch (_: Exception) {
+                }
                 showAddDialog = false
             }
         )
