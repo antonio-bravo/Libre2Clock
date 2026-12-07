@@ -47,6 +47,8 @@ const LAYOUT_OPTIONS: Array<{ id: ReportLayout; label: string }> = [
   { id: 'AGP_COMPLETE', label: 'AGP Completo' }
 ];
 
+const HOURLY_TICKS = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`);
+
 function griBadgeColor(zone: string) {
   switch (zone) {
     case 'A':
@@ -656,9 +658,9 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
           </div>
           <div className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={metrics.agpBuckets} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
+              <ComposedChart data={metrics.agpCurve15m} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="label" stroke="#64748b" fontSize={11} />
+                <XAxis dataKey="label" stroke="#64748b" fontSize={11} ticks={HOURLY_TICKS} />
                 <YAxis yAxisId="gluc" domain={[40, 320]} stroke="#64748b" fontSize={11} />
                 {showInsulinOnAgp && (
                   <YAxis yAxisId="iob" orientation="right" stroke="#a855f7" fontSize={11} />
@@ -675,19 +677,19 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                   <ReferenceArea yAxisId="gluc" y1={70} y2={180} fill="#10b981" fillOpacity={0.08} />
                 )}
                 {agpVisible.p5_95 && (
-                  <Area yAxisId="gluc" type="monotone" dataKey="p95" name="P95" stroke="none" fill="#0ea5e9" fillOpacity={0.12} />
+                  <Area yAxisId="gluc" type="monotone" dataKey="p95" name="P95" stroke="none" fill="#0ea5e9" fillOpacity={0.12} connectNulls={false} />
                 )}
                 {agpVisible.p25_75 && (
-                  <Area yAxisId="gluc" type="monotone" dataKey="p75" name="P75" stroke="#38bdf8" strokeWidth={1} fill="#0ea5e9" fillOpacity={0.22} />
+                  <Area yAxisId="gluc" type="monotone" dataKey="p75" name="P75" stroke="#38bdf8" strokeWidth={1} fill="#0ea5e9" fillOpacity={0.22} connectNulls={false} />
                 )}
                 {agpVisible.p50 && (
-                  <Line yAxisId="gluc" type="monotone" dataKey="p50" name="Mediana (P50)" stroke="#22d3ee" strokeWidth={3} dot={false} />
+                  <Line yAxisId="gluc" type="monotone" dataKey="p50" name="Mediana (P50)" stroke="#22d3ee" strokeWidth={3} dot={false} connectNulls={false} />
                 )}
                 {agpVisible.p25_75 && (
-                  <Line yAxisId="gluc" type="monotone" dataKey="p25" name="P25" stroke="#38bdf8" strokeWidth={1} strokeDasharray="3 3" dot={false} />
+                  <Line yAxisId="gluc" type="monotone" dataKey="p25" name="P25" stroke="#38bdf8" strokeWidth={1} strokeDasharray="3 3" dot={false} connectNulls={false} />
                 )}
                 {agpVisible.p5_95 && (
-                  <Line yAxisId="gluc" type="monotone" dataKey="p5" name="P5" stroke="#64748b" strokeWidth={1} strokeDasharray="2 2" dot={false} />
+                  <Line yAxisId="gluc" type="monotone" dataKey="p5" name="P5" stroke="#64748b" strokeWidth={1} strokeDasharray="2 2" dot={false} connectNulls={false} />
                 )}
                 {showInsulinOnAgp && (
                   <Area
@@ -819,15 +821,15 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
             </div>
             <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={metrics.agpBuckets} margin={{ top: 8, right: 8, left: -15, bottom: 0 }}>
+                <ComposedChart data={metrics.agpCurve15m} margin={{ top: 8, right: 8, left: -15, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                  <XAxis dataKey="label" stroke="#64748b" fontSize={10} minTickGap={15} />
+                  <XAxis dataKey="label" stroke="#64748b" fontSize={10} ticks={HOURLY_TICKS} minTickGap={15} />
                   <YAxis yAxisId="gluc" domain={[40, 260]} stroke="#f59e0b" fontSize={10} />
                   <YAxis yAxisId="ins" orientation="right" stroke="#06b6d4" fontSize={10} />
                   <Tooltip
                     content={({ active, payload, label }) => {
                       if (!active || !payload || payload.length === 0) return null;
-                      const row = payload[0]?.payload as (typeof metrics.agpBuckets)[number] | undefined;
+                      const row = payload[0]?.payload as (typeof metrics.agpCurve15m)[number] | undefined;
                       if (!row) return null;
                       const is1Day = days === 1 || (useCustomRange && customRange && (customRange.endMs - customRange.startMs) <= 86400000);
                       const totalDaysCount = metrics.dailyRows.length || days;
@@ -840,7 +842,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                             <div className="text-amber-300">
                               Glucosa {is1Day ? '' : 'media'}: <b>{row.avgGlucose ?? '--'} mg/dL</b>
                             </div>
-                            {!is1Day && row.p25 > 0 && (
+                            {!is1Day && row.p25 !== null && row.p25 > 0 && (
                               <div className="text-slate-400">
                                 Rango P25–P75: {row.p25}–{row.p75} mg/dL
                               </div>
@@ -888,6 +890,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                     stroke="none"
                     fill="#f59e0b"
                     fillOpacity={0.1}
+                    connectNulls={false}
                   />
                   <Bar
                     yAxisId="ins"
@@ -895,6 +898,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                     name="Rápida prom. (U)"
                     fill="#06b6d4"
                     fillOpacity={0.85}
+                    maxBarSize={12}
                     radius={[3, 3, 0, 0]}
                   />
                   <Line

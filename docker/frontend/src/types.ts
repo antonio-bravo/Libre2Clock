@@ -161,6 +161,22 @@ export interface AgpHourBucket {
   count: number;
 }
 
+export interface AgpCurvePoint {
+  slot: number;
+  minuteOfDay: number;
+  label: string;
+  p5: number | null;
+  p25: number | null;
+  p50: number | null;
+  p75: number | null;
+  p95: number | null;
+  avgGlucose: number | null;
+  avgRapidU: number;
+  totalRapidU: number;
+  avgRapidIob: number;
+  avgCarbsG: number;
+}
+
 export type ReportLayout = 'SNAPSHOT' | 'DAILY_LOG' | 'FULL' | 'AGP_COMPLETE';
 
 export interface GlycemicEpisodesSummary {
@@ -251,5 +267,6 @@ export interface ReportMetrics {
     isCvMet: boolean;
   };
   agpBuckets: AgpHourBucket[];
+  agpCurve15m: AgpCurvePoint[];
   insulinAnalysis: InsulinAnalysisMetrics;
 }

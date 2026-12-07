@@ -1,4 +1,5 @@
 import {
+  AgpCurvePoint,
   AgpHourBucket,
   DailyReportRow,
   GlucoseMeasurement,
@@ -170,6 +171,26 @@ export function calculateReportMetrics(
     count: 0
   }));
 
+  const emptyCurve15m: AgpCurvePoint[] = Array.from({ length: 96 }, (_, slot) => {
+    const hour = Math.floor(slot / 4);
+    const min = (slot % 4) * 15;
+    return {
+      slot,
+      minuteOfDay: slot * 15,
+      label: `${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}`,
+      p5: null,
+      p25: null,
+      p50: null,
+      p75: null,
+      p95: null,
+      avgGlucose: null,
+      avgRapidU: 0,
+      totalRapidU: 0,
+      avgRapidIob: 0,
+      avgCarbsG: 0
+    };
+  });
+
   if (filtered.length === 0) {
     return {
       avgGlucose: 0,
@@ -211,6 +232,7 @@ export function calculateReportMetrics(
         isCvMet: true
       },
       agpBuckets: emptyBuckets,
+      agpCurve15m: emptyCurve15m,
       insulinAnalysis: {
         mealRapidUnits: 0,
         correctionRapidUnits: 0,
@@ -245,6 +267,7 @@ export function calculateReportMetrics(
   let dayTbr = 0;
 
   const hourlyValues: number[][] = Array.from({ length: 24 }, () => []);
+  const quarterValues: number[][] = Array.from({ length: 96 }, () => []);
   const dailyMap = new Map<
     string,
     {
@@ -312,8 +335,11 @@ export function calculateReportMetrics(
     else if (v >= 54 && v < 70) tbrLow++;
     else if (v < 54) tbrVLow++;
 
-    const hour = new Date(item.ms).getHours();
+    const itemDate = new Date(item.ms);
+    const hour = itemDate.getHours();
+    const quarterSlot = hour * 4 + Math.floor(itemDate.getMinutes() / 15);
     hourlyValues[hour].push(v);
+    quarterValues[quarterSlot].push(v);
 
     if (hour >= 0 && hour <= 5) {
       nightSum += v;
@@ -379,10 +405,13 @@ export function calculateReportMetrics(
   const dailyCorrectionCounts = new Map<string, number>();
 
   const hourlyRapid = Array(24).fill(0) as number[];
+  const quarterRapid = Array(96).fill(0) as number[];
   const hourlySlow = Array(24).fill(0) as number[];
   const hourlyRapidIob = Array(24).fill(0) as number[];
+  const quarterRapidIob = Array(96).fill(0) as number[];
   const hourlySlowIob = Array(24).fill(0) as number[];
   const hourlyCarbs = Array(24).fill(0) as number[];
+  const quarterCarbs = Array(96).fill(0) as number[];
 
   for (const d of doses) {
     if (d.isDeleted) continue;
@@ -391,7 +420,11 @@ export function calculateReportMetrics(
     totalInsulin += d.units;
     const doseDate = new Date(ms);
     const hr = doseDate.getHours();
-    if (d.carbs && d.carbs > 0) hourlyCarbs[hr] += d.carbs;
+    const doseQSlot = hr * 4 + Math.floor(doseDate.getMinutes() / 15);
+    if (d.carbs && d.carbs > 0) {
+      hourlyCarbs[hr] += d.carbs;
+      quarterCarbs[doseQSlot] += d.carbs;
+    }
 
     if (d.type === 'SLOW') {
       basal += d.units;
@@ -427,6 +460,7 @@ export function calculateReportMetrics(
     } else {
       bolus += d.units;
       hourlyRapid[hr] += d.units;
+      quarterRapid[doseQSlot] += d.units;
 
       if (d.carbs && d.carbs > 0) {
         mealRapidUnits += d.units;
@@ -458,6 +492,9 @@ export function calculateReportMetrics(
           if (iob > 0.01) {
             hourIobSum += iob;
             samples++;
+            const checkDate = new Date(checkMs);
+            const qSlot = checkDate.getHours() * 4 + Math.floor(checkDate.getMinutes() / 15);
+            quarterRapidIob[qSlot] += iob;
           }
         }
         if (samples > 0) {
@@ -573,6 +610,29 @@ export function calculateReportMetrics(
     };
   });
 
+  const agpCurve15m: AgpCurvePoint[] = quarterValues.map((vals, slot) => {
+    const hour = Math.floor(slot / 4);
+    const min = (slot % 4) * 15;
+    const sorted = [...vals].sort((a, b) => a - b);
+    const hasVals = sorted.length > 0;
+    const avgG = hasVals ? sorted.reduce((a, b) => a + b, 0) / sorted.length : null;
+    return {
+      slot,
+      minuteOfDay: slot * 15,
+      label: `${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}`,
+      p5: hasVals ? Math.round(percentile(sorted, 5)) : null,
+      p25: hasVals ? Math.round(percentile(sorted, 25)) : null,
+      p50: hasVals ? Math.round(percentile(sorted, 50)) : null,
+      p75: hasVals ? Math.round(percentile(sorted, 75)) : null,
+      p95: hasVals ? Math.round(percentile(sorted, 95)) : null,
+      avgGlucose: avgG !== null ? Math.round(avgG) : null,
+      avgRapidU: Math.round((quarterRapid[slot] / activeDaysForInsulin) * 100) / 100,
+      totalRapidU: Math.round(quarterRapid[slot] * 100) / 100,
+      avgRapidIob: Math.round((quarterRapidIob[slot] / activeDaysForInsulin) * 100) / 100,
+      avgCarbsG: Math.round((quarterCarbs[slot] / activeDaysForInsulin) * 10) / 10
+    };
+  });
+
   return {
     avgGlucose: avg,
     gmi,
@@ -613,6 +673,7 @@ export function calculateReportMetrics(
       isCvMet: cv <= 36
     },
     agpBuckets,
+    agpCurve15m,
     insulinAnalysis: {
       mealRapidUnits,
       correctionRapidUnits,
