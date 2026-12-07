@@ -1,5 +1,31 @@
 # Changelog
 
+## 656ff46 (Dec 07, 2026 11:03:33)
+fix graph start insulin — antonio-bravo
+[detail](#656ff46-details)
+
+<details id='656ff46-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
+- docker/frontend/src/lib/reportCalculator.ts [Modified]
+- docker/frontend/src/types.ts [Modified]
+</details>
+
+
+---
+## 1bf1ab5 (Dec 06, 2026 20:44:21)
+Update changelog — github-actions[bot]
+[detail](#1bf1ab5-details)
+
+<details id='1bf1ab5-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 88dc3a9 (Dec 06, 2026 21:44:04)
 fix graph web — antonio-bravo
 [detail](#88dc3a9-details)
@@ -621,32 +647,6 @@ Update changelog — github-actions[bot]
 [detail](#e4acca6-details)
 
 <details id='e4acca6-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## eca2e31 (Dec 04, 2026 23:57:52)
-update docker — antonio-bravo
-[detail](#eca2e31-details)
-
-<details id='eca2e31-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
-- docker/frontend/src/lib/reportCalculator.ts [Modified]
-- docker/frontend/src/types.ts [Modified]
-</details>
-
-
----
-## addfb5e (Dec 04, 2026 22:50:14)
-Update changelog — github-actions[bot]
-[detail](#addfb5e-details)
-
-<details id='addfb5e-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
