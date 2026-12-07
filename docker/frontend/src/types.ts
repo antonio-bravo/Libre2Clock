@@ -251,9 +251,11 @@ export interface ReportMetrics {
   dayAvg: number;
   dayTir: number;
   dayTbr: number;
+  dayTar: number;
   nightAvg: number;
   nightTir: number;
   nightTbr: number;
+  nightTar: number;
   gri: number;
   griZone: 'A' | 'B' | 'C' | 'D' | 'E';
   episodes: GlycemicEpisodesSummary;

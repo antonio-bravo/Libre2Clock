@@ -82,7 +82,9 @@ function daysAgoKey(days: number): string {
 
 export function calculateAndroidDashboardMetrics(
   measurements: GlucoseMeasurement[],
-  unit: GlucoseUnit = 'MG_DL'
+  unit: GlucoseUnit = 'MG_DL',
+  lowThreshold: number = 70,
+  highThreshold: number = 180
 ): AndroidDashboardMetrics {
   const empty: DisplayMetric = { primary: '--', secondary: '' };
   if (!measurements.length) {
@@ -152,8 +154,8 @@ export function calculateAndroidDashboardMetrics(
 
     if (dateKey >= monthStartKey) {
       const hour = d.getHours();
-      const isHypoCal = cal < 70;
-      const isHypoRaw = raw < 70;
+      const isHypoCal = cal < lowThreshold;
+      const isHypoRaw = raw < lowThreshold;
       let targetMap: Map<string, DailyStats> | null = null;
       if (hour >= 5 && hour <= 11) {
         if (isHypoCal) breakfastHypoCal++;
@@ -251,19 +253,21 @@ export function calculateAndroidDashboardMetrics(
   };
 
   const buildTirTbr = (pred: (dateKey: string) => boolean): DisplayMetric => {
-    let n = 0, tirR = 0, tbrR = 0, tirC = 0, tbrC = 0;
+    let n = 0, tirR = 0, tbrR = 0, tarR = 0, tirC = 0, tbrC = 0, tarC = 0;
     for (const p of parsed) {
       if (!pred(p.dateKey)) continue;
       n++;
-      if (p.raw >= 70 && p.raw <= 180) tirR++;
-      else if (p.raw < 70) tbrR++;
-      if (p.cal >= 70 && p.cal <= 180) tirC++;
-      else if (p.cal < 70) tbrC++;
+      if (p.raw >= lowThreshold && p.raw <= highThreshold) tirR++;
+      else if (p.raw < lowThreshold) tbrR++;
+      else tarR++;
+      if (p.cal >= lowThreshold && p.cal <= highThreshold) tirC++;
+      else if (p.cal < lowThreshold) tbrC++;
+      else tarC++;
     }
     if (n < 10) return empty;
     return {
-      primary: `${Math.round((tirR / n) * 100)}% / ${Math.round((tbrR / n) * 100)}%`,
-      secondary: `(${Math.round((tirC / n) * 100)}% / ${Math.round((tbrC / n) * 100)}%)`
+      primary: `${Math.round((tirR / n) * 100)}% / ${Math.round((tbrR / n) * 100)}% / ${Math.round((tarR / n) * 100)}%`,
+      secondary: `(${Math.round((tirC / n) * 100)}% / ${Math.round((tbrC / n) * 100)}% / ${Math.round((tarC / n) * 100)}%)`
     };
   };
 

@@ -29,7 +29,7 @@ import {
   X,
   XCircle
 } from 'lucide-react';
-import { GlucoseMeasurement, InsulinDose, ReportLayout } from '../types';
+import { CloudSettings, GlucoseMeasurement, InsulinDose, ReportLayout } from '../types';
 import { calculateReportMetrics } from '../lib/reportCalculator';
 import { formatDateTime } from '../lib/dateFormat';
 import { getMeasurementEpochMs, getRawGlucoseValue } from '../lib/glucoseProcessor';
@@ -38,6 +38,7 @@ import { calculateDoseIOB, parseFlexibleTimestamp } from '../lib/insulinProcesso
 interface Props {
   glucose: GlucoseMeasurement[];
   doses: InsulinDose[];
+  settings?: CloudSettings;
 }
 
 const LAYOUT_OPTIONS: Array<{ id: ReportLayout; label: string }> = [
@@ -64,7 +65,9 @@ function griBadgeColor(zone: string) {
   }
 }
 
-export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
+export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) => {
+  const lowThresh = settings?.lowGlucoseThreshold ?? 70;
+  const highThresh = settings?.highGlucoseThreshold ?? 180;
   const [layout, setLayout] = useState<ReportLayout>('AGP_COMPLETE');
   const [days, setDays] = useState<1 | 7 | 14 | 30 | 90>(14);
   const [useCustomRange, setUseCustomRange] = useState(false);
@@ -95,44 +98,44 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
   }, [useCustomRange, startDate, endDate]);
 
   const calMetrics = useMemo(
-    () => calculateReportMetrics(glucose, doses, days, true, customRange),
-    [glucose, doses, days, customRange]
+    () => calculateReportMetrics(glucose, doses, days, true, customRange, lowThresh, highThresh),
+    [glucose, doses, days, customRange, lowThresh, highThresh]
   );
   const rawMetrics = useMemo(
-    () => calculateReportMetrics(glucose, doses, days, false, customRange),
-    [glucose, doses, days, customRange]
+    () => calculateReportMetrics(glucose, doses, days, false, customRange, lowThresh, highThresh),
+    [glucose, doses, days, customRange, lowThresh, highThresh]
   );
 
   // Multi-period CV% (7d, 14d, 30d, 90d)
   const cvMulti = useMemo(() => {
-    const p7c = calculateReportMetrics(glucose, doses, 7, true).cv;
-    const p14c = calculateReportMetrics(glucose, doses, 14, true).cv;
-    const p30c = calculateReportMetrics(glucose, doses, 30, true).cv;
-    const p90c = calculateReportMetrics(glucose, doses, 90, true).cv;
-    const p7r = calculateReportMetrics(glucose, doses, 7, false).cv;
-    const p14r = calculateReportMetrics(glucose, doses, 14, false).cv;
-    const p30r = calculateReportMetrics(glucose, doses, 30, false).cv;
-    const p90r = calculateReportMetrics(glucose, doses, 90, false).cv;
+    const p7c = calculateReportMetrics(glucose, doses, 7, true, undefined, lowThresh, highThresh).cv;
+    const p14c = calculateReportMetrics(glucose, doses, 14, true, undefined, lowThresh, highThresh).cv;
+    const p30c = calculateReportMetrics(glucose, doses, 30, true, undefined, lowThresh, highThresh).cv;
+    const p90c = calculateReportMetrics(glucose, doses, 90, true, undefined, lowThresh, highThresh).cv;
+    const p7r = calculateReportMetrics(glucose, doses, 7, false, undefined, lowThresh, highThresh).cv;
+    const p14r = calculateReportMetrics(glucose, doses, 14, false, undefined, lowThresh, highThresh).cv;
+    const p30r = calculateReportMetrics(glucose, doses, 30, false, undefined, lowThresh, highThresh).cv;
+    const p90r = calculateReportMetrics(glucose, doses, 90, false, undefined, lowThresh, highThresh).cv;
     return [
       { label: '7 días', cal: p7c, raw: p7r },
       { label: '14 días', cal: p14c, raw: p14r },
       { label: '30 días', cal: p30c, raw: p30r },
       { label: '90 días', cal: p90c, raw: p90r }
     ];
-  }, [glucose, doses]);
+  }, [glucose, doses, lowThresh, highThresh]);
 
   const metrics = useCalibrated ? calMetrics : rawMetrics;
 
   const targets = [
-    { label: 'TIR (70–180) ≥ 70%', value: `${metrics.tir.toFixed(1)}%`, met: metrics.targetsStatus.isTirMet },
+    { label: `TIR (${lowThresh}–${highThresh}) ≥ 70%`, value: `${metrics.tir.toFixed(1)}%`, met: metrics.targetsStatus.isTirMet },
     {
-      label: 'TBR (< 70) ≤ 4%',
+      label: `TBR (< ${lowThresh}) ≤ 4%`,
       value: `${(metrics.tbrLow + metrics.tbrVLow).toFixed(1)}%`,
       met: metrics.targetsStatus.isTbrMet
     },
     { label: 'TBR Muy Bajo (< 54) ≤ 1%', value: `${metrics.tbrVLow.toFixed(1)}%`, met: metrics.targetsStatus.isTbrVLowMet },
     {
-      label: 'TAR (> 180) ≤ 25%',
+      label: `TAR (> ${highThresh}) ≤ 25%`,
       value: `${(metrics.tarHigh + metrics.tarVHigh).toFixed(1)}%`,
       met: metrics.targetsStatus.isTarMet
     },
@@ -242,7 +245,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
 
     const validGluc = buckets.map((b) => b.glucose).filter((g): g is number => g !== null);
     const dayAvgG = validGluc.length > 0 ? Math.round(validGluc.reduce((a, b) => a + b, 0) / validGluc.length) : 0;
-    const tirCount = validGluc.filter((g) => g >= 70 && g <= 180).length;
+    const tirCount = validGluc.filter((g) => g >= lowThresh && g <= highThresh).length;
     const dayTirPct = validGluc.length > 0 ? Math.round((tirCount / validGluc.length) * 100) : 0;
 
     return {
@@ -523,7 +526,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                     </td>
                   </tr>
                   <tr>
-                    <td className="py-2.5 font-medium text-slate-300">Tiempo en Rango (TIR 70–180)</td>
+                    <td className="py-2.5 font-medium text-slate-300">Tiempo en Rango (TIR {lowThresh}–{highThresh})</td>
                     <td className="py-2.5 font-bold text-emerald-400">{calMetrics.tir.toFixed(1)}% ({calMetrics.tirHours.toFixed(1)} h/día)</td>
                     <td className="py-2.5 text-emerald-300/80">{rawMetrics.tir.toFixed(1)}% ({rawMetrics.tirHours.toFixed(1)} h/día)</td>
                     <td className="py-2.5 text-xs font-mono text-slate-400">
@@ -533,7 +536,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                     </td>
                   </tr>
                   <tr>
-                    <td className="py-2.5 font-medium text-slate-300">Tiempo en Hipoglucemia (TBR &lt;70)</td>
+                    <td className="py-2.5 font-medium text-slate-300">Tiempo en Hipoglucemia (TBR &lt;{lowThresh})</td>
                     <td className="py-2.5 font-bold text-rose-400">{(calMetrics.tbrLow + calMetrics.tbrVLow).toFixed(1)}% ({(calMetrics.tbrLowHours + calMetrics.tbrVLowHours).toFixed(1)} h/día)</td>
                     <td className="py-2.5 text-rose-300/80">{(rawMetrics.tbrLow + rawMetrics.tbrVLow).toFixed(1)}% ({(rawMetrics.tbrLowHours + rawMetrics.tbrVLowHours).toFixed(1)} h/día)</td>
                     <td className="py-2.5 text-xs font-mono text-slate-400">
@@ -555,13 +558,13 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                 <div style={{ width: `${metrics.tbrVLow}%` }} className="bg-rose-700" title={`<54: ${metrics.tbrVLow.toFixed(1)}%`} />
               )}
               {metrics.tbrLow > 0 && (
-                <div style={{ width: `${metrics.tbrLow}%` }} className="bg-rose-500" title={`54-69: ${metrics.tbrLow.toFixed(1)}%`} />
+                <div style={{ width: `${metrics.tbrLow}%` }} className="bg-rose-500" title={`54-${lowThresh - 1}: ${metrics.tbrLow.toFixed(1)}%`} />
               )}
               {metrics.tir > 0 && (
-                <div style={{ width: `${metrics.tir}%` }} className="bg-emerald-500" title={`70-180: ${metrics.tir.toFixed(1)}%`} />
+                <div style={{ width: `${metrics.tir}%` }} className="bg-emerald-500" title={`${lowThresh}-${highThresh}: ${metrics.tir.toFixed(1)}%`} />
               )}
               {metrics.tarHigh > 0 && (
-                <div style={{ width: `${metrics.tarHigh}%` }} className="bg-amber-500" title={`181-250: ${metrics.tarHigh.toFixed(1)}%`} />
+                <div style={{ width: `${metrics.tarHigh}%` }} className="bg-amber-500" title={`${highThresh + 1}-250: ${metrics.tarHigh.toFixed(1)}%`} />
               )}
               {metrics.tarVHigh > 0 && (
                 <div style={{ width: `${metrics.tarVHigh}%` }} className="bg-orange-600" title={`>250: ${metrics.tarVHigh.toFixed(1)}%`} />
@@ -584,7 +587,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
 
               <div className="rounded-2xl border border-slate-800 bg-slate-950/80 p-3.5">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-300">
-                  <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> 54–69 mg/dL
+                  <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> 54–{lowThresh - 1} mg/dL
                 </div>
                 <div className="mt-2 flex items-baseline gap-1">
                   <span className="text-3xl font-black text-white">{metrics.tbrLow.toFixed(1)}</span>
@@ -597,7 +600,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
 
               <div className="rounded-2xl border border-emerald-500/30 bg-slate-950/80 p-3.5 shadow-lg shadow-emerald-950/20">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> 70–180 mg/dL
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> {lowThresh}–{highThresh} mg/dL
                 </div>
                 <div className="mt-2 flex items-baseline gap-1">
                   <span className="text-3xl font-black text-emerald-400">{metrics.tir.toFixed(1)}</span>
@@ -610,7 +613,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
 
               <div className="rounded-2xl border border-slate-800 bg-slate-950/80 p-3.5">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-400">
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> 181–250 mg/dL
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> {highThresh + 1}–250 mg/dL
                 </div>
                 <div className="mt-2 flex items-baseline gap-1">
                   <span className="text-3xl font-black text-white">{metrics.tarHigh.toFixed(1)}</span>
@@ -674,7 +677,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                   }}
                 />
                 {agpVisible.target && (
-                  <ReferenceArea yAxisId="gluc" y1={70} y2={180} fill="#10b981" fillOpacity={0.08} />
+                  <ReferenceArea yAxisId="gluc" y1={lowThresh} y2={highThresh} fill="#10b981" fillOpacity={0.08} />
                 )}
                 {agpVisible.p5_95 && (
                   <Area yAxisId="gluc" type="monotone" dataKey="p95" name="P95" stroke="none" fill="#0ea5e9" fillOpacity={0.12} connectNulls={false} />
@@ -753,7 +756,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
               }`}
             >
               <span className="inline-block h-2.5 w-3 rounded-sm border border-emerald-500/40 bg-emerald-500/20" />
-              Objetivo (70–180 mg/dL)
+              Objetivo ({lowThresh}–{highThresh} mg/dL)
             </button>
             <button
               type="button"
@@ -784,10 +787,12 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                 <span className="text-3xl font-black text-white">{Math.round(metrics.dayAvg)}</span>
                 <span className="text-sm font-semibold text-slate-400">mg/dL</span>
               </div>
-              <div className="mt-2 flex items-center gap-3 text-xs text-slate-300">
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-300">
                 <div>TIR: <b className="text-emerald-400 text-sm">{metrics.dayTir.toFixed(1)}%</b></div>
                 <div className="h-3 w-px bg-slate-800" />
                 <div>TBR: <b className="text-rose-400 text-sm">{metrics.dayTbr.toFixed(1)}%</b></div>
+                <div className="h-3 w-px bg-slate-800" />
+                <div>TAR: <b className="text-amber-400 text-sm">{metrics.dayTar.toFixed(1)}%</b></div>
               </div>
             </div>
 
@@ -799,10 +804,12 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                 <span className="text-3xl font-black text-white">{Math.round(metrics.nightAvg)}</span>
                 <span className="text-sm font-semibold text-slate-400">mg/dL</span>
               </div>
-              <div className="mt-2 flex items-center gap-3 text-xs text-slate-300">
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-300">
                 <div>TIR: <b className="text-emerald-400 text-sm">{metrics.nightTir.toFixed(1)}%</b></div>
                 <div className="h-3 w-px bg-slate-800" />
                 <div>TBR: <b className="text-rose-400 text-sm">{metrics.nightTbr.toFixed(1)}%</b></div>
+                <div className="h-3 w-px bg-slate-800" />
+                <div>TAR: <b className="text-amber-400 text-sm">{metrics.nightTar.toFixed(1)}%</b></div>
               </div>
             </div>
           </div>
@@ -815,7 +822,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                   Perfil Horario Clínico: Glucosa (P25–P75 &amp; Media) vs Insulina Rápida e IOB
                 </div>
                 <div className="text-[11px] text-slate-400">
-                  Banda verde: objetivo 70–180 mg/dL • Barras: bolo rápido • Línea violeta: insulina activa (IOB)
+                  Banda verde: objetivo {lowThresh}–{highThresh} mg/dL • Barras: bolo rápido • Línea violeta: insulina activa (IOB)
                 </div>
               </div>
             </div>
@@ -879,9 +886,9 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: '11px' }} />
-                  <ReferenceArea yAxisId="gluc" y1={70} y2={180} fill="#10b981" fillOpacity={0.08} />
-                  <ReferenceLine yAxisId="gluc" y={70} stroke="#f43f5e" strokeDasharray="4 4" strokeWidth={1} />
-                  <ReferenceLine yAxisId="gluc" y={180} stroke="#f59e0b" strokeDasharray="4 4" strokeWidth={1} />
+                  <ReferenceArea yAxisId="gluc" y1={lowThresh} y2={highThresh} fill="#10b981" fillOpacity={0.08} />
+                  <ReferenceLine yAxisId="gluc" y={lowThresh} stroke="#f43f5e" strokeDasharray="4 4" strokeWidth={1} />
+                  <ReferenceLine yAxisId="gluc" y={highThresh} stroke="#f59e0b" strokeDasharray="4 4" strokeWidth={1} />
                   <Area
                     yAxisId="gluc"
                     type="monotone"
@@ -985,7 +992,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
             </div>
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
-                <div className="text-rose-400 font-semibold">Hipos Nivel 1 (&lt;70)</div>
+                <div className="text-rose-400 font-semibold">Hipos Nivel 1 (&lt;{lowThresh})</div>
                 <div className="mt-1 flex items-baseline gap-1">
                   <span className="text-3xl font-extrabold text-white">{metrics.episodes.hypoLevel1Count}</span>
                   <span className="text-xs text-slate-400 font-medium">episodios</span>
@@ -1005,7 +1012,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                 </div>
               </div>
               <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
-                <div className="text-amber-400 font-semibold">Hiperglucemias (&gt;180)</div>
+                <div className="text-amber-400 font-semibold">Hiperglucemias (&gt;{highThresh})</div>
                 <div className="mt-1 flex items-baseline gap-1">
                   <span className="text-3xl font-extrabold text-white">{metrics.episodes.hyperCount}</span>
                   <span className="text-xs text-slate-400 font-medium">episodios</span>
@@ -1055,7 +1062,34 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
         </div>
       )}
 
-      {/* 7. Daily Log Table (Clickable Rows to open day detail) */}
+      {/* 7. Clinical Targets */}
+      {showSummary && (
+        <div className="print-card rounded-3xl border border-slate-800 bg-slate-900/70 p-5">
+          <h3 className="mb-3 text-sm font-semibold text-white">Objetivos Clínicos (Consenso Internacional)</h3>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {targets.map((t) => (
+              <div
+                key={t.label}
+                className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-2.5 text-xs"
+              >
+                <div className="flex items-center gap-2">
+                  {t.met ? (
+                    <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                  ) : (
+                    <XCircle className="h-4 w-4 text-rose-400" />
+                  )}
+                  <span className="text-slate-300">{t.label}</span>
+                </div>
+                <span className={`font-semibold ${t.met ? 'text-emerald-400' : 'text-rose-400'}`}>
+                  {t.value}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 8. Daily Log Table (Clickable Rows to open day detail) */}
       {showDailyLog && (
         <div className="print-card rounded-3xl border border-slate-800 bg-slate-900/70 p-5">
           <div className="flex items-center justify-between mb-4">
@@ -1138,33 +1172,6 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                 )}
               </tbody>
             </table>
-          </div>
-        </div>
-      )}
-
-      {/* 8. Clinical Targets */}
-      {showSummary && (
-        <div className="print-card rounded-3xl border border-slate-800 bg-slate-900/70 p-5">
-          <h3 className="mb-3 text-sm font-semibold text-white">Objetivos Clínicos (Consenso Internacional)</h3>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {targets.map((t) => (
-              <div
-                key={t.label}
-                className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-2.5 text-xs"
-              >
-                <div className="flex items-center gap-2">
-                  {t.met ? (
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                  ) : (
-                    <XCircle className="h-4 w-4 text-rose-400" />
-                  )}
-                  <span className="text-slate-300">{t.label}</span>
-                </div>
-                <span className={`font-semibold ${t.met ? 'text-emerald-400' : 'text-rose-400'}`}>
-                  {t.value}
-                </span>
-              </div>
-            ))}
           </div>
         </div>
       )}
@@ -1255,9 +1262,9 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses }) => {
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: '11px' }} />
-                  <ReferenceArea yAxisId="gluc" y1={70} y2={180} fill="#10b981" fillOpacity={0.08} />
-                  <ReferenceLine yAxisId="gluc" y={70} stroke="#f43f5e" strokeDasharray="4 4" strokeWidth={1} />
-                  <ReferenceLine yAxisId="gluc" y={180} stroke="#f59e0b" strokeDasharray="4 4" strokeWidth={1} />
+                  <ReferenceArea yAxisId="gluc" y1={lowThresh} y2={highThresh} fill="#10b981" fillOpacity={0.08} />
+                  <ReferenceLine yAxisId="gluc" y={lowThresh} stroke="#f43f5e" strokeDasharray="4 4" strokeWidth={1} />
+                  <ReferenceLine yAxisId="gluc" y={highThresh} stroke="#f59e0b" strokeDasharray="4 4" strokeWidth={1} />
 
                   <Bar yAxisId="ins" dataKey="rapidU" name="Rápida inyectada (U)" fill="#06b6d4" fillOpacity={0.85} radius={[3, 3, 0, 0]} />
                   <Line yAxisId="ins" type="monotone" dataKey="iobU" name="IOB Rápida (U)" stroke="#a855f7" strokeWidth={2} strokeDasharray="3 3" dot={false} />

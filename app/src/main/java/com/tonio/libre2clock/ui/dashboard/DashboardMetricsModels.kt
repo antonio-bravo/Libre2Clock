@@ -61,7 +61,11 @@ object DashboardMetricsCalculator {
         )
     }
 
-    fun calculate(measurements: List<GlucoseMeasurement>): DashboardMetrics {
+    fun calculate(
+        measurements: List<GlucoseMeasurement>,
+        lowThreshold: Int = 70,
+        highThreshold: Int = 180
+    ): DashboardMetrics {
         if (measurements.isEmpty()) return emptyDashboardMetrics()
 
         val zone = ZoneId.systemDefault()
@@ -267,8 +271,10 @@ object DashboardMetricsCalculator {
             var count = 0
             var tirRawCount = 0
             var tbrRawCount = 0
+            var tarRawCount = 0
             var tirCalCount = 0
             var tbrCalCount = 0
+            var tarCalCount = 0
 
             for (m in measurements) {
                 val rawVal = m.value
@@ -280,11 +286,13 @@ object DashboardMetricsCalculator {
                     count++
                     val calVal = m.calibratedValue
 
-                    if (rawVal in 70..180) tirRawCount++
-                    if (rawVal < 70) tbrRawCount++
+                    if (rawVal in lowThreshold..highThreshold) tirRawCount++
+                    else if (rawVal < lowThreshold) tbrRawCount++
+                    else tarRawCount++
 
-                    if (calVal in 70..180) tirCalCount++
-                    if (calVal < 70) tbrCalCount++
+                    if (calVal in lowThreshold..highThreshold) tirCalCount++
+                    else if (calVal < lowThreshold) tbrCalCount++
+                    else tarCalCount++
                 }
             }
 
@@ -292,12 +300,14 @@ object DashboardMetricsCalculator {
 
             val tirRawPct = (tirRawCount.toDouble() / count) * 100.0
             val tbrRawPct = (tbrRawCount.toDouble() / count) * 100.0
+            val tarRawPct = (tarRawCount.toDouble() / count) * 100.0
             val tirCalPct = (tirCalCount.toDouble() / count) * 100.0
             val tbrCalPct = (tbrCalCount.toDouble() / count) * 100.0
+            val tarCalPct = (tarCalCount.toDouble() / count) * 100.0
 
             return DisplayMetric(
-                primary = String.format(Locale.US, "%.0f%% (TBR: %.0f%%)", tirRawPct, tbrRawPct),
-                secondary = String.format(Locale.US, "Cal: %.0f%% (TBR: %.0f%%)", tirCalPct, tbrCalPct)
+                primary = String.format(Locale.US, "%.0f%% / %.0f%% / %.0f%%", tirRawPct, tbrRawPct, tarRawPct),
+                secondary = String.format(Locale.US, "Cal: %.0f%% / %.0f%% / %.0f%%", tirCalPct, tbrCalPct, tarCalPct)
             )
         }
 

@@ -679,7 +679,7 @@ export function App() {
                   onDeleteCapillary={deleteCapillaryReading}
                 />
               )}
-              {activeTab === 'agp' && <AgpReportScreen glucose={glucose} doses={doses} />}
+              {activeTab === 'agp' && <AgpReportScreen glucose={glucose} doses={doses} settings={settings} />}
               {activeTab === 'sensors' && (
                 <SensorLogsScreen
                   sensorLogs={sensorLogs}

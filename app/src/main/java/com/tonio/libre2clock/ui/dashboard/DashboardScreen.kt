@@ -77,6 +77,9 @@ import java.util.Locale
 private val SyncDateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault())
 private val ColorPagerActive = Color(0xFF0B57D0)
 private val ColorPagerInactive = Color(0xFFD6DCE5)
+private val ColorTirGreen = Color(0xFF10B981)
+private val ColorTbrRed = Color(0xFFEF4444)
+private val ColorTarAmber = Color(0xFFF59E0B)
 private val TrendColors = arrayOf(Color.Gray, Color.Red, Color.Red, Color.Gray, Color.Green, Color.Green, Color.Gray)
 
 @SuppressLint("BatteryLife")
@@ -1465,7 +1468,12 @@ private fun DashboardSlidesCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = pageTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(
+                    text = pageTitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         repeat(5) { index ->
@@ -1536,7 +1544,7 @@ private fun DashboardSlidesCard(
                         thirdLabel = stringResource(R.string.period_30d),
                         fourthLabel = stringResource(R.string.period_90d)
                     )
-                    else -> FourItemMetricsLayout(
+                    else -> TirTbrTarSlideLayout(
                         first = metrics.tirTbr7d,
                         second = metrics.tirTbr14d,
                         third = metrics.tirTbr30d,
@@ -1568,6 +1576,167 @@ private fun MetricsRow(
         MetricCell(metric = first, label = firstLabel, modifier = Modifier.weight(1f))
         MetricCell(metric = second, label = secondLabel, modifier = Modifier.weight(1f))
         MetricCell(metric = third, label = thirdLabel, modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun TirTbrTarSlideLayout(
+    first: DisplayMetric, firstLabel: String,
+    second: DisplayMetric, secondLabel: String,
+    third: DisplayMetric, thirdLabel: String,
+    fourth: DisplayMetric, fourthLabel: String
+) {
+    Column(modifier = Modifier.fillMaxWidth().wrapContentHeight().padding(vertical = 2.dp)) {
+        // Clinical consensus target legend
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TargetLegendDot(color = ColorTirGreen, label = "TIR >70%")
+            TargetLegendDot(color = ColorTbrRed, label = "TBR <5%")
+            TargetLegendDot(color = ColorTarAmber, label = "TAR <25%")
+        }
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TirTbrTarCell(metric = first, label = firstLabel, modifier = Modifier.weight(1f))
+            TirTbrTarCell(metric = second, label = secondLabel, modifier = Modifier.weight(1f))
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TirTbrTarCell(metric = third, label = thirdLabel, modifier = Modifier.weight(1f))
+            TirTbrTarCell(metric = fourth, label = fourthLabel, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun TargetLegendDot(color: Color, label: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .clip(RoundedCornerShape(50))
+                .background(color)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f)
+        )
+    }
+}
+
+private fun parseTirTbrTar(text: String): Triple<Float, Float, Float>? {
+    val nums = Regex("""(\d+(?:\.\d+)?)%""").findAll(text).mapNotNull { it.groupValues[1].toFloatOrNull() }.toList()
+    return if (nums.size >= 3) Triple(nums[0], nums[1], nums[2]) else null
+}
+
+@Composable
+private fun TirTbrTarCell(metric: DisplayMetric, label: String, modifier: Modifier = Modifier) {
+    val rawTriple = remember(metric.primary) { parseTirTbrTar(metric.primary) }
+    val calTriple = remember(metric.secondary) { parseTirTbrTar(metric.secondary) }
+
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+            )
+            Spacer(modifier = Modifier.height(5.dp))
+
+            if (rawTriple != null) {
+                val (tir, tbr, tar) = rawTriple
+                val barTriple = calTriple ?: rawTriple
+                val total = (barTriple.first + barTriple.second + barTriple.third).coerceAtLeast(1f)
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+                ) {
+                    if (barTriple.second > 0f) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .weight((barTriple.second / total).coerceAtLeast(0.02f))
+                                .background(ColorTbrRed)
+                        )
+                    }
+                    if (barTriple.first > 0f) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .weight((barTriple.first / total).coerceAtLeast(0.02f))
+                                .background(ColorTirGreen)
+                        )
+                    }
+                    if (barTriple.third > 0f) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .weight((barTriple.third / total).coerceAtLeast(0.02f))
+                                .background(ColorTarAmber)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "${tir.roundToInt()}%",
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Black),
+                        color = ColorTirGreen
+                    )
+                    Text(
+                        text = "${tbr.roundToInt()}%",
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Black),
+                        color = ColorTbrRed
+                    )
+                    Text(
+                        text = "${tar.roundToInt()}%",
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Black),
+                        color = ColorTarAmber
+                    )
+                }
+
+                if (calTriple != null) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Cal: ${calTriple.first.roundToInt()}% / ${calTriple.second.roundToInt()}% / ${calTriple.third.roundToInt()}%",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            } else {
+                Text(
+                    text = metric.primary,
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, fontWeight = FontWeight.Black),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
     }
 }
 

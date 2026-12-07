@@ -77,7 +77,9 @@ function detectEpisodes(
 }
 
 function calculateGlycemicEpisodes(
-  points: Array<{ ms: number; val: number }>
+  points: Array<{ ms: number; val: number }>,
+  lowThreshold: number = 70,
+  highThreshold: number = 180
 ): GlycemicEpisodesSummary {
   if (points.length === 0) {
     return {
@@ -93,9 +95,9 @@ function calculateGlycemicEpisodes(
   }
 
   const sorted = [...points].sort((a, b) => a.ms - b.ms);
-  const hypoL1 = detectEpisodes(sorted, (v) => v < 70);
+  const hypoL1 = detectEpisodes(sorted, (v) => v < lowThreshold);
   const hypoL2 = detectEpisodes(sorted, (v) => v < 54);
-  const hyper = detectEpisodes(sorted, (v) => v > 180);
+  const hyper = detectEpisodes(sorted, (v) => v > highThreshold);
   const hyperSevere = detectEpisodes(sorted, (v) => v > 250);
 
   const hourCounts = new Map<number, number>();
@@ -132,7 +134,9 @@ export function calculateReportMetrics(
   doses: InsulinDose[],
   daysCount: number,
   useCalibrated: boolean = true,
-  customRange?: { startMs: number; endMs: number }
+  customRange?: { startMs: number; endMs: number },
+  lowThreshold: number = 70,
+  highThreshold: number = 180
 ): ReportMetrics {
   const endMs = customRange ? customRange.endMs : Date.now();
   const cutoffMs = customRange ? customRange.startMs : endMs - daysCount * 86400000;
@@ -216,9 +220,11 @@ export function calculateReportMetrics(
       dayAvg: 0,
       dayTir: 0,
       dayTbr: 0,
+      dayTar: 0,
       nightAvg: 0,
       nightTir: 0,
       nightTbr: 0,
+      nightTar: 0,
       gri: 0,
       griZone: 'A',
       episodes: calculateGlycemicEpisodes([]),
@@ -260,11 +266,13 @@ export function calculateReportMetrics(
   let nightCount = 0;
   let nightTir = 0;
   let nightTbr = 0;
+  let nightTar = 0;
 
   let daySum = 0;
   let dayCount = 0;
   let dayTir = 0;
   let dayTbr = 0;
+  let dayTar = 0;
 
   const hourlyValues: number[][] = Array.from({ length: 24 }, () => []);
   const quarterValues: number[][] = Array.from({ length: 96 }, () => []);
@@ -329,11 +337,11 @@ export function calculateReportMetrics(
     sum += v;
     sumSq += v * v;
 
-    if (v >= 70 && v <= 180) tir++;
-    else if (v > 180 && v <= 250) tarHigh++;
-    else if (v > 250) tarVHigh++;
-    else if (v >= 54 && v < 70) tbrLow++;
-    else if (v < 54) tbrVLow++;
+    if (v < 54) tbrVLow++;
+    else if (v < lowThreshold) tbrLow++;
+    else if (v <= highThreshold) tir++;
+    else if (v <= 250) tarHigh++;
+    else tarVHigh++;
 
     const itemDate = new Date(item.ms);
     const hour = itemDate.getHours();
@@ -344,13 +352,15 @@ export function calculateReportMetrics(
     if (hour >= 0 && hour <= 5) {
       nightSum += v;
       nightCount++;
-      if (v >= 70 && v <= 180) nightTir++;
-      if (v < 70) nightTbr++;
+      if (v >= lowThreshold && v <= highThreshold) nightTir++;
+      if (v < lowThreshold) nightTbr++;
+      if (v > highThreshold) nightTar++;
     } else {
       daySum += v;
       dayCount++;
-      if (v >= 70 && v <= 180) dayTir++;
-      if (v < 70) dayTbr++;
+      if (v >= lowThreshold && v <= highThreshold) dayTir++;
+      if (v < lowThreshold) dayTbr++;
+      if (v > highThreshold) dayTar++;
     }
 
     const dKey = localDateStr(item.ms);
@@ -360,8 +370,8 @@ export function calculateReportMetrics(
     dayRow.sumSqCal += item.cal * item.cal;
     if (item.cal < dayRow.minCal) dayRow.minCal = item.cal;
     if (item.cal > dayRow.maxCal) dayRow.maxCal = item.cal;
-    if (item.cal >= 70 && item.cal <= 180) dayRow.tirCal++;
-    else if (item.cal < 70) dayRow.tbrCal++;
+    if (item.cal >= lowThreshold && item.cal <= highThreshold) dayRow.tirCal++;
+    else if (item.cal < lowThreshold) dayRow.tbrCal++;
     else dayRow.tarCal++;
 
     // Raw
@@ -369,8 +379,8 @@ export function calculateReportMetrics(
     dayRow.sumSqRaw += item.raw * item.raw;
     if (item.raw < dayRow.minRaw) dayRow.minRaw = item.raw;
     if (item.raw > dayRow.maxRaw) dayRow.maxRaw = item.raw;
-    if (item.raw >= 70 && item.raw <= 180) dayRow.tirRaw++;
-    else if (item.raw < 70) dayRow.tbrRaw++;
+    if (item.raw >= lowThreshold && item.raw <= highThreshold) dayRow.tirRaw++;
+    else if (item.raw < lowThreshold) dayRow.tbrRaw++;
     else dayRow.tarRaw++;
 
     dayRow.count++;
@@ -515,7 +525,11 @@ export function calculateReportMetrics(
   const hyperComp = tarVHighPct + 0.5 * tarHighPct;
   const gri = Math.min(100, Math.max(0, 3.0 * hypoComp + 1.6 * hyperComp));
   const griZone = getGriZone(gri);
-  const episodes = calculateGlycemicEpisodes(filtered.map((f) => ({ ms: f.ms, val: f.val })));
+  const episodes = calculateGlycemicEpisodes(
+    filtered.map((f) => ({ ms: f.ms, val: f.val })),
+    lowThreshold,
+    highThreshold
+  );
 
   const dailyRows: DailyReportRow[] = Array.from(dailyMap.entries())
     .sort((a, b) => b[0].localeCompare(a[0]))
@@ -657,9 +671,11 @@ export function calculateReportMetrics(
     dayAvg: dayCount > 0 ? daySum / dayCount : 0,
     dayTir: dayCount > 0 ? (dayTir / dayCount) * 100 : 0,
     dayTbr: dayCount > 0 ? (dayTbr / dayCount) * 100 : 0,
+    dayTar: dayCount > 0 ? (dayTar / dayCount) * 100 : 0,
     nightAvg: nightCount > 0 ? nightSum / nightCount : 0,
     nightTir: nightCount > 0 ? (nightTir / nightCount) * 100 : 0,
     nightTbr: nightCount > 0 ? (nightTbr / nightCount) * 100 : 0,
+    nightTar: nightCount > 0 ? (nightTar / nightCount) * 100 : 0,
     gri,
     griZone,
     episodes,

@@ -61,7 +61,7 @@ const SUMMARY_TABS = [
   'Por Comidas',
   'Hipos (30d)',
   'Variabilidad CV%',
-  'TIR / TBR'
+  'TIR / TBR / TAR'
 ] as const;
 
 const MetricCell: React.FC<{ label: string; metric: DisplayMetric }> = ({ label, metric }) => (
@@ -75,6 +75,57 @@ const MetricCell: React.FC<{ label: string; metric: DisplayMetric }> = ({ label,
     )}
   </div>
 );
+
+const TirTbrTarCell: React.FC<{ label: string; metric: DisplayMetric }> = ({ label, metric }) => {
+  const parseTriple = (text: string): [number, number, number] | null => {
+    const matches = [...text.matchAll(/(\d+(?:\.\d+)?)%/g)].map((m) => Number(m[1]));
+    return matches.length >= 3 ? [matches[0], matches[1], matches[2]] : null;
+  };
+  const raw = parseTriple(metric.primary);
+  const cal = parseTriple(metric.secondary);
+  const bar = cal ?? raw;
+  const total = bar ? Math.max(1, bar[0] + bar[1] + bar[2]) : 1;
+
+  return (
+    <div className="rounded-2xl border border-slate-800/90 bg-slate-950/60 p-3.5 text-center">
+      <div className="text-[11px] font-medium text-slate-400">{label}</div>
+      {raw ? (
+        <>
+          <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+            {bar && bar[1] > 0 && (
+              <div style={{ width: `${(bar[1] / total) * 100}%` }} className="bg-rose-500" />
+            )}
+            {bar && bar[0] > 0 && (
+              <div style={{ width: `${(bar[0] / total) * 100}%` }} className="bg-emerald-500" />
+            )}
+            {bar && bar[2] > 0 && (
+              <div style={{ width: `${(bar[2] / total) * 100}%` }} className="bg-amber-500" />
+            )}
+          </div>
+          <div className="mt-2 flex items-center justify-center gap-2 text-base font-extrabold">
+            <span className="text-emerald-400">{Math.round(raw[0])}%</span>
+            <span className="text-slate-600">/</span>
+            <span className="text-rose-400">{Math.round(raw[1])}%</span>
+            <span className="text-slate-600">/</span>
+            <span className="text-amber-400">{Math.round(raw[2])}%</span>
+          </div>
+          {cal ? (
+            <div className="mt-0.5 text-xs font-semibold text-cyan-400">
+              Cal: {Math.round(cal[0])}% / {Math.round(cal[1])}% / {Math.round(cal[2])}%
+            </div>
+          ) : (
+            <div className="text-xs text-slate-600">&nbsp;</div>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="mt-1 text-lg font-bold text-white">{metric.primary}</div>
+          <div className="text-xs text-slate-600">&nbsp;</div>
+        </>
+      )}
+    </div>
+  );
+};
 
 export const Dashboard: React.FC<Props> = ({
   glucose,
@@ -200,8 +251,8 @@ export const Dashboard: React.FC<Props> = ({
   const quarterSplit = useMemo(() => calculateSplitForDays(doses, 89, 0), [doses]);
 
   const metrics = useMemo(
-    () => calculateAndroidDashboardMetrics(glucose, unit),
-    [glucose, unit]
+    () => calculateAndroidDashboardMetrics(glucose, unit, lowThresh, highThresh),
+    [glucose, unit, lowThresh, highThresh]
   );
 
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -614,11 +665,27 @@ export const Dashboard: React.FC<Props> = ({
         )}
 
         {summaryTab === 4 && (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <MetricCell label="TIR / TBR 7d" metric={metrics.tirTbr7d} />
-            <MetricCell label="TIR / TBR 14d" metric={metrics.tirTbr14d} />
-            <MetricCell label="TIR / TBR 30d" metric={metrics.tirTbr30d} />
-            <MetricCell label="TIR / TBR 90d" metric={metrics.tirTbr90d} />
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 rounded-xl border border-slate-800/80 bg-slate-950/50 px-3 py-2 text-xs text-slate-300">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                <span>TIR ({lowThresh}–{highThresh}): <b className="text-emerald-400">≥ 70%</b></span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-rose-400" />
+                <span>TBR (&lt; {lowThresh}): <b className="text-rose-400">≤ 4%</b></span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-amber-400" />
+                <span>TAR (&gt; {highThresh}): <b className="text-amber-400">≤ 25%</b></span>
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <TirTbrTarCell label="7 días" metric={metrics.tirTbr7d} />
+              <TirTbrTarCell label="14 días" metric={metrics.tirTbr14d} />
+              <TirTbrTarCell label="30 días" metric={metrics.tirTbr30d} />
+              <TirTbrTarCell label="90 días" metric={metrics.tirTbr90d} />
+            </div>
           </div>
         )}
       </div>
