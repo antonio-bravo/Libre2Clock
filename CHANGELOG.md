@@ -1,5 +1,33 @@
 # Changelog
 
+## 6b3624e (Dec 07, 2026 18:36:38)
+remove warnings — antonio-bravo
+[detail](#6b3624e-details)
+
+<details id='6b3624e-details'>
+<summary>Changed files</summary>
+
+- app/build.gradle.kts [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardViewModel.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/report/ReportViewModel.kt [Modified]
+</details>
+
+
+---
+## 5649c94 (Dec 07, 2026 17:30:16)
+Update changelog — github-actions[bot]
+[detail](#5649c94-details)
+
+<details id='5649c94-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 18fe879 (Dec 07, 2026 18:29:56)
 Improve Ui — antonio-bravo
 [detail](#18fe879-details)
@@ -633,30 +661,6 @@ Update changelog — github-actions[bot]
 [detail](#91e6a7e-details)
 
 <details id='91e6a7e-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## ee6b60e (Dec 05, 2026 00:19:16)
-feat(android): add multi-use read-only invite codes in ShareDialog and SettingsCloudScreen — antonio-bravo
-[detail](#ee6b60e-details)
-
-<details id='ee6b60e-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsCloudScreen.kt [Modified]
-</details>
-
-
----
-## 55497bc (Dec 04, 2026 23:15:47)
-Update changelog — github-actions[bot]
-[detail](#55497bc-details)
-
-<details id='55497bc-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
