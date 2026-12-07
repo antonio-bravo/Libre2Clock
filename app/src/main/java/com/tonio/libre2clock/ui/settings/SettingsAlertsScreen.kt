@@ -1,6 +1,5 @@
 package com.tonio.libre2clock.ui.settings
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -38,8 +37,9 @@ fun SettingsAlertsScreen(
 
     // Estados recopilados de forma limpia
     val watchNotificationMode by viewModel.watchNotificationMode.collectAsStateWithLifecycle()
+    val periodicEnabled = watchNotificationMode == WatchNotificationMode.PERIODIC_ONLY ||
+        watchNotificationMode == WatchNotificationMode.PERIODIC_AND_SCHEDULES
     val watchAlertIntervalMinutes by viewModel.watchAlertIntervalMinutes.collectAsStateWithLifecycle()
-    val watchAlertStartMinute by viewModel.watchAlertStartMinute.collectAsStateWithLifecycle()
     val watchSchedules by viewModel.watchNotificationSchedules.collectAsStateWithLifecycle()
     val alarmSchedules by viewModel.glucoseAlarmSchedules.collectAsStateWithLifecycle()
     val lowGlucoseAlarmEnabled by viewModel.lowGlucoseAlarmEnabled.collectAsStateWithLifecycle()
@@ -102,78 +102,39 @@ fun SettingsAlertsScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     item {
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Notifications,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(32.dp)
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Text(
-                                    text = stringResource(R.string.settings_watch_banner_text),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                        }
+                        WatchPeriodicCard(
+                            enabled = periodicEnabled,
+                            intervalMinutes = watchAlertIntervalMinutes,
+                            onEnabledChange = viewModel::updateWatchPeriodicEnabled,
+                            onIntervalChange = viewModel::updateWatchAlertIntervalMinutes
+                        )
                     }
 
                     item {
-                        WatchNotificationModeCard(
-                            mode = watchNotificationMode,
-                            intervalMinutes = watchAlertIntervalMinutes,
-                            startMinute = watchAlertStartMinute,
-                            onModeChange = viewModel::updateWatchNotificationMode,
-                            onIntervalChange = viewModel::updateWatchAlertIntervalMinutes,
-                            onStartMinuteChange = viewModel::updateWatchAlertStartMinute,
-                            onTestNotification = {
+                        WatchSchedulesCard(
+                            schedules = watchSchedules,
+                            onAddSchedule = { showAddWatchSchedule = true },
+                            onEditSchedule = { editingWatchSchedule = it },
+                            onDeleteSchedule = viewModel::removeWatchSchedule,
+                            onToggleSchedule = { schedule, enabled ->
+                                viewModel.updateWatchSchedule(schedule.copy(isEnabled = enabled))
+                            }
+                        )
+                    }
+
+                    item {
+                        Button(
+                            onClick = {
                                 onTestNotification()
                                 scope.launch {
                                     snackbarHostState.showSnackbar(testNotificationSentMessage)
                                 }
-                            }
-                        )
-                    }
-
-                    item {
-                        SettingsSection(title = stringResource(R.string.settings_watch_active_schedules)) {
-                            Text(
-                                text = stringResource(R.string.settings_schedules_global_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    items(
-                        items = watchSchedules,
-                        key = { schedule -> "${schedule.id}_${schedule.startTime}_${schedule.daysOfWeek.hashCode()}" }
-                    ) { schedule ->
-                        ScheduleItem(
-                            schedule = schedule,
-                            onDelete = { viewModel.removeWatchSchedule(schedule) },
-                            onEdit = { editingWatchSchedule = schedule },
-                            onToggle = { viewModel.updateWatchSchedule(schedule.copy(isEnabled = it)) }
-                        )
-                    }
-
-                    item {
-                        OutlinedButton(
-                            onClick = { showAddWatchSchedule = true },
+                            },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = null)
+                            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.settings_add_watch_schedule))
+                            Text(stringResource(R.string.settings_test_notification))
                         }
                         Spacer(modifier = Modifier.height(24.dp))
                     }
@@ -293,93 +254,48 @@ fun SettingsAlertsScreen(
 }
 
 @Composable
-private fun WatchNotificationModeCard(
-    mode: WatchNotificationMode,
+private fun WatchPeriodicCard(
+    enabled: Boolean,
     intervalMinutes: Int,
-    startMinute: Int,
-    onModeChange: (WatchNotificationMode) -> Unit,
-    onIntervalChange: (Int) -> Unit,
-    onStartMinuteChange: (Int) -> Unit,
-    onTestNotification: () -> Unit
+    onEnabledChange: (Boolean) -> Unit,
+    onIntervalChange: (Int) -> Unit
 ) {
-    SettingsSection(title = stringResource(R.string.settings_watch_notifications)) {
-        val modes = listOf(
-            WatchNotificationMode.OFF to (R.string.settings_watch_mode_off to R.string.settings_watch_desc_off),
-            WatchNotificationMode.PERIODIC_ONLY to (R.string.settings_watch_mode_periodic to R.string.settings_watch_desc_periodic),
-            WatchNotificationMode.SCHEDULES_ONLY to (R.string.settings_watch_mode_schedules to R.string.settings_watch_desc_schedules),
-            WatchNotificationMode.PERIODIC_AND_SCHEDULES to (R.string.settings_watch_mode_all to R.string.settings_watch_desc_all)
+    SettingsSection(title = stringResource(R.string.settings_watch_periodic_title)) {
+        ToggleItemWithSubtitle(
+            title = stringResource(R.string.settings_watch_periodic_enable),
+            subtitle = stringResource(R.string.settings_watch_periodic_desc),
+            checked = enabled,
+            onCheckedChange = onEnabledChange
         )
 
-        modes.forEach { (modeOption, strings) ->
-            val (titleRes, descRes) = strings
-            val isSelected = mode == modeOption
+        if (enabled) {
+            HorizontalDivider(thickness = 0.5.dp)
 
-            Surface(
-                onClick = { onModeChange(modeOption) },
-                shape = RoundedCornerShape(8.dp),
-                color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
-                border = if (isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            Column {
+                Text(
+                    text = stringResource(R.string.settings_watch_quick_presets),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    RadioButton(
-                        selected = isSelected,
-                        onClick = { onModeChange(modeOption) }
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(titleRes),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = stringResource(descRes),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    val presets = listOf(5, 10, 15, 30, 60)
+                    presets.forEach { preset ->
+                        FilterChip(
+                            selected = intervalMinutes == preset,
+                            onClick = { onIntervalChange(preset) },
+                            label = { Text("$preset min") },
+                            leadingIcon = if (intervalMinutes == preset) {
+                                { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                            } else null
                         )
                     }
                 }
             }
-        }
-
-        if (mode != WatchNotificationMode.OFF) {
-            Spacer(modifier = Modifier.height(16.dp))
-            HorizontalDivider()
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = stringResource(R.string.settings_watch_quick_presets),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Presets rápidos
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                val presets = listOf(5, 10, 15, 30, 60)
-                presets.forEach { preset ->
-                    FilterChip(
-                        selected = intervalMinutes == preset,
-                        onClick = { onIntervalChange(preset) },
-                        label = { Text("$preset min") },
-                        leadingIcon = if (intervalMinutes == preset) {
-                            { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                        } else null
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
 
             NumericSettingField(
                 value = intervalMinutes,
@@ -388,34 +304,41 @@ private fun WatchNotificationModeCard(
                 min = 5,
                 max = 180
             )
+        }
+    }
+}
 
-            Spacer(modifier = Modifier.height(12.dp))
+@Composable
+private fun WatchSchedulesCard(
+    schedules: List<AlarmSchedule>,
+    onAddSchedule: () -> Unit,
+    onEditSchedule: (AlarmSchedule) -> Unit,
+    onDeleteSchedule: (AlarmSchedule) -> Unit,
+    onToggleSchedule: (AlarmSchedule, Boolean) -> Unit
+) {
+    SettingsSection(title = stringResource(R.string.settings_watch_schedules_title)) {
+        Text(
+            text = stringResource(R.string.settings_watch_schedules_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 
-            NumericSettingField(
-                value = startMinute,
-                onValueChange = onStartMinuteChange,
-                label = stringResource(R.string.settings_watch_start_minute_label),
-                min = 0,
-                max = 59
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.settings_watch_start_minute_help),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+        schedules.forEach { schedule ->
+            ScheduleItem(
+                schedule = schedule,
+                onDelete = { onDeleteSchedule(schedule) },
+                onEdit = { onEditSchedule(schedule) },
+                onToggle = { onToggleSchedule(schedule, it) }
             )
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Button(
-            onClick = onTestNotification,
+        OutlinedButton(
+            onClick = onAddSchedule,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
+            Icon(Icons.Default.Add, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.settings_test_notification))
+            Text(stringResource(R.string.settings_add_watch_schedule))
         }
     }
 }

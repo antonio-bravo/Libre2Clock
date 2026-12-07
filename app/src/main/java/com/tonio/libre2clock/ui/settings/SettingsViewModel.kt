@@ -440,6 +440,28 @@ class SettingsViewModel(
         }
     }
 
+    fun updateWatchPeriodicEnabled(enabled: Boolean) {
+        val current = watchNotificationMode.value
+        val schedulesEnabled = current == WatchNotificationMode.SCHEDULES_ONLY || current == WatchNotificationMode.PERIODIC_AND_SCHEDULES
+        updateWatchModeFromFlags(periodic = enabled, schedules = schedulesEnabled)
+    }
+
+    private fun updateWatchModeFromFlags(periodic: Boolean, schedules: Boolean) {
+        val mode = when {
+            periodic && schedules -> WatchNotificationMode.PERIODIC_AND_SCHEDULES
+            periodic -> WatchNotificationMode.PERIODIC_ONLY
+            schedules -> WatchNotificationMode.SCHEDULES_ONLY
+            else -> WatchNotificationMode.OFF
+        }
+        updateWatchNotificationMode(mode)
+    }
+
+    private fun syncWatchSchedulesMode(schedules: List<AlarmSchedule>) {
+        val current = watchNotificationMode.value
+        val periodicEnabled = current == WatchNotificationMode.PERIODIC_ONLY || current == WatchNotificationMode.PERIODIC_AND_SCHEDULES
+        updateWatchModeFromFlags(periodic = periodicEnabled, schedules = schedules.any { it.isEnabled })
+    }
+
     fun updateDemoMode(enabled: Boolean) {
         viewModelScope.launch {
             if (enabled) repository.enableDemoMode() else repository.disableDemoMode()
@@ -1139,6 +1161,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             val current = watchNotificationSchedules.value.toMutableList().apply { add(schedule) }
             preferenceManager.saveWatchNotificationSchedules(current)
+            syncWatchSchedulesMode(current)
         }
     }
 
@@ -1149,6 +1172,7 @@ class SettingsViewModel(
             if (index != -1) {
                 current[index] = schedule
                 preferenceManager.saveWatchNotificationSchedules(current)
+                syncWatchSchedulesMode(current)
             }
         }
     }
@@ -1157,6 +1181,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             val current = watchNotificationSchedules.value.toMutableList().apply { removeIf { it.id == schedule.id } }
             preferenceManager.saveWatchNotificationSchedules(current)
+            syncWatchSchedulesMode(current)
         }
     }
 

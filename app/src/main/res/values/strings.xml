@@ -289,6 +289,12 @@
     <string name="settings_watch_interval_label">Interval (minutes, 5–180)</string>
     <string name="settings_watch_start_minute_label">Start minute (0–59)</string>
     <string name="settings_watch_active_schedules">Watch Active Schedules</string>
+    <string name="settings_watch_periodic_title">Periodic Notifications</string>
+    <string name="settings_watch_periodic_enable">Enable periodic notifications</string>
+    <string name="settings_watch_periodic_desc">Sends glucose and trend to your smartwatch continuously every N minutes.</string>
+    <string name="settings_watch_schedules_title">Scheduled Notifications</string>
+    <string name="settings_watch_schedules_enable">Enable scheduled notifications</string>
+    <string name="settings_watch_schedules_desc">Sends notifications only during the time windows you configure below.</string>
     <string name="settings_schedules_global_desc">Always active (Global switch). Add a schedule to restrict.</string>
     <string name="settings_add_watch_schedule">Add Watch Schedule</string>
     <string name="settings_glucose_alarms">Glucose alarms</string>

@@ -113,6 +113,7 @@ class GlucoseForegroundService : Service() {
         val hasActiveAlerts: Boolean
             get() = watchNotificationMode != WatchNotificationMode.OFF || 
                     lowGlucoseAlarmEnabled || highGlucoseAlarmEnabled || customGlucoseAlarmEnabled ||
+                    predictiveAlarmsEnabled ||
                     parsedWatchSchedules.isNotEmpty() || parsedAlarmSchedules.isNotEmpty()
     }
 
@@ -947,7 +948,8 @@ class GlucoseForegroundService : Service() {
     }
 
     private suspend fun maybeSendPredictiveHypoAlert(measurement: GlucoseMeasurement, config: ServiceConfig) {
-        if (!config.predictiveAlarmsEnabled || !config.watchAlertsEnabled) return
+        if (!config.predictiveAlarmsEnabled) return
+        if (!isWithinAnyActiveSchedule(config.parsedAlarmSchedules)) return
 
         val now = System.currentTimeMillis()
         if (now - lastPredictiveAlarmAtMillis < GLUCOSE_ALARM_COOLDOWN_MS) return

@@ -266,24 +266,14 @@ fun ScheduleDialog(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.secondary
                     )
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
-                            value = intervalText,
-                            onValueChange = { intervalText = it },
-                            label = { Text(stringResource(R.string.settings_override_interval)) },
-                            modifier = Modifier.weight(1f),
-                            placeholder = { Text(stringResource(R.string.settings_global_placeholder)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                        )
-                        OutlinedTextField(
-                            value = startMinuteText,
-                            onValueChange = { startMinuteText = it },
-                            label = { Text(stringResource(R.string.settings_override_start_minute)) },
-                            modifier = Modifier.weight(1f),
-                            placeholder = { Text(stringResource(R.string.settings_global_placeholder)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                        )
-                    }
+                    OutlinedTextField(
+                        value = intervalText,
+                        onValueChange = { intervalText = it },
+                        label = { Text(stringResource(R.string.settings_override_interval)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text(stringResource(R.string.settings_global_placeholder)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
                 }
 
                 Text(stringResource(R.string.settings_active_days), style = MaterialTheme.typography.labelMedium)
@@ -321,7 +311,7 @@ fun ScheduleDialog(
                         daysOfWeek = selectedDays.toList(),
                         isEnabled = initialSchedule?.isEnabled ?: true,
                         intervalMinutes = intervalText.toIntOrNull(),
-                        startMinute = startMinuteText.toIntOrNull()
+                        startMinute = initialSchedule?.startMinute
                     )
                 )
             }) { Text(stringResource(R.string.settings_save)) }

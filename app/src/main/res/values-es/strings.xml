@@ -289,6 +289,12 @@
     <string name="settings_watch_interval_label">Intervalo (minutos, 5–180)</string>
     <string name="settings_watch_start_minute_label">Minuto de inicio (0–59)</string>
     <string name="settings_watch_active_schedules">Horarios Activos del Reloj</string>
+    <string name="settings_watch_periodic_title">Notificaciones Periódicas</string>
+    <string name="settings_watch_periodic_enable">Activar notificaciones periódicas</string>
+    <string name="settings_watch_periodic_desc">Envía tu glucosa y tendencia al reloj de forma continua cada N minutos.</string>
+    <string name="settings_watch_schedules_title">Notificaciones por Horario</string>
+    <string name="settings_watch_schedules_enable">Activar notificaciones por horario</string>
+    <string name="settings_watch_schedules_desc">Envía notificaciones únicamente dentro de las franjas horarias que configures.</string>
     <string name="settings_schedules_global_desc">Siempre activo (interruptor Global). Añade un horario para restringir.</string>
     <string name="settings_add_watch_schedule">Añadir Horario del Reloj</string>
     <string name="settings_glucose_alarms">Alarmas de glucosa</string>
