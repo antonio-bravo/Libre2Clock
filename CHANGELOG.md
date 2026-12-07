@@ -1,5 +1,34 @@
 # Changelog
 
+## b1d3c66 (Dec 07, 2026 11:52:18)
+reorganize watch notifications — antonio-bravo
+[detail](#b1d3c66-details)
+
+<details id='b1d3c66-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/service/GlucoseForegroundService.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsAlertsScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsComponents.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsViewModel.kt [Modified]
+- app/src/main/res/values-es/strings.xml [Modified]
+- app/src/main/res/values/strings.xml [Modified]
+</details>
+
+
+---
+## 466a1e8 (Dec 07, 2026 10:03:48)
+Update changelog — github-actions[bot]
+[detail](#466a1e8-details)
+
+<details id='466a1e8-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 656ff46 (Dec 07, 2026 11:03:33)
 fix graph start insulin — antonio-bravo
 [detail](#656ff46-details)
@@ -621,32 +650,6 @@ Update changelog — github-actions[bot]
 [detail](#708a15f-details)
 
 <details id='708a15f-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## bc8fa47 (Dec 05, 2026 00:09:24)
-code multiuse — antonio-bravo
-[detail](#bc8fa47-details)
-
-<details id='bc8fa47-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/ui/components/ShareDialog.kt [Modified]
-- app/src/main/res/values-es/strings.xml [Modified]
-- app/src/main/res/values/strings.xml [Modified]
-</details>
-
-
----
-## e4acca6 (Dec 04, 2026 22:58:06)
-Update changelog — github-actions[bot]
-[detail](#e4acca6-details)
-
-<details id='e4acca6-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
