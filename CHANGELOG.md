@@ -1,5 +1,38 @@
 # Changelog
 
+## 18fe879 (Dec 07, 2026 18:29:56)
+Improve Ui — antonio-bravo
+[detail](#18fe879-details)
+
+<details id='18fe879-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardMetricsModels.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardScreen.kt [Modified]
+- app/src/main/res/values-es/strings.xml [Modified]
+- app/src/main/res/values/strings.xml [Modified]
+- docker/frontend/src/App.tsx [Modified]
+- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
+- docker/frontend/src/components/Dashboard.tsx [Modified]
+- docker/frontend/src/lib/dashboardMetrics.ts [Modified]
+- docker/frontend/src/lib/reportCalculator.ts [Modified]
+- docker/frontend/src/types.ts [Modified]
+</details>
+
+
+---
+## 7063260 (Dec 07, 2026 10:52:32)
+Update changelog — github-actions[bot]
+[detail](#7063260-details)
+
+<details id='7063260-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## b1d3c66 (Dec 07, 2026 11:52:18)
 reorganize watch notifications — antonio-bravo
 [detail](#b1d3c66-details)
@@ -624,32 +657,6 @@ Update changelog — github-actions[bot]
 [detail](#55497bc-details)
 
 <details id='55497bc-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## c5ef329 (Dec 05, 2026 00:15:32)
-update app for multicode — antonio-bravo
-[detail](#c5ef329-details)
-
-<details id='c5ef329-details'>
-<summary>Changed files</summary>
-
-- .idea/misc.xml [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardViewModel.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsViewModel.kt [Modified]
-</details>
-
-
----
-## 708a15f (Dec 04, 2026 23:09:39)
-Update changelog — github-actions[bot]
-[detail](#708a15f-details)
-
-<details id='708a15f-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
