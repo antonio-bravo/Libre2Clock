@@ -35,6 +35,7 @@ import {
   getRawGlucoseValue
 } from '../lib/glucoseProcessor';
 import {
+  HISTORY_CACHE_VERSION,
   clearCachedGlucose,
   loadCachedGlucose,
   saveCachedGlucose,
@@ -158,11 +159,13 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     let cancelled = false;
     (async () => {
       const cutoff90dMs = Date.now() - 90 * 86400000;
+      const cutoff90dSec = Math.floor(cutoff90dMs / 1000);
       const cached = await loadCachedGlucose(effectiveUid, patientId);
       if (cancelled) return;
 
+      const isCacheValid = cached?.cacheVersion === HISTORY_CACHE_VERSION;
       let newestCachedMs = 0;
-      if (cached && cached.docs.length > 0) {
+      if (cached && cached.docs.length > 0 && isCacheValid) {
         mergeGlucoseDocs(cached.docs, false);
         for (const docItem of cached.docs) {
           const ms = getMeasurementEpochMs(docItem);
@@ -177,7 +180,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
 
       // If cache already has full 90d, only bridge the gap from newestCachedMs to now
       const stopAtMs =
-        cached?.full90dSynced && newestCachedMs > cutoff90dMs
+        isCacheValid && cached?.full90dSynced && newestCachedMs > cutoff90dMs
           ? Math.max(cutoff90dMs, newestCachedMs - 3600000)
           : cutoff90dMs;
 
@@ -187,8 +190,21 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       for (let page = 0; page < 200; page++) {
         if (cancelled) break;
         const q: Query = lastDoc
-          ? query(historyColl, orderBy('sort_epoch_ms', 'desc'), startAfter(lastDoc), limit(1000))
-          : query(historyColl, orderBy('sort_epoch_ms', 'desc'), limit(1000));
+          ? query(
+              historyColl,
+              where(documentId(), '>=', String(cutoff90dSec)),
+              where(documentId(), '<', '2000000000'),
+              orderBy(documentId(), 'desc'),
+              startAfter(lastDoc),
+              limit(1000)
+            )
+          : query(
+              historyColl,
+              where(documentId(), '>=', String(cutoff90dSec)),
+              where(documentId(), '<', '2000000000'),
+              orderBy(documentId(), 'desc'),
+              limit(1000)
+            );
         const snap = await getDocs(q);
         if (cancelled || snap.empty) break;
         const items = snap.docs.map((d) => ({

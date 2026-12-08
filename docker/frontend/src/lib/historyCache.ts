@@ -8,8 +8,11 @@ interface CachedPatientHistory {
   key: string;
   syncedAtMs: number;
   full90dSynced?: boolean;
+  cacheVersion?: number;
   docs: GlucoseMeasurement[];
 }
+
+export const HISTORY_CACHE_VERSION = 2;
 
 function openCacheDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -59,6 +62,7 @@ export async function saveCachedGlucose(
         key: `${uid}_${patientId}`,
         syncedAtMs,
         full90dSynced,
+        cacheVersion: HISTORY_CACHE_VERSION,
         docs
       } satisfies CachedPatientHistory);
       req.onsuccess = () => resolve();
