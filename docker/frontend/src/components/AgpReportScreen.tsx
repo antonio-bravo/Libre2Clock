@@ -65,20 +65,18 @@ function griBadgeColor(zone: string) {
   }
 }
 
+function formatInputDate(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) => {
   const lowThresh = settings?.lowGlucoseThreshold ?? 70;
   const highThresh = settings?.highGlucoseThreshold ?? 180;
   const [layout, setLayout] = useState<ReportLayout>('AGP_COMPLETE');
   const [days, setDays] = useState<1 | 7 | 14 | 30 | 90>(14);
   const [useCustomRange, setUseCustomRange] = useState(false);
-  const [startDate, setStartDate] = useState(() => {
-    const d = new Date(Date.now() - 14 * 86400000);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  });
-  const [endDate, setEndDate] = useState(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  });
+  const [startDate, setStartDate] = useState(() => formatInputDate(new Date(Date.now() - 14 * 86400000)));
+  const [endDate, setEndDate] = useState(() => formatInputDate(new Date()));
   const [useCalibrated, setUseCalibrated] = useState(true);
   const [showInsulinOnAgp, setShowInsulinOnAgp] = useState(true);
   const [agpVisible, setAgpVisible] = useState({
@@ -324,8 +322,12 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
                 <button
                   key={d}
                   onClick={() => {
+                    const now = new Date();
+                    const start = new Date(now.getTime() - d * 86400000);
                     setUseCustomRange(false);
                     setDays(d);
+                    setStartDate(formatInputDate(start));
+                    setEndDate(formatInputDate(now));
                   }}
                   className={`rounded-lg px-2.5 py-1 text-xs font-medium ${
                     !useCustomRange && days === d
