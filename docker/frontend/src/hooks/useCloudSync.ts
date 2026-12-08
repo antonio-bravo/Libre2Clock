@@ -87,13 +87,17 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     const { db } = services;
     const basePath = ['users', effectiveUid, 'patients', patientId] as const;
 
+    let historySyncReady = false;
+
     const unsubSettings = onSnapshot(
       doc(db, ...basePath, 'config', 'settings'),
       (snap) => {
         if (snap.exists()) {
           setSettings(snap.data() as CloudSettings);
         }
-        setSyncStatus('connected');
+        if (historySyncReady) {
+          setSyncStatus('connected');
+        }
       },
       (err) => {
         setSyncError(err.message);
@@ -108,8 +112,6 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       historyColl,
       where(documentId(), '>=', String(cutoff48hSec))
     );
-
-    let historySyncReady = false;
 
     const mergeGlucoseDocs = (
       incoming: GlucoseMeasurement[],
@@ -142,7 +144,9 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
           ...(d.data() as GlucoseMeasurement)
         }));
         mergeGlucoseDocs(items, historySyncReady, historySyncReady);
-        setSyncStatus('connected');
+        if (historySyncReady) {
+          setSyncStatus('connected');
+        }
       },
       (err) => {
         setSyncError(err.message);
@@ -160,13 +164,13 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       let newestCachedMs = 0;
       if (cached && cached.docs.length > 0) {
         mergeGlucoseDocs(cached.docs, false);
-        setSyncStatus('connected');
         for (const docItem of cached.docs) {
           const ms = getMeasurementEpochMs(docItem);
           if (ms > newestCachedMs) newestCachedMs = ms;
         }
         if (cached.full90dSynced && newestCachedMs >= cutoff48hMs) {
           historySyncReady = true;
+          setSyncStatus('connected');
           return;
         }
       }
@@ -197,9 +201,6 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         });
         accumulated.push(...inWindow);
         fetchedAny = true;
-        if (page % 5 === 4 && accumulated.length > 0) {
-          mergeGlucoseDocs(accumulated.splice(0, accumulated.length), false);
-        }
         const oldestInBatch = items[items.length - 1];
         const oldestMs = oldestInBatch ? getMeasurementEpochMs(oldestInBatch) : 0;
         if (oldestMs > 0 && oldestMs < stopAtMs) {
@@ -213,10 +214,12 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         if (accumulated.length > 0 || fetchedAny) {
           mergeGlucoseDocs(accumulated, true, true);
         }
+        setSyncStatus('connected');
       }
     })().catch((err) => {
       if (!cancelled) {
         setSyncError(`Error cargando historial 90d: ${err instanceof Error ? err.message : String(err)}`);
+        setSyncStatus('error');
       }
     });
 
