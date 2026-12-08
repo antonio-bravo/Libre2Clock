@@ -1,5 +1,31 @@
 # Changelog
 
+## e5a30ac (Dec 08, 2026 11:16:13)
+Update dependency lucide-react to v1.89.0 (#109)
+
+Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
+[detail](#e5a30ac-details)
+
+<details id='e5a30ac-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## 8182519 (Dec 07, 2026 17:36:53)
+Update changelog — github-actions[bot]
+[detail](#8182519-details)
+
+<details id='8182519-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 6b3624e (Dec 07, 2026 18:36:38)
 remove warnings — antonio-bravo
 [detail](#6b3624e-details)
@@ -635,32 +661,6 @@ Update changelog — github-actions[bot]
 [detail](#c742514-details)
 
 <details id='c742514-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 7e53428 (Dec 05, 2026 09:24:00)
-Update dependency lucide-react to v1.88.0 (#95)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#7e53428-details)
-
-<details id='7e53428-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-</details>
-
-
----
-## 91e6a7e (Dec 04, 2026 23:19:29)
-Update changelog — github-actions[bot]
-[detail](#91e6a7e-details)
-
-<details id='91e6a7e-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
