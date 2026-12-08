@@ -1,5 +1,42 @@
 # Changelog
 
+## efa3a59 (Dec 08, 2026 15:51:44)
+fix — antonio-bravo
+[detail](#efa3a59-details)
+
+<details id='efa3a59-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/ui/report/AgpChartComponent.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/report/ReportViewModel.kt [Modified]
+</details>
+
+
+---
+## 8e93004 (Dec 08, 2026 15:37:24)
+adjust glucose summary — antonio-bravo
+[detail](#8e93004-details)
+
+<details id='8e93004-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
+</details>
+
+
+---
+## f55ee84 (Dec 08, 2026 11:16:24)
+Update changelog — github-actions[bot]
+[detail](#f55ee84-details)
+
+<details id='f55ee84-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## e5a30ac (Dec 08, 2026 11:16:13)
 Update dependency lucide-react to v1.89.0 (#109)
 
@@ -614,56 +651,6 @@ docker report screen — antonio-bravo
 <summary>Changed files</summary>
 
 - docker/frontend/src/components/AgpReportScreen.tsx [Modified]
-</details>
-
-
----
-## 7927880 (Dec 05, 2026 09:53:44)
-Update changelog — github-actions[bot]
-[detail](#7927880-details)
-
-<details id='7927880-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 01eeba0 (Dec 05, 2026 10:53:29)
-docker front — antonio-bravo
-[detail](#01eeba0-details)
-
-<details id='01eeba0-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/index.html [Modified]
-- docker/frontend/package-lock.json [Modified]
-- docker/frontend/package.json [Modified]
-- docker/frontend/public/icon.svg [Deleted]
-- docker/frontend/public/manifest.webmanifest [Deleted]
-- docker/frontend/src/App.tsx [Modified]
-- docker/frontend/src/components/Dashboard.tsx [Modified]
-- docker/frontend/src/components/SettingsScreen.tsx [Modified]
-- docker/frontend/src/hooks/useCloudSync.ts [Modified]
-- docker/frontend/src/lib/__tests__/clinicalLogic.test.ts [Deleted]
-- docker/frontend/src/lib/firebase.ts [Modified]
-- docker/frontend/src/lib/historyCache.ts [Deleted]
-- docker/frontend/src/types.ts [Modified]
-- docker/frontend/tsconfig.tsbuildinfo [Modified]
-- docker/frontend/vite.config.ts [Modified]
-</details>
-
-
----
-## c742514 (Dec 05, 2026 09:24:18)
-Update changelog — github-actions[bot]
-[detail](#c742514-details)
-
-<details id='c742514-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
 </details>
 
 
