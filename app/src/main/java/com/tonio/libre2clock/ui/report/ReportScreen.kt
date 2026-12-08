@@ -569,7 +569,7 @@ private fun GlucoseStatsSection(
             )
             MetricRow(
                 label = stringResource(R.string.report_std_dev),
-                value = if (comp != null) "%.1f mg/dL (%.1f mg/dL)".format(metrics.stdDev, comp.stdDev)
+                value = if (comp != null) "%.1f (%.1f) mg/dL".format(metrics.stdDev, comp.stdDev)
                 else "%.1f mg/dL".format(metrics.stdDev),
                 onInfoClick = { onMetricHelpClick(ReportMetricHelp.SD) }
             )
