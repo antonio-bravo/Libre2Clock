@@ -1,5 +1,42 @@
 # Changelog
 
+## 5771c34 (Dec 08, 2026 18:00:08)
+ask before delete local cache — antonio-bravo
+[detail](#5771c34-details)
+
+<details id='5771c34-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/App.tsx [Modified]
+- docker/frontend/src/components/SettingsScreen.tsx [Modified]
+</details>
+
+
+---
+## 1ed5107 (Dec 08, 2026 18:00:07)
+fix sync button — antonio-bravo
+[detail](#1ed5107-details)
+
+<details id='1ed5107-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+</details>
+
+
+---
+## 8bd6b0e (Dec 08, 2026 16:26:33)
+Update changelog — github-actions[bot]
+[detail](#8bd6b0e-details)
+
+<details id='8bd6b0e-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 6b70c59 (Dec 08, 2026 17:26:18)
 sync startdate endate with buttons of 7d 14d 30d — antonio-bravo
 [detail](#6b70c59-details)
@@ -619,42 +656,6 @@ Update changelog — github-actions[bot]
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
-</details>
-
-
----
-## cc5be83 (Dec 05, 2026 11:18:25)
-fix prune docker images — antonio-bravo
-[detail](#cc5be83-details)
-
-<details id='cc5be83-details'>
-<summary>Changed files</summary>
-
-- .github/workflows/docker-publish.yml [Modified]
-</details>
-
-
----
-## f69efd6 (Dec 05, 2026 10:14:39)
-Update changelog — github-actions[bot]
-[detail](#f69efd6-details)
-
-<details id='f69efd6-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## dda3934 (Dec 05, 2026 11:14:25)
-fix docker time — antonio-bravo
-[detail](#dda3934-details)
-
-<details id='dda3934-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/hooks/useCloudSync.ts [Modified]
 </details>
 
 
