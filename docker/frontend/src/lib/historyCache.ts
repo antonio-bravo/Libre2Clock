@@ -7,6 +7,7 @@ const STORE_NAME = 'patients';
 interface CachedPatientHistory {
   key: string;
   syncedAtMs: number;
+  full90dSynced?: boolean;
   docs: GlucoseMeasurement[];
 }
 
@@ -46,7 +47,8 @@ export async function saveCachedGlucose(
   uid: string,
   patientId: string,
   docs: GlucoseMeasurement[],
-  syncedAtMs: number = Date.now()
+  syncedAtMs: number = Date.now(),
+  full90dSynced: boolean = false
 ): Promise<void> {
   try {
     const db = await openCacheDb();
@@ -56,6 +58,7 @@ export async function saveCachedGlucose(
       const req = store.put({
         key: `${uid}_${patientId}`,
         syncedAtMs,
+        full90dSynced,
         docs
       } satisfies CachedPatientHistory);
       req.onsuccess = () => resolve();
@@ -75,6 +78,21 @@ export async function clearCachedGlucose(uid: string, patientId: string): Promis
       const req = store.delete(`${uid}_${patientId}`);
       req.onsuccess = () => resolve();
       req.onerror = () => reject(req.error);
+      tx.oncomplete = () => db.close();
+      tx.onerror = () => db.close();
+    });
+  } catch {
+    // Ignore
+  }
+}
+
+export async function wipeHistoryCacheDatabase(): Promise<void> {
+  try {
+    await new Promise<void>((resolve) => {
+      const req = indexedDB.deleteDatabase(DB_NAME);
+      req.onsuccess = () => resolve();
+      req.onerror = () => resolve();
+      req.onblocked = () => resolve();
     });
   } catch {
     // Ignore

@@ -9,6 +9,7 @@ import {
   getDocs,
   limit,
   onSnapshot,
+  orderBy,
   query,
   setDoc,
   startAfter,
@@ -28,6 +29,7 @@ import {
   ShareInviteInfo
 } from '../types';
 import {
+  buildCalibrationContext,
   getCalibratedValue,
   getMeasurementEpochMs,
   getRawGlucoseValue
@@ -35,7 +37,8 @@ import {
 import {
   clearCachedGlucose,
   loadCachedGlucose,
-  saveCachedGlucose
+  saveCachedGlucose,
+  wipeHistoryCacheDatabase
 } from '../lib/historyCache';
 
 export function useCloudSync(user: User | null, patientId: string, ownerUidOverride?: string) {
@@ -99,13 +102,20 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     );
 
     const historyColl = collection(db, ...basePath, 'glucose_history');
-    const cutoff48hSec = Math.floor((Date.now() - 48 * 3600000) / 1000);
+    const cutoff48hMs = Date.now() - 48 * 3600000;
+    const cutoff48hSec = Math.floor(cutoff48hMs / 1000);
     const liveHistoryQuery = query(
       historyColl,
       where(documentId(), '>=', String(cutoff48hSec))
     );
 
-    const mergeGlucoseDocs = (incoming: GlucoseMeasurement[], persistToCache = false) => {
+    let historySyncReady = false;
+
+    const mergeGlucoseDocs = (
+      incoming: GlucoseMeasurement[],
+      persistToCache = false,
+      markFull90d = false
+    ) => {
       setRawGlucose((prev) => {
         const map = new Map<string, GlucoseMeasurement>();
         for (const item of prev) {
@@ -118,7 +128,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         }
         const merged = Array.from(map.values());
         if (persistToCache) {
-          saveCachedGlucose(effectiveUid, patientId, merged);
+          saveCachedGlucose(effectiveUid, patientId, merged, Date.now(), markFull90d || historySyncReady);
         }
         return merged;
       });
@@ -131,7 +141,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
           id: d.id,
           ...(d.data() as GlucoseMeasurement)
         }));
-        mergeGlucoseDocs(items, true);
+        mergeGlucoseDocs(items, historySyncReady, historySyncReady);
         setSyncStatus('connected');
       },
       (err) => {
@@ -140,45 +150,68 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       }
     );
 
-    // Load from IndexedDB first; only run full paginated download if local cache is empty
+    // Load from IndexedDB first; then fetch newest-first down to 90d (or cached newest timestamp)
     let cancelled = false;
     (async () => {
+      const cutoff90dMs = Date.now() - 90 * 86400000;
       const cached = await loadCachedGlucose(effectiveUid, patientId);
       if (cancelled) return;
 
+      let newestCachedMs = 0;
       if (cached && cached.docs.length > 0) {
         mergeGlucoseDocs(cached.docs, false);
         setSyncStatus('connected');
-        return;
+        for (const docItem of cached.docs) {
+          const ms = getMeasurementEpochMs(docItem);
+          if (ms > newestCachedMs) newestCachedMs = ms;
+        }
+        if (cached.full90dSynced && newestCachedMs >= cutoff48hMs) {
+          historySyncReady = true;
+          return;
+        }
       }
+
+      // If cache already has full 90d, only bridge the gap from newestCachedMs to now
+      const stopAtMs =
+        cached?.full90dSynced && newestCachedMs > cutoff90dMs
+          ? Math.max(cutoff90dMs, newestCachedMs - 3600000)
+          : cutoff90dMs;
 
       let lastDoc: QueryDocumentSnapshot | null = null;
       const accumulated: GlucoseMeasurement[] = [];
-      const fullSet: GlucoseMeasurement[] = [];
-      for (let page = 0; page < 150; page++) {
+      let fetchedAny = false;
+      for (let page = 0; page < 200; page++) {
         if (cancelled) break;
         const q: Query = lastDoc
-          ? query(historyColl, startAfter(lastDoc), limit(1000))
-          : query(historyColl, limit(1000));
+          ? query(historyColl, orderBy('sort_epoch_ms', 'desc'), startAfter(lastDoc), limit(1000))
+          : query(historyColl, orderBy('sort_epoch_ms', 'desc'), limit(1000));
         const snap = await getDocs(q);
         if (cancelled || snap.empty) break;
         const items = snap.docs.map((d) => ({
           id: d.id,
           ...(d.data() as GlucoseMeasurement)
         }));
-        accumulated.push(...items);
-        fullSet.push(...items);
-        if (page % 5 === 4) {
+        const inWindow = items.filter((item) => {
+          const ms = getMeasurementEpochMs(item);
+          return ms === 0 || ms >= cutoff90dMs;
+        });
+        accumulated.push(...inWindow);
+        fetchedAny = true;
+        if (page % 5 === 4 && accumulated.length > 0) {
           mergeGlucoseDocs(accumulated.splice(0, accumulated.length), false);
+        }
+        const oldestInBatch = items[items.length - 1];
+        const oldestMs = oldestInBatch ? getMeasurementEpochMs(oldestInBatch) : 0;
+        if (oldestMs > 0 && oldestMs < stopAtMs) {
+          break;
         }
         lastDoc = snap.docs[snap.docs.length - 1];
         if (snap.docs.length < 1000) break;
       }
       if (!cancelled) {
-        if (accumulated.length > 0) {
-          mergeGlucoseDocs(accumulated, true);
-        } else if (fullSet.length > 0) {
-          saveCachedGlucose(effectiveUid, patientId, fullSet);
+        historySyncReady = true;
+        if (accumulated.length > 0 || fetchedAny) {
+          mergeGlucoseDocs(accumulated, true, true);
         }
       }
     })().catch((err) => {
@@ -262,13 +295,27 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     };
   }, [user, effectiveUid, patientId, syncNonce]);
 
-  // Apply calibration rules to all glucose readings
+  // Apply calibration rules to all glucose readings (matching Android GlucoseProcessor.kt)
   const calibratedGlucose = useMemo(() => {
+    const activeSensor = sensorLogs.find((s) => !s.endDate && !s.isDeleted) || sensorLogs[0];
+    const activeSensorSn = activeSensor?.serialNumber ?? null;
+    const isDefaultOffset =
+      (settings.glucoseOffset ?? 0) === 0 &&
+      (!settings.glucoseOffsetRanges || settings.glucoseOffsetRanges.length === 0) &&
+      !settings.autoAdjustEnabled &&
+      (settings.autoRangeOffsetMode ?? 'OFF') === 'OFF';
+    const ctx = isDefaultOffset
+      ? null
+      : buildCalibrationContext(settings, capillaries, sensorLogs, activeSensorSn);
+
     return rawGlucose
       .map((m) => {
         const ms = getMeasurementEpochMs(m);
         const raw = getRawGlucoseValue(m);
-        const calibrated = getCalibratedValue(raw, ms, settings, capillaries);
+        const calibrated =
+          isDefaultOffset && typeof m.calibratedValue === 'number' && m.calibratedValue > 0
+            ? m.calibratedValue
+            : getCalibratedValue(raw, ms, settings, capillaries, ctx ?? undefined);
         return {
           ...m,
           sort_epoch_ms: ms,
@@ -278,7 +325,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         };
       })
       .sort((a, b) => (b.sort_epoch_ms ?? 0) - (a.sort_epoch_ms ?? 0));
-  }, [rawGlucose, settings, capillaries]);
+  }, [rawGlucose, settings, capillaries, sensorLogs]);
 
   const addInsulinDose = async (dose: Omit<InsulinDose, 'id' | 'updatedAtMs'>) => {
     const services = getFirebaseServices();
@@ -597,6 +644,11 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         setRawGlucose([]);
         setSyncNonce((n) => n + 1);
       }
+    },
+    wipeIndexedDbAndResync: async () => {
+      await wipeHistoryCacheDatabase();
+      setRawGlucose([]);
+      setSyncNonce((n) => n + 1);
     }
   };
 }

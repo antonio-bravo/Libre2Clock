@@ -18,6 +18,7 @@ import {
   Settings,
   Sliders,
   Syringe,
+  Trash2,
   UserPlus
 } from 'lucide-react';
 import { getFirebaseServices, isFirebaseConfigured } from './lib/firebase';
@@ -152,7 +153,8 @@ export function App() {
     revokeFollower,
     deleteShareInvite,
     restoreBackupPayload,
-    forceResyncHistory
+    forceResyncHistory,
+    wipeIndexedDbAndResync
   } = useCloudSync(user, patientId, followOwnerUid);
 
   // Auto-select first discovered patientId if current is 'default' and another exists
@@ -441,6 +443,32 @@ export function App() {
           <div className="flex items-center gap-2">
             {user && (
               <>
+                <button
+                  onClick={() => {
+                    void forceResyncHistory();
+                  }}
+                  disabled={syncStatus === 'syncing'}
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800 disabled:opacity-50"
+                  title="Forzar refresco completo del historial desde Firestore"
+                  aria-label="Forzar refresco completo del historial"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 text-cyan-400 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`}
+                  />
+                  <span className="hidden sm:inline">Refrescar</span>
+                </button>
+                <button
+                  onClick={() => {
+                    void wipeIndexedDbAndResync();
+                  }}
+                  disabled={syncStatus === 'syncing'}
+                  className="flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-200 transition hover:bg-amber-500/20 disabled:opacity-50"
+                  title="Borrar base de datos IndexedDB del navegador y descargar todo de nuevo"
+                  aria-label="Borrar caché IndexedDB y descargar todo de nuevo"
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-amber-400" />
+                  <span className="hidden md:inline">Borrar caché</span>
+                </button>
                 {!isReadOnly && (
                   <button
                     onClick={() =>

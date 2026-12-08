@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { calculateDoseIOB, calculateBolusSuggestion } from '../insulinProcessor';
-import { getMeasurementEpochMs, getRawGlucoseValue } from '../glucoseProcessor';
+import {
+  buildCalibrationContext,
+  getCalibratedValue,
+  getMeasurementEpochMs,
+  getRawGlucoseValue
+} from '../glucoseProcessor';
 import { calculateAndroidDashboardMetrics } from '../dashboardMetrics';
 import { calculateReportMetrics } from '../reportCalculator';
 import { computeAuditFromPairs } from '../sensorAudit';
@@ -76,6 +81,29 @@ describe('GlucoseProcessor (Epoch seconds/ms & Raw extraction)', () => {
   it('skips zero fields when extracting raw glucose value', () => {
     const m: GlucoseMeasurement = { valueInMgPerDl: 0, value: 118 };
     expect(getRawGlucoseValue(m)).toBe(118);
+  });
+
+  it('matches Android percentage-based GLOBAL/BY_RANGE calibration without double-applying autoAdjust', () => {
+    const caps: CapillaryMeasurement[] = [
+      {
+        id: 'c1',
+        value: 120,
+        sensorValue: 100,
+        delta: 20,
+        sensorSerialNumber: 'SN1',
+        timestamp: '2026-12-05T10:00:00Z',
+        updatedAtMs: 1
+      }
+    ];
+    const ms = Date.parse('2026-12-05T11:00:00Z');
+    const settings = {
+      autoRangeOffsetMode: 'GLOBAL' as const,
+      autoAdjustEnabled: true,
+      glucoseOffset: 5
+    };
+    const ctx = buildCalibrationContext(settings, caps, [], 'SN1');
+    // +20% on 150 = +30, plus manualOffset +5 = 185 (autoAdjust not double-applied)
+    expect(getCalibratedValue(150, ms, settings, caps, ctx)).toBe(185);
   });
 });
 

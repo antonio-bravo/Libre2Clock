@@ -3,7 +3,8 @@ import {
   CapillaryMeasurement,
   CloudSettings,
   GlucoseMeasurement,
-  GlucoseOffsetRange
+  GlucoseOffsetRange,
+  SensorLog
 } from '../types';
 import { parseFlexibleTimestamp } from './insulinProcessor';
 
@@ -63,16 +64,101 @@ export function getTrendArrowSymbol(arrow?: number | null): string {
   }
 }
 
-export function getCalibratedValue(
-  rawValue: number,
-  measurementMs: number,
-  settings: CloudSettings,
-  capillaries: CapillaryMeasurement[]
-): number {
-  if (rawValue <= 0) return 0;
+interface RangeOffsetEstimate {
+  offset: number;
+  percentage: number;
+  sampleCount: number;
+}
 
-  const manualOffset = settings.glucoseOffset ?? 0;
-  const userRanges: GlucoseOffsetRange[] =
+function estimateOffsetsInternal(
+  capillaries: CapillaryMeasurement[],
+  sensorFilter: (sensorVal: number) => boolean
+): RangeOffsetEstimate | null {
+  let sumPct = 0;
+  let count = 0;
+  for (const reading of capillaries) {
+    if (reading.isDeleted) continue;
+    const sensor = reading.sensorValue;
+    if (sensor === null || sensor === undefined || sensor <= 0 || !sensorFilter(sensor)) continue;
+    const relativeErrorPct = ((reading.value - sensor) / sensor) * 100.0;
+    sumPct += relativeErrorPct;
+    count++;
+  }
+  if (count === 0) return null;
+  return {
+    offset: 0,
+    percentage: sumPct / count,
+    sampleCount: count
+  };
+}
+
+function estimateOffsetsForRange(
+  range: GlucoseOffsetRange,
+  capillaries: CapillaryMeasurement[],
+  activeSensorSn?: string | null,
+  minSensorSamples: number = 5
+): RangeOffsetEstimate | null {
+  const filter = (sensor: number) =>
+    sensor >= range.min && (range.max === null || sensor < range.max);
+  const fallbackEstimate = estimateOffsetsInternal(capillaries, filter);
+
+  if (activeSensorSn && activeSensorSn.trim().length > 0) {
+    const sensorReadings = capillaries.filter((c) => c.sensorSerialNumber === activeSensorSn);
+    const sensorEstimate = estimateOffsetsInternal(sensorReadings, filter);
+    if (sensorEstimate && sensorEstimate.sampleCount > 0) {
+      const n = sensorEstimate.sampleCount;
+      const threshold = Math.max(1, minSensorSamples);
+      if (!fallbackEstimate || n >= threshold) {
+        return sensorEstimate;
+      }
+      const weightSensor = Math.min(1, Math.max(0, n / threshold));
+      const weightFallback = 1 - weightSensor;
+      return {
+        offset: Math.round(sensorEstimate.offset * weightSensor + fallbackEstimate.offset * weightFallback),
+        percentage: sensorEstimate.percentage * weightSensor + fallbackEstimate.percentage * weightFallback,
+        sampleCount: n
+      };
+    }
+  }
+
+  return fallbackEstimate;
+}
+
+function findSensorSnForTimestamp(ms: number, sensorLogs: SensorLog[]): string | null {
+  if (!sensorLogs.length || ms <= 0) return null;
+  for (const log of sensorLogs) {
+    if (log.isDeleted) continue;
+    const start = parseFlexibleTimestamp(log.startDate) ?? 0;
+    if (!start) continue;
+    const end =
+      (log.endDate ? parseFlexibleTimestamp(log.endDate) : null) ??
+      parseFlexibleTimestamp(log.expiryDate) ??
+      Number.MAX_SAFE_INTEGER;
+    if (ms >= start && ms < end) {
+      return log.serialNumber;
+    }
+  }
+  return null;
+}
+
+export interface CalibrationContext {
+  activeRanges: GlucoseOffsetRange[];
+  manualOffset: number;
+  autoAdjustEnabled: boolean;
+  mode: AutoRangeOffsetMode;
+  globalEstimate: RangeOffsetEstimate | null;
+  rangeEstimates: Map<GlucoseOffsetRange, RangeOffsetEstimate>;
+  capsByTime: Array<{ c: CapillaryMeasurement; ms: number }>;
+  sensorLogs: SensorLog[];
+}
+
+export function buildCalibrationContext(
+  settings: CloudSettings,
+  capillaries: CapillaryMeasurement[],
+  sensorLogs: SensorLog[] = [],
+  activeSensorSn?: string | null
+): CalibrationContext {
+  const activeRanges: GlucoseOffsetRange[] =
     settings.glucoseOffsetRanges && settings.glucoseOffsetRanges.length > 0
       ? settings.glucoseOffsetRanges
       : [
@@ -80,53 +166,75 @@ export function getCalibratedValue(
           { min: 70, max: 180, offset: 0, percentage: 0 },
           { min: 180, max: null, offset: 0, percentage: 0 }
         ];
+  const mode: AutoRangeOffsetMode = settings.autoRangeOffsetMode ?? 'OFF';
+  const validCaps = capillaries.filter((c) => !c.isDeleted);
+  const globalEstimate =
+    mode === 'GLOBAL' ? estimateOffsetsInternal(validCaps, () => true) : null;
+  const rangeEstimates = new Map<GlucoseOffsetRange, RangeOffsetEstimate>();
+  if (mode === 'BY_RANGE') {
+    for (const r of activeRanges) {
+      const est = estimateOffsetsForRange(r, validCaps, activeSensorSn);
+      if (est) rangeEstimates.set(r, est);
+    }
+  }
+  const capsByTime = validCaps
+    .map((c) => ({ c, ms: parseFlexibleTimestamp(c.timestamp) ?? 0 }))
+    .filter((x) => x.ms > 0)
+    .sort((a, b) => b.ms - a.ms);
 
-  const matchingRange = userRanges.find(
+  return {
+    activeRanges,
+    manualOffset: settings.glucoseOffset ?? 0,
+    autoAdjustEnabled: settings.autoAdjustEnabled ?? false,
+    mode,
+    globalEstimate,
+    rangeEstimates,
+    capsByTime,
+    sensorLogs
+  };
+}
+
+export function getCalibratedValue(
+  rawValue: number,
+  measurementMs: number,
+  settings: CloudSettings,
+  capillaries: CapillaryMeasurement[],
+  context?: CalibrationContext
+): number {
+  if (rawValue <= 0) return 0;
+
+  const ctx = context ?? buildCalibrationContext(settings, capillaries);
+  const matchingRange = ctx.activeRanges.find(
     (r) => rawValue >= r.min && (r.max === null || rawValue < r.max)
   );
 
-  const mode: AutoRangeOffsetMode = settings.autoRangeOffsetMode ?? 'OFF';
-  let rangeFixedOffset = matchingRange?.offset ?? 0;
-  let rangePctOffset = matchingRange?.percentage ?? 0;
+  const selectedEstimate =
+    ctx.mode === 'GLOBAL'
+      ? ctx.globalEstimate
+      : ctx.mode === 'BY_RANGE' && matchingRange
+        ? ctx.rangeEstimates.get(matchingRange) ?? null
+        : null;
 
-  if (mode !== 'OFF' && capillaries.length > 0) {
-    const validCaps = capillaries.filter((c) => !c.isDeleted && c.sensorValue && c.sensorValue > 0);
-    const filtered =
-      mode === 'BY_RANGE' && matchingRange
-        ? validCaps.filter(
-            (c) =>
-              c.sensorValue! >= matchingRange.min &&
-              (matchingRange.max === null || c.sensorValue! < matchingRange.max)
-          )
-        : validCaps;
+  const rangeFixedOffset = selectedEstimate ? selectedEstimate.offset : matchingRange?.offset ?? 0;
+  const pct = selectedEstimate ? selectedEstimate.percentage : matchingRange?.percentage ?? 0;
+  const rangePercentageOffset = Math.round(rawValue * (pct / 100.0));
 
-    if (filtered.length > 0) {
-      const avgDelta =
-        filtered.reduce((acc, c) => acc + (c.value - (c.sensorValue ?? c.value)), 0) /
-        filtered.length;
-      rangeFixedOffset = Math.round(avgDelta);
-      rangePctOffset = 0;
-    }
-  }
-
-  let value = rawValue + manualOffset + rangeFixedOffset;
-  if (rangePctOffset !== 0) {
-    value = Math.round(value * (1 + rangePctOffset / 100));
-  }
-
-  // Dynamic capillary adjustment within 6 hours
-  if (settings.autoAdjustEnabled && capillaries.length > 0) {
+  let autoAdjustment = 0;
+  if (ctx.autoAdjustEnabled && !selectedEstimate && measurementMs > 0 && ctx.capsByTime.length > 0) {
     const sixHoursMs = 6 * 3600 * 1000;
-    const recentCaps = capillaries
-      .filter((c) => !c.isDeleted && c.delta !== null && c.delta !== undefined)
-      .map((c) => ({ c, ms: parseFlexibleTimestamp(c.timestamp) ?? 0 }))
-      .filter((x) => x.ms > 0 && measurementMs >= x.ms && measurementMs - x.ms <= sixHoursMs)
-      .sort((a, b) => b.ms - a.ms);
-
-    if (recentCaps.length > 0) {
-      value += recentCaps[0].c.delta ?? 0;
+    const targetSensorSn = findSensorSnForTimestamp(measurementMs, ctx.sensorLogs);
+    let minDiffMs = Number.MAX_SAFE_INTEGER;
+    for (const { c, ms } of ctx.capsByTime) {
+      const diffMs = Math.abs(measurementMs - ms);
+      if (diffMs > sixHoursMs) continue;
+      if (targetSensorSn && c.sensorSerialNumber !== targetSensorSn) continue;
+      if (diffMs < minDiffMs) {
+        minDiffMs = diffMs;
+        autoAdjustment =
+          c.delta ?? (c.sensorValue !== null && c.sensorValue !== undefined ? c.value - c.sensorValue : c.value - rawValue);
+      }
     }
   }
 
-  return Math.max(20, Math.round(value));
+  return Math.max(20, rawValue + rangeFixedOffset + rangePercentageOffset + ctx.manualOffset + autoAdjustment);
 }
