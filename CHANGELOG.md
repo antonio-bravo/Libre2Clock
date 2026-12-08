@@ -1,5 +1,29 @@
 # Changelog
 
+## 6b70c59 (Dec 08, 2026 17:26:18)
+sync startdate endate with buttons of 7d 14d 30d — antonio-bravo
+[detail](#6b70c59-details)
+
+<details id='6b70c59-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
+</details>
+
+
+---
+## e40fe9b (Dec 08, 2026 15:47:35)
+Update changelog — github-actions[bot]
+[detail](#e40fe9b-details)
+
+<details id='e40fe9b-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 1745652 (Dec 08, 2026 16:47:17)
 add buttons to web — antonio-bravo
 [detail](#1745652-details)
@@ -631,30 +655,6 @@ fix docker time — antonio-bravo
 <summary>Changed files</summary>
 
 - docker/frontend/src/hooks/useCloudSync.ts [Modified]
-</details>
-
-
----
-## 5a7a33b (Dec 05, 2026 10:08:19)
-Update changelog — github-actions[bot]
-[detail](#5a7a33b-details)
-
-<details id='5a7a33b-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 5796c1c (Dec 05, 2026 11:08:06)
-docker adjust time to local time — antonio-bravo
-[detail](#5796c1c-details)
-
-<details id='5796c1c-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/lib/glucoseProcessor.ts [Modified]
 </details>
 
 
