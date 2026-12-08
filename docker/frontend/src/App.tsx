@@ -141,6 +141,7 @@ export function App() {
     discoveredPatients,
     syncStatus,
     syncError,
+    syncLoadedCount,
     isReadOnly,
     addInsulinDose,
     deleteInsulinDose,
@@ -428,7 +429,13 @@ export function App() {
                           : ''
                       })`
                     : syncStatus === 'syncing'
-                      ? 'Sincronizando...'
+                      ? `Sincronizando...${
+                          syncLoadedCount > 0
+                            ? ` (${syncLoadedCount} lect.)`
+                            : glucose.length > 0
+                              ? ` (${glucose.length} lect.)`
+                              : ''
+                        }`
                       : syncStatus === 'error'
                         ? 'Error de Sync'
                         : 'Desconectado'}
@@ -451,8 +458,8 @@ export function App() {
                   }}
                   disabled={syncStatus === 'syncing'}
                   className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800 disabled:opacity-50"
-                  title="Forzar refresco completo del historial desde Firestore"
-                  aria-label="Forzar refresco completo del historial"
+                  title="Descargar solo las lecturas que falten desde Firestore"
+                  aria-label="Descargar lecturas que falten desde Firestore"
                 >
                   <RefreshCw
                     className={`h-3.5 w-3.5 text-cyan-400 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`}
