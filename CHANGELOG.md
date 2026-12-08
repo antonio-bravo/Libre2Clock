@@ -1,5 +1,31 @@
 # Changelog
 
+## 1055f06 (Dec 08, 2026 19:54:40)
+Merge pull request #110 from antonio-bravo/renovate/vite-8.x-lockfile
+
+Update dependency vite to v8.4.2 — antonio-bravo
+[detail](#1055f06-details)
+
+<details id='1055f06-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## c5091d0 (Dec 08, 2026 18:52:53)
+Update changelog — github-actions[bot]
+[detail](#c5091d0-details)
+
+<details id='c5091d0-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 05053e2 (Dec 08, 2026 19:52:38)
 add buttons to web — antonio-bravo
 [detail](#05053e2-details)
@@ -136,6 +162,18 @@ adjust glucose summary — antonio-bravo
 <summary>Changed files</summary>
 
 - app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
+</details>
+
+
+---
+## 81834cf (Dec 08, 2026 11:16:39)
+Update dependency vite to v8.4.2 — renovate[bot]
+[detail](#81834cf-details)
+
+<details id='81834cf-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
 </details>
 
 
@@ -622,42 +660,6 @@ fix button in reports to show raw or withOffset — antonio-bravo
 <summary>Changed files</summary>
 
 - app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
-</details>
-
-
----
-## 6334b50 (Dec 05, 2026 10:26:54)
-Update changelog — github-actions[bot]
-[detail](#6334b50-details)
-
-<details id='6334b50-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 03f0811 (Dec 05, 2026 11:26:41)
-fix wired char in workflow — antonio-bravo
-[detail](#03f0811-details)
-
-<details id='03f0811-details'>
-<summary>Changed files</summary>
-
-- .github/workflows/docker-publish.yml [Modified]
-</details>
-
-
----
-## f3b4b47 (Dec 05, 2026 10:25:44)
-Update changelog — github-actions[bot]
-[detail](#f3b4b47-details)
-
-<details id='f3b4b47-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
 </details>
 
 
