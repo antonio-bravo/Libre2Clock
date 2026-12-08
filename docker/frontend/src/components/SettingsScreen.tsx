@@ -51,6 +51,7 @@ interface Props {
   onDeleteShareInvite: (code: string) => Promise<void>;
   onRestoreBackup: (payload: Record<string, unknown>) => Promise<void>;
   onForceResyncHistory: () => Promise<void>;
+  onWipeIndexedDb: () => Promise<void>;
   userEmail?: string;
   onSignOut: () => Promise<void>;
 }
@@ -80,6 +81,7 @@ export const SettingsScreen: React.FC<Props> = ({
   onDeleteShareInvite,
   onRestoreBackup,
   onForceResyncHistory,
+  onWipeIndexedDb,
   userEmail,
   onSignOut
 }) => {
@@ -92,6 +94,8 @@ export const SettingsScreen: React.FC<Props> = ({
   const [inviteInfo, setInviteInfo] = useState<{ code: string; multiUse: boolean } | null>(null);
   const [generatingInvite, setGeneratingInvite] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const [confirmWipeCache, setConfirmWipeCache] = useState(false);
+  const [wipingCache, setWipingCache] = useState(false);
 
   useEffect(() => {
     setForm({
@@ -883,6 +887,14 @@ export const SettingsScreen: React.FC<Props> = ({
             >
               Resincronizar caché 90d
             </button>
+            <button
+              type="button"
+              onClick={() => setConfirmWipeCache(true)}
+              className="flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-300 hover:bg-amber-500/20"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Borrar IndexedDB
+            </button>
           </div>
 
           <button
@@ -911,6 +923,54 @@ export const SettingsScreen: React.FC<Props> = ({
           Cerrar sesión
         </button>
       </div>
+
+      {confirmWipeCache && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-amber-500/30 bg-slate-900 p-6 shadow-2xl">
+            <div className="flex items-center gap-2.5 text-amber-300">
+              <Trash2 className="h-5 w-5" />
+              <h3 className="text-base font-semibold text-white">
+                Borrar caché IndexedDB del navegador
+              </h3>
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-slate-300">
+              Se eliminará por completo la base de datos local (<code className="text-amber-300">libre2clock_history_cache</code>) de este navegador y se volverá a descargar el historial completo de los últimos 90 días desde Firestore.
+            </p>
+            <p className="mt-2 text-xs text-slate-400">
+              No se borra ningún dato de tu cuenta ni de Firestore.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={wipingCache}
+                onClick={() => setConfirmWipeCache(false)}
+                className="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={wipingCache}
+                onClick={async () => {
+                  setWipingCache(true);
+                  try {
+                    await onWipeIndexedDb();
+                    setStatusMsg(
+                      'Base de datos IndexedDB eliminada. Descargando historial completo de 90 días desde Firestore...'
+                    );
+                  } finally {
+                    setWipingCache(false);
+                    setConfirmWipeCache(false);
+                  }
+                }}
+                className="rounded-xl bg-amber-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-400 disabled:opacity-50"
+              >
+                {wipingCache ? 'Borrando...' : 'Sí, borrar y descargar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </form>
   );
 };
