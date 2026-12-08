@@ -1,5 +1,31 @@
 # Changelog
 
+## 05053e2 (Dec 08, 2026 19:52:38)
+add buttons to web — antonio-bravo
+[detail](#05053e2-details)
+
+<details id='05053e2-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/App.tsx [Modified]
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+- docker/frontend/src/lib/historyCache.ts [Modified]
+</details>
+
+
+---
+## 3abd4f4 (Dec 08, 2026 17:00:23)
+Update changelog — github-actions[bot]
+[detail](#3abd4f4-details)
+
+<details id='3abd4f4-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 5771c34 (Dec 08, 2026 18:00:08)
 ask before delete local cache — antonio-bravo
 [detail](#5771c34-details)
@@ -629,30 +655,6 @@ Update changelog — github-actions[bot]
 [detail](#f3b4b47-details)
 
 <details id='f3b4b47-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## a64a4a0 (Dec 05, 2026 11:25:20)
-fix prune docker images — antonio-bravo
-[detail](#a64a4a0-details)
-
-<details id='a64a4a0-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/components/Dashboard.tsx [Modified]
-</details>
-
-
----
-## bee0b47 (Dec 05, 2026 10:18:40)
-Update changelog — github-actions[bot]
-[detail](#bee0b47-details)
-
-<details id='bee0b47-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
