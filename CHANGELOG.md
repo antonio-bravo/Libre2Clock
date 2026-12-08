@@ -1,5 +1,29 @@
 # Changelog
 
+## 757ecc0 (Dec 08, 2026 20:43:11)
+fix sync — antonio-bravo
+[detail](#757ecc0-details)
+
+<details id='757ecc0-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+</details>
+
+
+---
+## 5741d90 (Dec 08, 2026 19:36:13)
+Update changelog — github-actions[bot]
+[detail](#5741d90-details)
+
+<details id='5741d90-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 8b509ee (Dec 08, 2026 20:35:55)
 fix buttons — antonio-bravo
 [detail](#8b509ee-details)
@@ -630,37 +654,6 @@ improve AgpReportScreen.tsx — antonio-bravo
 <summary>Changed files</summary>
 
 - docker/frontend/src/components/AgpReportScreen.tsx [Modified]
-</details>
-
-
----
-## 5db5261 (Dec 05, 2026 17:20:12)
-Update changelog — github-actions[bot]
-[detail](#5db5261-details)
-
-<details id='5db5261-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 8127051 (Dec 05, 2026 18:19:52)
-mejoras en graficas — antonio-bravo
-[detail](#8127051-details)
-
-<details id='8127051-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/report/ReportViewModel.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/util/ReportCalculator.kt [Modified]
-- docker/README.md [Modified]
-- docker/frontend/src/App.tsx [Modified]
-- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
-- docker/frontend/src/lib/reportCalculator.ts [Modified]
-- docker/frontend/src/types.ts [Modified]
 </details>
 
 
