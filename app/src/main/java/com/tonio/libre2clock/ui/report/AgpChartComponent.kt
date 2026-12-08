@@ -1,13 +1,16 @@
 package com.tonio.libre2clock.ui.report
 
 import android.graphics.Paint
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -15,6 +18,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -97,51 +101,88 @@ fun AgpChartComponent(
             val rawPt = rawAgpData?.getOrNull(hr)
             if (pt != null) {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
                 ) {
-                    FlowRow(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = String.format(java.util.Locale.US, "%02d:00 h", hr),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Mediana: ${pt.median.roundToInt()} mg/dL",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold,
-                            color = ColorCalibratedBlue
-                        )
-                        if (pt.avgRapidU > 0) {
-                            Text(
-                                text = "Rápida: ${String.format(java.util.Locale.US, "%.1f", pt.avgRapidU)} U",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = ColorRapidCyan
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.primary
+                                ) {
+                                    Text(
+                                        text = String.format(java.util.Locale.US, "%02d:00", hr),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                                if (pt.p75 > 0) {
+                                    Text(
+                                        text = "P25–P75: ${pt.p25.roundToInt()}–${pt.p75.roundToInt()} mg/dL",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "Close",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .clip(CircleShape)
+                                    .clickable { selectedHour = null }
                             )
                         }
-                        if (pt.avgRapidIob > 0.05) {
-                            Text(
-                                text = "IOB: ${String.format(java.util.Locale.US, "%.1f", pt.avgRapidIob)} U",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = ColorIobViolet
+
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            AgpInspectChip(
+                                dotColor = ColorCalibratedBlue,
+                                label = "Mediana",
+                                value = "${pt.median.roundToInt()} mg/dL"
                             )
-                        }
-                        if (compareRawAndCalibrated && rawPt != null) {
-                            Text(
-                                text = "Raw: ${rawPt.median.roundToInt()} mg/dL",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = ColorRawOrange
-                            )
+                            if (compareRawAndCalibrated && rawPt != null) {
+                                AgpInspectChip(
+                                    dotColor = ColorRawOrange,
+                                    label = "Raw",
+                                    value = "${rawPt.median.roundToInt()} mg/dL"
+                                )
+                            }
+                            if (pt.avgRapidU > 0) {
+                                AgpInspectChip(
+                                    dotColor = ColorRapidCyan,
+                                    label = "Rápida",
+                                    value = "${String.format(java.util.Locale.US, "%.1f", pt.avgRapidU)} U"
+                                )
+                            }
+                            if (pt.avgRapidIob > 0.05) {
+                                AgpInspectChip(
+                                    dotColor = ColorIobViolet,
+                                    label = "IOB",
+                                    value = "${String.format(java.util.Locale.US, "%.1f", pt.avgRapidIob)} U"
+                                )
+                            }
                         }
                     }
                 }
@@ -622,5 +663,40 @@ private fun LegendItem(color: Color, label: String) {
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+@Composable
+private fun AgpInspectChip(
+    dotColor: Color,
+    label: String,
+    value: String
+) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .background(color = dotColor, shape = CircleShape)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = dotColor
+            )
+        }
     }
 }

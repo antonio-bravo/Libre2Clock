@@ -211,8 +211,10 @@ class ReportViewModel(
         )
 
         val filteredD = doses.filter {
-            val instant = TimestampParser.parseFlexibleInstant(it.timestamp)
-            instant != null && !instant.isBefore(startInstant) && !instant.isAfter(endInstant)
+            !it.isDeleted && run {
+                val instant = TimestampParser.parseFlexibleInstant(it.timestamp)
+                instant != null && !instant.isBefore(startInstant) && !instant.isAfter(endInstant)
+            }
         }
         filteredG to filteredD
     }.flowOn(Dispatchers.Default).shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 1)
@@ -237,7 +239,7 @@ class ReportViewModel(
             glucose = input.glucose, doses = input.doses, offset = input.offset,
             ranges = input.ranges, autoAdjustEnabled = input.autoAdjust,
             capillaries = input.capillaries, autoRangeMode = params.autoRangeMode.name,
-            extraTag = "full_report_gri_v1:${params.start}:${params.end}:${params.activeSensorSn}"
+            extraTag = "full_report_gri_v2:${params.start}:${params.end}:${params.activeSensorSn}"
         )
 
         reportCache.getOrComputeFullReport(
@@ -270,6 +272,11 @@ class ReportViewModel(
             val selectedRangeGlucose = processedGlucose.filter {
                 !it.instant.isBefore(startInstant) && !it.instant.isAfter(endInstant)
             }
+            val selectedRangeDoses = input.doses.filter { d ->
+                if (d.isDeleted) return@filter false
+                val instant = TimestampParser.parseFlexibleInstant(d.timestamp) ?: return@filter false
+                !instant.isBefore(startInstant) && !instant.isAfter(endInstant)
+            }
 
             val daysCount = (ChronoUnit.DAYS.between(params.start, params.end) + 1).toInt()
 
@@ -285,11 +292,11 @@ class ReportViewModel(
             )
 
             FullReportData(
-                metrics = ReportCalculator.calculateMetrics(selectedRangeGlucose, input.doses, daysCount, useOffset = true),
-                rawMetrics = ReportCalculator.calculateMetrics(selectedRangeGlucose, input.doses, daysCount, useOffset = false),
-                agp = ReportCalculator.calculateAgp(selectedRangeGlucose, input.doses, daysCount, zone, useOffset = true),
-                rawAgp = ReportCalculator.calculateAgp(selectedRangeGlucose, input.doses, daysCount, zone, useOffset = false),
-                dailySummaries = ReportCalculator.calculateDailySummaries(selectedRangeGlucose, input.doses, zone),
+                metrics = ReportCalculator.calculateMetrics(selectedRangeGlucose, selectedRangeDoses, daysCount, useOffset = true),
+                rawMetrics = ReportCalculator.calculateMetrics(selectedRangeGlucose, selectedRangeDoses, daysCount, useOffset = false),
+                agp = ReportCalculator.calculateAgp(selectedRangeGlucose, selectedRangeDoses, daysCount, zone, useOffset = true),
+                rawAgp = ReportCalculator.calculateAgp(selectedRangeGlucose, selectedRangeDoses, daysCount, zone, useOffset = false),
+                dailySummaries = ReportCalculator.calculateDailySummaries(selectedRangeGlucose, selectedRangeDoses, zone),
                 multiPeriodCv = multiPeriodCv
             )
         }
@@ -408,7 +415,20 @@ class ReportViewModel(
         }
 
     suspend fun exportClinicalFile(context: Context, isJson: Boolean): File? = kotlinx.coroutines.withContext(Dispatchers.IO) {
-        val (glucose, doses) = windowedData.first()
+        val (allGlucose, allDoses) = windowedData.first()
+        val zone = ZoneId.systemDefault()
+        val startInstant = _startDate.value.atStartOfDay(zone).toInstant()
+        val endInstant = _endDate.value.plusDays(1).atStartOfDay(zone).toInstant()
+        val glucose = allGlucose.filter { m ->
+            val inst = TimestampParser.parseMeasurementInstant(m)
+            inst != null && !inst.isBefore(startInstant) && !inst.isAfter(endInstant)
+        }
+        val doses = allDoses.filter { d ->
+            !d.isDeleted && run {
+                val inst = TimestampParser.parseFlexibleInstant(d.timestamp)
+                inst != null && !inst.isBefore(startInstant) && !inst.isAfter(endInstant)
+            }
+        }
         val capillaries = preferenceManager.capillaryReadings.first()
         val sensorLogs = preferenceManager.sensorLogs.first()
         val currentMetrics = reportData.value?.metrics
