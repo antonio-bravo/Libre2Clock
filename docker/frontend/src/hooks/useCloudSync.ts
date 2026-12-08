@@ -189,6 +189,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         syncMode === 'incremental' && newestCachedMs > cutoff90dMs
           ? Math.max(cutoff90dMs, newestCachedMs - 3600000)
           : cutoff90dMs;
+      const startSec = Math.floor(stopAtMs / 1000);
 
       let lastDoc: QueryDocumentSnapshot | null = null;
       const accumulated: GlucoseMeasurement[] = [];
@@ -199,17 +200,15 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         const q: Query = lastDoc
           ? query(
               historyColl,
-              where(documentId(), '>=', String(cutoff90dSec)),
+              where(documentId(), '>=', String(startSec)),
               where(documentId(), '<', '2000000000'),
-              orderBy(documentId(), 'desc'),
               startAfter(lastDoc),
               limit(1000)
             )
           : query(
               historyColl,
-              where(documentId(), '>=', String(cutoff90dSec)),
+              where(documentId(), '>=', String(startSec)),
               where(documentId(), '<', '2000000000'),
-              orderBy(documentId(), 'desc'),
               limit(1000)
             );
         const snap = await getDocs(q);
@@ -227,11 +226,6 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         totalLoaded += inWindow.length;
         if (page % 3 === 0 || snap.docs.length < 1000) {
           setSyncLoadedCount(totalLoaded);
-        }
-        const oldestInBatch = items[items.length - 1];
-        const oldestMs = oldestInBatch ? getMeasurementEpochMs(oldestInBatch) : 0;
-        if (oldestMs > 0 && oldestMs < stopAtMs) {
-          break;
         }
         lastDoc = snap.docs[snap.docs.length - 1];
         if (snap.docs.length < 1000) break;
