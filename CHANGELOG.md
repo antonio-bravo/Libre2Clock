@@ -1,5 +1,33 @@
 # Changelog
 
+## 1745652 (Dec 08, 2026 16:47:17)
+add buttons to web — antonio-bravo
+[detail](#1745652-details)
+
+<details id='1745652-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/App.tsx [Modified]
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+- docker/frontend/src/lib/__tests__/clinicalLogic.test.ts [Modified]
+- docker/frontend/src/lib/glucoseProcessor.ts [Modified]
+- docker/frontend/src/lib/historyCache.ts [Modified]
+</details>
+
+
+---
+## a2a0bea (Dec 08, 2026 14:52:03)
+Update changelog — github-actions[bot]
+[detail](#a2a0bea-details)
+
+<details id='a2a0bea-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## efa3a59 (Dec 08, 2026 15:51:44)
 fix — antonio-bravo
 [detail](#efa3a59-details)
@@ -627,30 +655,6 @@ docker adjust time to local time — antonio-bravo
 <summary>Changed files</summary>
 
 - docker/frontend/src/lib/glucoseProcessor.ts [Modified]
-</details>
-
-
----
-## 13864df (Dec 05, 2026 10:02:59)
-Update changelog — github-actions[bot]
-[detail](#13864df-details)
-
-<details id='13864df-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 8cffb65 (Dec 05, 2026 11:02:45)
-docker report screen — antonio-bravo
-[detail](#8cffb65-details)
-
-<details id='8cffb65-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
 </details>
 
 
