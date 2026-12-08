@@ -1,5 +1,30 @@
 # Changelog
 
+## 8b509ee (Dec 08, 2026 20:35:55)
+fix buttons — antonio-bravo
+[detail](#8b509ee-details)
+
+<details id='8b509ee-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/App.tsx [Modified]
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+</details>
+
+
+---
+## 239c22b (Dec 08, 2026 18:54:50)
+Update changelog — github-actions[bot]
+[detail](#239c22b-details)
+
+<details id='239c22b-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 1055f06 (Dec 08, 2026 19:54:40)
 Merge pull request #110 from antonio-bravo/renovate/vite-8.x-lockfile
 
@@ -636,30 +661,6 @@ mejoras en graficas — antonio-bravo
 - docker/frontend/src/components/AgpReportScreen.tsx [Modified]
 - docker/frontend/src/lib/reportCalculator.ts [Modified]
 - docker/frontend/src/types.ts [Modified]
-</details>
-
-
----
-## 592c79f (Dec 05, 2026 16:29:10)
-Update changelog — github-actions[bot]
-[detail](#592c79f-details)
-
-<details id='592c79f-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 1e9b737 (Dec 05, 2026 17:28:53)
-fix button in reports to show raw or withOffset — antonio-bravo
-[detail](#1e9b737-details)
-
-<details id='1e9b737-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
 </details>
 
 
