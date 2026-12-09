@@ -137,27 +137,35 @@ class GlucoseWidgetProvider : AppWidgetProvider() {
         }
 
         if (intent.action == ACTION_UPDATE_WIDGET) {
-            val pendingResult = goAsync()
             val appWidgetManager = AppWidgetManager.getInstance(context)
             val componentName = ComponentName(context, GlucoseWidgetProvider::class.java)
             val appWidgetIds = appWidgetManager.getAppWidgetIds(componentName)
-            
-            scope.launch {
-                try {
-                    for (appWidgetId in appWidgetIds) {
-                        updateAppWidgetSuspend(context, appWidgetManager, appWidgetId)
-                    }
-                } finally {
-                    pendingResult.finish()
-                }
-            }
+            updateWidgetsAsync(context, appWidgetManager, appWidgetIds)
             return
         }
         super.onReceive(context, intent)
     }
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        // Handled by onReceive
+        updateWidgetsAsync(context, appWidgetManager, appWidgetIds)
+    }
+
+    private fun updateWidgetsAsync(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray
+    ) {
+        if (appWidgetIds.isEmpty()) return
+        val pendingResult = goAsync()
+        scope.launch {
+            try {
+                for (appWidgetId in appWidgetIds) {
+                    updateAppWidgetSuspend(context, appWidgetManager, appWidgetId)
+                }
+            } finally {
+                pendingResult.finish()
+            }
+        }
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -270,9 +278,9 @@ class GlucoseWidgetProvider : AppWidgetProvider() {
             
             val trend = measurement?.trendArrow
 
-            val isStale = if (measurement != null) {
-                val instant = TimestampParser.parseMeasurementInstant(measurement)
-                java.time.Duration.between(instant, Instant.now()).toMinutes() > 15
+            val measurementInstant = measurement?.let { TimestampParser.parseMeasurementInstant(it) }
+            val isStale = if (measurementInstant != null) {
+                java.time.Duration.between(measurementInstant, Instant.now()).toMinutes() > 15
             } else true
 
             val applyStaleMode = isStale && staleIndicatorPref
@@ -303,8 +311,10 @@ class GlucoseWidgetProvider : AppWidgetProvider() {
                 views.setTextColor(R.id.tv_glucose_trend, trendColor)
                 views.setTextColor(R.id.tv_last_update, timeColor)
 
-                val instant = TimestampParser.parseMeasurementInstant(measurement)
-                views.setTextViewText(R.id.tv_last_update, syncDateFormatter.format(instant))
+                views.setTextViewText(
+                    R.id.tv_last_update,
+                    measurementInstant?.let { syncDateFormatter.format(it) } ?: "----"
+                )
             } else {
                 views.setTextViewText(R.id.tv_glucose_value, "---")
                 views.setTextViewText(R.id.tv_glucose_trend, "")

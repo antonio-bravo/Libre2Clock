@@ -405,6 +405,7 @@ class GlucoseForegroundService : Service() {
                 fetchResult.exceptionOrNull()?.let { error ->
                     eventLogger.log(LogLevel.WARNING, "ServiceSync", "Fetch failed: ${error.message}")
                 }
+                GlucoseWidgetProvider.triggerUpdate(this@GlucoseForegroundService)
             }
 
             val batteryState = getDetailedBatteryStatus(config)
