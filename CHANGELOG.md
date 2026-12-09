@@ -1,5 +1,30 @@
 # Changelog
 
+## 6942d18 (Dec 09, 2026 19:14:52)
+fix widget sync — antonio-bravo
+[detail](#6942d18-details)
+
+<details id='6942d18-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/service/GlucoseForegroundService.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/widget/GlucoseWidgetProvider.kt [Modified]
+</details>
+
+
+---
+## 98214b8 (Dec 08, 2026 19:43:28)
+Update changelog — github-actions[bot]
+[detail](#98214b8-details)
+
+<details id='98214b8-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 757ecc0 (Dec 08, 2026 20:43:11)
 fix sync — antonio-bravo
 [detail](#757ecc0-details)
@@ -630,30 +655,6 @@ docker tooltip — antonio-bravo
 - docker/frontend/src/components/AgpReportScreen.tsx [Modified]
 - docker/frontend/src/lib/reportCalculator.ts [Modified]
 - docker/frontend/src/types.ts [Modified]
-</details>
-
-
----
-## 803dec0 (Dec 05, 2026 17:34:00)
-Update changelog — github-actions[bot]
-[detail](#803dec0-details)
-
-<details id='803dec0-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 9a6a2d4 (Dec 05, 2026 18:33:43)
-improve AgpReportScreen.tsx — antonio-bravo
-[detail](#9a6a2d4-details)
-
-<details id='9a6a2d4-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
 </details>
 
 
