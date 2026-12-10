@@ -78,6 +78,12 @@ class SettingsViewModel(
     private val eventLogManager = AppContainer.provideEventLogManager(appContext)
     private val cloudSyncManager = AppContainer.provideCloudSyncManager(appContext)
     private val settingsCache = SettingsSectionCacheRepository(appContext)
+    val appUpdateManager = AppContainer.provideAppUpdateManager(appContext)
+    val appUpdateState = appUpdateManager.state
+
+    fun checkForUpdates(force: Boolean = true) {
+        appUpdateManager.checkForUpdates(force = force)
+    }
 
     private val _backupStatusMessage = MutableStateFlow<String?>(null)
     val backupStatusMessage = _backupStatusMessage.asStateFlow()

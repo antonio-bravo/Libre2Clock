@@ -38,8 +38,32 @@ fun SettingsScreen(
     val sectionPerfStats by viewModel.sectionPerfStats.collectAsStateWithLifecycle()
     val libreLinkUpEmail by viewModel.libreLinkUpEmail.collectAsStateWithLifecycle()
     val isRefreshingToken by viewModel.isRefreshingToken.collectAsStateWithLifecycle()
+    val appUpdateState by viewModel.appUpdateState.collectAsStateWithLifecycle()
 
     var showLogoutConfirmDialog by remember { mutableStateOf(false) }
+    var showUpdateDialog by remember { mutableStateOf(false) }
+    var manualCheckRequested by remember { mutableStateOf(false) }
+
+    LaunchedEffect(appUpdateState, manualCheckRequested) {
+        if (!manualCheckRequested) return@LaunchedEffect
+        when (val st = appUpdateState) {
+            is com.tonio.libre2clock.util.AppUpdateState.UpToDate -> {
+                manualCheckRequested = false
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.update_toast_up_to_date, st.currentVersion),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            is com.tonio.libre2clock.util.AppUpdateState.UpdateAvailable,
+            is com.tonio.libre2clock.util.AppUpdateState.ReadyToInstall,
+            is com.tonio.libre2clock.util.AppUpdateState.Error -> {
+                manualCheckRequested = false
+                showUpdateDialog = true
+            }
+            else -> Unit
+        }
+    }
 
     // OPTIMIZACIÓN: Memoizar las búsquedas para evitar ejecutarlas en cada recomposición
     val dashboardEnterStats = remember(sectionPerfStats) { 
@@ -188,6 +212,133 @@ fun SettingsScreen(
                 )
             }
 
+            item(key = "app_update") {
+                val buildTypeLabel = if (com.tonio.libre2clock.BuildConfig.DEBUG) "Debug" else "Release"
+                val updateDescription = when (val st = appUpdateState) {
+                    is com.tonio.libre2clock.util.AppUpdateState.Idle -> stringResource(
+                        R.string.update_settings_desc_idle,
+                        com.tonio.libre2clock.BuildConfig.VERSION_NAME,
+                        buildTypeLabel
+                    )
+                    is com.tonio.libre2clock.util.AppUpdateState.Checking -> stringResource(
+                        R.string.update_settings_desc_checking
+                    )
+                    is com.tonio.libre2clock.util.AppUpdateState.UpToDate -> stringResource(
+                        R.string.update_settings_desc_up_to_date,
+                        st.currentVersion
+                    )
+                    is com.tonio.libre2clock.util.AppUpdateState.UpdateAvailable -> stringResource(
+                        R.string.update_settings_desc_available,
+                        st.release.versionName
+                    )
+                    is com.tonio.libre2clock.util.AppUpdateState.Downloading -> stringResource(
+                        R.string.update_settings_desc_downloading
+                    )
+                    is com.tonio.libre2clock.util.AppUpdateState.ReadyToInstall -> stringResource(
+                        R.string.update_settings_desc_ready,
+                        st.release.versionName
+                    )
+                    is com.tonio.libre2clock.util.AppUpdateState.Error -> stringResource(
+                        R.string.update_settings_desc_error
+                    )
+                }
+                val hasNewUpdate = appUpdateState is com.tonio.libre2clock.util.AppUpdateState.UpdateAvailable ||
+                    appUpdateState is com.tonio.libre2clock.util.AppUpdateState.Downloading ||
+                    appUpdateState is com.tonio.libre2clock.util.AppUpdateState.ReadyToInstall
+
+                ElevatedCard(
+                    onClick = {
+                        when (appUpdateState) {
+                            is com.tonio.libre2clock.util.AppUpdateState.UpdateAvailable,
+                            is com.tonio.libre2clock.util.AppUpdateState.Downloading,
+                            is com.tonio.libre2clock.util.AppUpdateState.ReadyToInstall -> {
+                                showUpdateDialog = true
+                            }
+                            is com.tonio.libre2clock.util.AppUpdateState.Checking -> Unit
+                            else -> {
+                                manualCheckRequested = true
+                                viewModel.checkForUpdates(force = true)
+                            }
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    colors = CardDefaults.elevatedCardColors(
+                        containerColor = if (hasNewUpdate) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surface
+                        }
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .padding(16.dp)
+                            .fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = MaterialTheme.shapes.medium,
+                            color = if (hasNewUpdate) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.primaryContainer
+                            },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                if (appUpdateState is com.tonio.libre2clock.util.AppUpdateState.Checking) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(22.dp),
+                                        strokeWidth = 2.dp
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.Refresh,
+                                        contentDescription = null,
+                                        tint = if (hasNewUpdate) {
+                                            MaterialTheme.colorScheme.onPrimary
+                                        } else {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.update_settings_title),
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                text = updateDescription,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (hasNewUpdate) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
+                        if (hasNewUpdate) {
+                            Surface(
+                                shape = MaterialTheme.shapes.extraSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.update_badge_new),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             item(key = "logout_section") {
                 Spacer(modifier = Modifier.height(16.dp))
                 HorizontalDivider()
@@ -245,6 +396,14 @@ fun SettingsScreen(
                     Text(stringResource(android.R.string.cancel))
                 }
             }
+        )
+    }
+
+    if (showUpdateDialog) {
+        com.tonio.libre2clock.ui.components.AppUpdateDialog(
+            updateState = appUpdateState,
+            updateManager = viewModel.appUpdateManager,
+            onDismiss = { showUpdateDialog = false }
         )
     }
 }

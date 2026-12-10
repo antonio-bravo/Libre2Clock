@@ -850,4 +850,37 @@
     <string name="report_day_detail_legend_glucose">Glucosa (mg/dL)</string>
     <string name="report_day_detail_legend_iob">IOB activa (U)</string>
     <string name="report_day_detail_legend_rapid">Rápida inyectada (U)</string>
+
+    <!-- App Updates -->
+    <string name="update_settings_title">Actualizaciones de la App</string>
+    <string name="update_settings_desc_idle">Versión actual: %1$s (%2$s). Toca para comprobar en GitHub.</string>
+    <string name="update_settings_desc_checking">Buscando actualizaciones en GitHub…</string>
+    <string name="update_settings_desc_up_to_date">Estás en la última versión (%1$s)</string>
+    <string name="update_settings_desc_available">Nueva versión disponible: v%1$s</string>
+    <string name="update_settings_desc_downloading">Descargando actualización…</string>
+    <string name="update_settings_desc_ready">Actualización v%1$s lista para instalar</string>
+    <string name="update_settings_desc_error">No se pudo comprobar. Toca para reintentar.</string>
+    <string name="update_badge_new">NUEVA</string>
+    <string name="update_banner_title">Nueva versión disponible: v%1$s</string>
+    <string name="update_banner_desc">Actual: %1$s. Toca para descargar e instalar.</string>
+    <string name="update_banner_action">Actualizar</string>
+    <string name="update_dialog_title">Actualización Disponible</string>
+    <string name="update_dialog_version_line">Instalada: %1$s  →  Nueva: v%2$s</string>
+    <string name="update_dialog_variant_label">Elige el tipo de APK:</string>
+    <string name="update_variant_release">Release (.apk)</string>
+    <string name="update_variant_debug">Debug (_debug.apk)</string>
+    <string name="update_variant_mismatch_note">Nota: Esta variante tiene distinta firma a la app instalada (%1$s). Android puede pedir desinstalar antes.</string>
+    <string name="update_release_notes_label">Notas de la versión:</string>
+    <string name="update_downloading_progress">Descargando %1$s…</string>
+    <string name="update_downloading_bytes">%1$s / %2$s</string>
+    <string name="update_ready_message">Descarga completada (%1$s). Lista para instalar.</string>
+    <string name="update_permission_needed">Permite instalar aplicaciones desde Libre2Clock en los ajustes de Android para continuar.</string>
+    <string name="update_btn_download">Descargar y Actualizar</string>
+    <string name="update_btn_install">Instalar</string>
+    <string name="update_btn_allow_install">Permitir Instalación</string>
+    <string name="update_btn_retry">Reintentar</string>
+    <string name="update_btn_cancel_download">Cancelar Descarga</string>
+    <string name="update_btn_later">Más tarde</string>
+    <string name="update_toast_up_to_date">Ya tienes la última versión (%1$s)</string>
+    <string name="update_error_install">No se pudo abrir el instalador de paquetes.</string>
 </resources>

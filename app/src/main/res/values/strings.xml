@@ -843,4 +843,37 @@
     <string name="report_day_detail_legend_glucose">Glucose (mg/dL)</string>
     <string name="report_day_detail_legend_iob">Active IOB (U)</string>
     <string name="report_day_detail_legend_rapid">Rapid Injected (U)</string>
+
+    <!-- App Updates -->
+    <string name="update_settings_title">App Updates</string>
+    <string name="update_settings_desc_idle">Current version: %1$s (%2$s). Tap to check GitHub.</string>
+    <string name="update_settings_desc_checking">Checking for updates on GitHub…</string>
+    <string name="update_settings_desc_up_to_date">Up to date (%1$s)</string>
+    <string name="update_settings_desc_available">New version available: v%1$s</string>
+    <string name="update_settings_desc_downloading">Downloading update…</string>
+    <string name="update_settings_desc_ready">Update v%1$s ready to install</string>
+    <string name="update_settings_desc_error">Could not check updates. Tap to retry.</string>
+    <string name="update_badge_new">NEW</string>
+    <string name="update_banner_title">New version available: v%1$s</string>
+    <string name="update_banner_desc">Current: %1$s. Tap to download &amp; install.</string>
+    <string name="update_banner_action">Update</string>
+    <string name="update_dialog_title">Update Available</string>
+    <string name="update_dialog_version_line">Installed: %1$s  →  Latest: v%2$s</string>
+    <string name="update_dialog_variant_label">Select APK type:</string>
+    <string name="update_variant_release">Release (.apk)</string>
+    <string name="update_variant_debug">Debug (_debug.apk)</string>
+    <string name="update_variant_mismatch_note">Note: This build uses a different signature from the installed app (%1$s). Android may require uninstalling first.</string>
+    <string name="update_release_notes_label">Release notes:</string>
+    <string name="update_downloading_progress">Downloading %1$s…</string>
+    <string name="update_downloading_bytes">%1$s / %2$s</string>
+    <string name="update_ready_message">Download complete (%1$s). Ready to install.</string>
+    <string name="update_permission_needed">Allow installing apps from Libre2Clock in Android settings to continue.</string>
+    <string name="update_btn_download">Download &amp; Update</string>
+    <string name="update_btn_install">Install</string>
+    <string name="update_btn_allow_install">Allow Install</string>
+    <string name="update_btn_retry">Retry</string>
+    <string name="update_btn_cancel_download">Cancel Download</string>
+    <string name="update_btn_later">Later</string>
+    <string name="update_toast_up_to_date">You are already on the latest version (%1$s)</string>
+    <string name="update_error_install">Could not open the package installer.</string>
 </resources>

@@ -137,7 +137,10 @@ fun DashboardScreen(
     val followedPatients by viewModel.followedPatients.collectAsStateWithLifecycle()
     val activeFollowedPatientUid by viewModel.activeFollowedPatientUid.collectAsStateWithLifecycle()
     val followersList by viewModel.followersList.collectAsStateWithLifecycle()
+    val appUpdateState by viewModel.appUpdateState.collectAsStateWithLifecycle()
     var showShareDialog by remember { mutableStateOf(false) }
+    var showUpdateDialog by remember { mutableStateOf(false) }
+    var updateBannerDismissed by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -419,6 +422,61 @@ fun DashboardScreen(
                         }
                     }
                 }
+                val updateVersionBanner = when (val st = appUpdateState) {
+                    is com.tonio.libre2clock.util.AppUpdateState.UpdateAvailable -> st.release.versionName
+                    is com.tonio.libre2clock.util.AppUpdateState.Downloading -> st.release.versionName
+                    is com.tonio.libre2clock.util.AppUpdateState.ReadyToInstall -> st.release.versionName
+                    else -> null
+                }
+                if (updateVersionBanner != null && !updateBannerDismissed) {
+                    item(key = "app_update_banner") {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                            onClick = { showUpdateDialog = true }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Info,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.update_banner_title, updateVersionBanner),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            R.string.update_banner_desc,
+                                            com.tonio.libre2clock.BuildConfig.VERSION_NAME
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                                TextButton(onClick = { showUpdateDialog = true }) {
+                                    Text(stringResource(R.string.update_banner_action))
+                                }
+                                IconButton(onClick = { updateBannerDismissed = true }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
                 // Asistente Regla 15/15 y estado Snooze de alarmas
                 item(key = "hypo15_and_snooze") {
                     var timerNowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -687,6 +745,14 @@ fun DashboardScreen(
             onRedeemInvite = viewModel::redeemShareInvite,
             onRevokeFollower = viewModel::revokeFollower,
             onSelectPatient = viewModel::selectActiveFollowedPatient
+        )
+    }
+
+    if (showUpdateDialog) {
+        com.tonio.libre2clock.ui.components.AppUpdateDialog(
+            updateState = appUpdateState,
+            updateManager = viewModel.appUpdateManager,
+            onDismiss = { showUpdateDialog = false }
         )
     }
 }

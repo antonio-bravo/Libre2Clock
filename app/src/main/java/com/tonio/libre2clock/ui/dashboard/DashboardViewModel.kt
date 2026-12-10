@@ -437,6 +437,8 @@ class DashboardViewModel(
     }
 
     private val cloudSyncManager = AppContainer.provideCloudSyncManager(androidContext)
+    val appUpdateManager = AppContainer.provideAppUpdateManager(androidContext)
+    val appUpdateState = appUpdateManager.state
 
     val followersList: StateFlow<List<FollowerInfo>> = cloudSyncManager.getFollowers()
         .stateIn(viewModelScope, subscribedSharing, emptyList())
@@ -524,6 +526,7 @@ class DashboardViewModel(
     // --- 8. Background Sync ---
     init {
         checkBatteryOptimization()
+        appUpdateManager.checkForUpdates(force = false)
         viewModelScope.launch {
             while (true) {
                 try {
