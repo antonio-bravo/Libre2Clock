@@ -1,5 +1,31 @@
 # Changelog
 
+## 08f6d49 (Dec 10, 2026 05:04:34)
+Update dependency com.google.firebase:firebase-bom to v35.3.0 (#111)
+
+Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
+[detail](#08f6d49-details)
+
+<details id='08f6d49-details'>
+<summary>Changed files</summary>
+
+- gradle/libs.versions.toml [Modified]
+</details>
+
+
+---
+## bcef802 (Dec 09, 2026 18:15:26)
+Update changelog — github-actions[bot]
+[detail](#bcef802-details)
+
+<details id='bcef802-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 6942d18 (Dec 09, 2026 19:14:52)
 fix widget sync — antonio-bravo
 [detail](#6942d18-details)
@@ -629,32 +655,6 @@ fix divisor 24h in graph — antonio-bravo
 
 - docker/frontend/src/components/AgpReportScreen.tsx [Modified]
 - docker/frontend/src/lib/reportCalculator.ts [Modified]
-</details>
-
-
----
-## 90e06ee (Dec 05, 2026 17:48:37)
-Update changelog — github-actions[bot]
-[detail](#90e06ee-details)
-
-<details id='90e06ee-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## c49c1b2 (Dec 05, 2026 18:48:18)
-docker tooltip — antonio-bravo
-[detail](#c49c1b2-details)
-
-<details id='c49c1b2-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
-- docker/frontend/src/lib/reportCalculator.ts [Modified]
-- docker/frontend/src/types.ts [Modified]
 </details>
 
 
