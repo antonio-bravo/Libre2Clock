@@ -1,5 +1,40 @@
 # Changelog
 
+## 96f4ba1 (Dec 10, 2026 10:00:01)
+add autoupdate — antonio-bravo
+[detail](#96f4ba1-details)
+
+<details id='96f4ba1-details'>
+<summary>Changed files</summary>
+
+- app/src/main/AndroidManifest.xml [Modified]
+- app/src/main/java/com/tonio/libre2clock/di/AppContainer.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/components/AppUpdateDialog.kt [Deleted]
+- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardViewModel.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsViewModel.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/util/AppUpdateManager.kt [Deleted]
+- app/src/main/res/values-es/strings.xml [Modified]
+- app/src/main/res/values/strings.xml [Modified]
+- app/src/main/res/xml/file_paths.xml [Modified]
+- app/src/test/java/com/tonio/libre2clock/util/AppUpdateManagerTest.kt [Deleted]
+</details>
+
+
+---
+## 5e5fc17 (Dec 10, 2026 05:04:48)
+Update changelog — github-actions[bot]
+[detail](#5e5fc17-details)
+
+<details id='5e5fc17-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 08f6d49 (Dec 10, 2026 05:04:34)
 Update dependency com.google.firebase:firebase-bom to v35.3.0 (#111)
 
@@ -630,31 +665,6 @@ improve graph — antonio-bravo
 - docker/frontend/src/components/AgpReportScreen.tsx [Modified]
 - docker/frontend/src/lib/reportCalculator.ts [Modified]
 - docker/frontend/src/types.ts [Modified]
-</details>
-
-
----
-## 706a65f (Dec 05, 2026 18:08:02)
-Update changelog — github-actions[bot]
-[detail](#706a65f-details)
-
-<details id='706a65f-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## cd09146 (Dec 05, 2026 19:07:42)
-fix divisor 24h in graph — antonio-bravo
-[detail](#cd09146-details)
-
-<details id='cd09146-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
-- docker/frontend/src/lib/reportCalculator.ts [Modified]
 </details>
 
 
