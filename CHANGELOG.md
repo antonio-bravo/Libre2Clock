@@ -1,5 +1,31 @@
 # Changelog
 
+## a910a16 (Dec 11, 2026 05:12:05)
+Update Gradle to v9.9.4 (#113)
+
+Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
+[detail](#a910a16-details)
+
+<details id='a910a16-details'>
+<summary>Changed files</summary>
+
+- gradle/wrapper/gradle-wrapper.properties [Modified]
+</details>
+
+
+---
+## ef41765 (Dec 10, 2026 09:00:18)
+Update changelog — github-actions[bot]
+[detail](#ef41765-details)
+
+<details id='ef41765-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 96f4ba1 (Dec 10, 2026 10:00:01)
 add autoupdate — antonio-bravo
 [detail](#96f4ba1-details)
@@ -631,40 +657,6 @@ adjust Avg Glucose, GMI, GRI, Variability (CV), Standard Deviation (SD), Active 
 - app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
 - app/src/main/res/values-es/strings.xml [Modified]
 - app/src/main/res/values/strings.xml [Modified]
-</details>
-
-
----
-## dfa080c (Dec 05, 2026 19:52:31)
-Update changelog — github-actions[bot]
-[detail](#dfa080c-details)
-
-<details id='dfa080c-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 494b725 (Dec 05, 2026 20:52:12)
-improve graph — antonio-bravo
-[detail](#494b725-details)
-
-<details id='494b725-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/ui/dashboard/TrendGraph.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/icons/CustomIcons.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/report/AgpChartComponent.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/report/ReportViewModel.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/util/ReportCalculator.kt [Modified]
-- app/src/main/res/values-es/strings.xml [Modified]
-- app/src/main/res/values/strings.xml [Modified]
-- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
-- docker/frontend/src/lib/reportCalculator.ts [Modified]
-- docker/frontend/src/types.ts [Modified]
 </details>
 
 
