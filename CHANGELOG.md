@@ -1,5 +1,31 @@
 # Changelog
 
+## 9979761 (Dec 12, 2026 12:33:32)
+Update dependency lucide-react to v1.91.0 (#114)
+
+Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
+[detail](#9979761-details)
+
+<details id='9979761-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## f069d12 (Dec 12, 2026 00:44:15)
+Update changelog — github-actions[bot]
+[detail](#f069d12-details)
+
+<details id='f069d12-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 2410584 (Dec 12, 2026 00:43:57)
 Update dependency firebase to v13.5.0 (#112)
 
@@ -629,30 +655,6 @@ web sensor outstanding d h m — antonio-bravo
 
 - docker/frontend/src/components/Dashboard.tsx [Modified]
 - docker/frontend/src/components/SensorLogsScreen.tsx [Modified]
-</details>
-
-
----
-## f21adda (Dec 06, 2026 11:03:18)
-Update changelog — github-actions[bot]
-[detail](#f21adda-details)
-
-<details id='f21adda-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 1e94ddc (Dec 06, 2026 12:03:00)
-corregido MetricRow en ReportScreen.kt — antonio-bravo
-[detail](#1e94ddc-details)
-
-<details id='1e94ddc-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
 </details>
 
 
