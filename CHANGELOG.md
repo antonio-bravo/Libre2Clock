@@ -1,5 +1,31 @@
 # Changelog
 
+## 2410584 (Dec 12, 2026 00:43:57)
+Update dependency firebase to v13.5.0 (#112)
+
+Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
+[detail](#2410584-details)
+
+<details id='2410584-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## b45351a (Dec 11, 2026 05:12:18)
+Update changelog — github-actions[bot]
+[detail](#b45351a-details)
+
+<details id='b45351a-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## a910a16 (Dec 11, 2026 05:12:05)
 Update Gradle to v9.9.4 (#113)
 
@@ -627,36 +653,6 @@ corregido MetricRow en ReportScreen.kt — antonio-bravo
 <summary>Changed files</summary>
 
 - app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
-</details>
-
-
----
-## 3181804 (Dec 06, 2026 12:03:00)
-Leyenda superior de la gráfica AGP y bloques horarios Botón Avanzado: Registro Diario y vista de detalle diario — antonio-bravo
-[detail](#3181804-details)
-
-<details id='3181804-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/ui/report/AgpChartComponent.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/report/ReportViewModel.kt [Modified]
-- app/src/main/res/values-es/strings.xml [Modified]
-- app/src/main/res/values/strings.xml [Modified]
-</details>
-
-
----
-## 0c98095 (Dec 06, 2026 12:03:00)
-adjust Avg Glucose, GMI, GRI, Variability (CV), Standard Deviation (SD), Active Sensor and time in range — antonio-bravo
-[detail](#0c98095-details)
-
-<details id='0c98095-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
-- app/src/main/res/values-es/strings.xml [Modified]
-- app/src/main/res/values/strings.xml [Modified]
 </details>
 
 
