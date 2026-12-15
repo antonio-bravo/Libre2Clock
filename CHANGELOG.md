@@ -1,5 +1,31 @@
 # Changelog
 
+## 9e75658 (Dec 15, 2026 04:58:24)
+Update dependency @types/react to v19.3.4 (#116)
+
+Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
+[detail](#9e75658-details)
+
+<details id='9e75658-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## b19d2f4 (Dec 15, 2026 00:09:46)
+Update changelog — github-actions[bot]
+[detail](#b19d2f4-details)
+
+<details id='b19d2f4-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## a41f68d (Dec 15, 2026 00:09:35)
 Update dependency vite to v8.4.3 (#115)
 
@@ -629,33 +655,6 @@ adjust box avg insulin — antonio-bravo
 <summary>Changed files</summary>
 
 - docker/frontend/src/components/AgpReportScreen.tsx [Modified]
-</details>
-
-
----
-## c91c5bf (Dec 06, 2026 19:44:47)
-Update changelog — github-actions[bot]
-[detail](#c91c5bf-details)
-
-<details id='c91c5bf-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## a4550a8 (Dec 06, 2026 20:44:32)
-fix graph insulin consumption — antonio-bravo
-[detail](#a4550a8-details)
-
-<details id='a4550a8-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
-- docker/frontend/src/lib/insulinProcessor.ts [Modified]
-- docker/frontend/src/lib/reportCalculator.ts [Modified]
-- docker/frontend/src/types.ts [Modified]
 </details>
 
 
