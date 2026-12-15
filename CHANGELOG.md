@@ -1,5 +1,31 @@
 # Changelog
 
+## a41f68d (Dec 15, 2026 00:09:35)
+Update dependency vite to v8.4.3 (#115)
+
+Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
+[detail](#a41f68d-details)
+
+<details id='a41f68d-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## bea3b82 (Dec 12, 2026 12:33:53)
+Update changelog — github-actions[bot]
+[detail](#bea3b82-details)
+
+<details id='bea3b82-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 9979761 (Dec 12, 2026 12:33:32)
 Update dependency lucide-react to v1.91.0 (#114)
 
@@ -630,31 +656,6 @@ fix graph insulin consumption — antonio-bravo
 - docker/frontend/src/lib/insulinProcessor.ts [Modified]
 - docker/frontend/src/lib/reportCalculator.ts [Modified]
 - docker/frontend/src/types.ts [Modified]
-</details>
-
-
----
-## 9fcea41 (Dec 06, 2026 15:06:14)
-Update changelog — github-actions[bot]
-[detail](#9fcea41-details)
-
-<details id='9fcea41-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## ad859e4 (Dec 06, 2026 16:06:00)
-web sensor outstanding d h m — antonio-bravo
-[detail](#ad859e4-details)
-
-<details id='ad859e4-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/components/Dashboard.tsx [Modified]
-- docker/frontend/src/components/SensorLogsScreen.tsx [Modified]
 </details>
 
 
