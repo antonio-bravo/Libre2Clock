@@ -1,5 +1,31 @@
 # Changelog
 
+## f58dc45 (Dec 16, 2026 18:58:48)
+Update dependency vite to v8.4.4 (#118)
+
+Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
+[detail](#f58dc45-details)
+
+<details id='f58dc45-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## fc7d974 (Dec 16, 2026 00:50:58)
+Update changelog — github-actions[bot]
+[detail](#fc7d974-details)
+
+<details id='fc7d974-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 15a5f84 (Dec 16, 2026 00:50:48)
 Update dependency firebase to v13.5.1 (#117)
 
@@ -631,32 +657,6 @@ fix graph web — antonio-bravo
 <summary>Changed files</summary>
 
 - docker/frontend/src/components/AgpReportScreen.tsx [Modified]
-</details>
-
-
----
-## 93bb8d8 (Dec 06, 2026 20:25:55)
-Update changelog — github-actions[bot]
-[detail](#93bb8d8-details)
-
-<details id='93bb8d8-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 34c9327 (Dec 06, 2026 21:25:40)
-fix graph — antonio-bravo
-[detail](#34c9327-details)
-
-<details id='34c9327-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
-- docker/frontend/src/lib/reportCalculator.ts [Modified]
-- docker/frontend/src/types.ts [Modified]
 </details>
 
 
