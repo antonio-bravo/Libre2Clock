@@ -1,5 +1,31 @@
 # Changelog
 
+## 15a5f84 (Dec 16, 2026 00:50:48)
+Update dependency firebase to v13.5.1 (#117)
+
+Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
+[detail](#15a5f84-details)
+
+<details id='15a5f84-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## 0d77f14 (Dec 15, 2026 04:58:35)
+Update changelog — github-actions[bot]
+[detail](#0d77f14-details)
+
+<details id='0d77f14-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 9e75658 (Dec 15, 2026 04:58:24)
 Update dependency @types/react to v19.3.4 (#116)
 
@@ -631,30 +657,6 @@ fix graph — antonio-bravo
 - docker/frontend/src/components/AgpReportScreen.tsx [Modified]
 - docker/frontend/src/lib/reportCalculator.ts [Modified]
 - docker/frontend/src/types.ts [Modified]
-</details>
-
-
----
-## 612724b (Dec 06, 2026 19:47:53)
-Update changelog — github-actions[bot]
-[detail](#612724b-details)
-
-<details id='612724b-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## f34aaf8 (Dec 06, 2026 20:47:38)
-adjust box avg insulin — antonio-bravo
-[detail](#f34aaf8-details)
-
-<details id='f34aaf8-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
 </details>
 
 
