@@ -1,5 +1,32 @@
 # Changelog
 
+## a937179 (Dec 17, 2026 19:40:13)
+refresh dependencies and update agent design and skill — antonio-bravo
+[detail](#a937179-details)
+
+<details id='a937179-details'>
+<summary>Changed files</summary>
+
+- .agent/skills/libre2clock-dev/SKILL.md [Modified]
+- .github/workflows/build-release.yml [Modified]
+- AGENTS.md [Modified]
+- DESIGN.md [Modified]
+</details>
+
+
+---
+## 5e52431 (Dec 17, 2026 18:30:00)
+Update changelog — github-actions[bot]
+[detail](#5e52431-details)
+
+<details id='5e52431-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 09965fd (Dec 17, 2026 19:29:23)
 add increase 20% when is almost to finish + IA.md — antonio-bravo
 [detail](#09965fd-details)
@@ -635,35 +662,6 @@ Improve Ui — antonio-bravo
 - docker/frontend/src/lib/dashboardMetrics.ts [Modified]
 - docker/frontend/src/lib/reportCalculator.ts [Modified]
 - docker/frontend/src/types.ts [Modified]
-</details>
-
-
----
-## 7063260 (Dec 07, 2026 10:52:32)
-Update changelog — github-actions[bot]
-[detail](#7063260-details)
-
-<details id='7063260-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## b1d3c66 (Dec 07, 2026 11:52:18)
-reorganize watch notifications — antonio-bravo
-[detail](#b1d3c66-details)
-
-<details id='b1d3c66-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/service/GlucoseForegroundService.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsAlertsScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsComponents.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsViewModel.kt [Modified]
-- app/src/main/res/values-es/strings.xml [Modified]
-- app/src/main/res/values/strings.xml [Modified]
 </details>
 
 
