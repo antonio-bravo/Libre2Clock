@@ -90,6 +90,10 @@
     <string name="calc_breakdown_label">(HC: %1$.2f + Corr: %2$.2f)</string>
     <string name="calc_basal_expiring_warning" formatted="false">¡La basal está terminando! Se aplica ajuste del +20%.</string>
     <string name="calc_basal_expiring_warning_short" formatted="false">Basal terminando: +20% aplicado</string>
+    <string name="calc_basal_boost_checkbox_title" formatted="false">Basal terminando (+20%)</string>
+    <string name="calc_basal_boost_subtitle_active" formatted="false">Dosis real: %1$s U (+%2$s U)</string>
+    <string name="calc_basal_boost_subtitle_inactive" formatted="false">Ajuste desactivado · Mostrando dosis real</string>
+    <string name="calc_suggested_bolus_title">Dosis Sugerida</string>
 
     <string name="settings_advanced_insulin">Ajustes Avanzados de Insulina</string>
     <string name="settings_rapid_duration">Duración Rápida (HH:mm)</string>

@@ -1,6 +1,7 @@
 package com.tonio.libre2clock.ui.insulin
 
 import androidx.compose.animation.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -381,19 +382,35 @@ fun BolusCalculatorCard(
 
     // OPTIMIZACIÓN: Derivación de estado en lugar de LaunchedEffect para el slider
     val carbsFloat = carbsText.toFloatOrNull() ?: 0f
+    var applyBasalBoost by remember(isBasalExpiringSoon) { mutableStateOf(isBasalExpiringSoon) }
 
-    val suggestedResults = remember(carbsText, glucoseText, tdi, isBasalExpiringSoon, isf, targetGlucose, icConstant, icRatioOverride, rapidIOB, deductIobForBolus) {
+    val suggestedResults = remember(carbsText, glucoseText, tdi, applyBasalBoost, isf, targetGlucose, icConstant, icRatioOverride, rapidIOB, deductIobForBolus) {
         val carbs = carbsText.toDoubleOrNull() ?: 0.0
         val cleanText = glucoseText.replace(" ", "")
         val glucoseParts = cleanText.replace(")", "").split("(")
         val realG = glucoseParts.getOrNull(0)?.toIntOrNull() ?: 0
         val calG = glucoseParts.getOrNull(1)?.toIntOrNull() ?: realG
 
-        val breakdownReal = InsulinProcessor.getSuggestedBolusDetailed(carbs, realG, targetGlucose, tdi, icConstant, isf, isBasalExpiringSoon, rapidIOB, deductIobForBolus, icRatioOverride)
+        val breakdownReal = InsulinProcessor.getSuggestedBolusDetailed(carbs, realG, targetGlucose, tdi, icConstant, isf, applyBasalBoost, rapidIOB, deductIobForBolus, icRatioOverride)
         val breakdownCal = if (calG == realG) breakdownReal else
-            InsulinProcessor.getSuggestedBolusDetailed(carbs, calG, targetGlucose, tdi, icConstant, isf, isBasalExpiringSoon, rapidIOB, deductIobForBolus, icRatioOverride)
+            InsulinProcessor.getSuggestedBolusDetailed(carbs, calG, targetGlucose, tdi, icConstant, isf, applyBasalBoost, rapidIOB, deductIobForBolus, icRatioOverride)
 
         Triple(realG, calG, breakdownReal to breakdownCal)
+    }
+
+    val baseSuggestedResults = remember(carbsText, glucoseText, tdi, isBasalExpiringSoon, isf, targetGlucose, icConstant, icRatioOverride, rapidIOB, deductIobForBolus) {
+        if (!isBasalExpiringSoon) return@remember null
+        val carbs = carbsText.toDoubleOrNull() ?: 0.0
+        val cleanText = glucoseText.replace(" ", "")
+        val glucoseParts = cleanText.replace(")", "").split("(")
+        val realG = glucoseParts.getOrNull(0)?.toIntOrNull() ?: 0
+        val calG = glucoseParts.getOrNull(1)?.toIntOrNull() ?: realG
+
+        val baseReal = InsulinProcessor.getSuggestedBolusDetailed(carbs, realG, targetGlucose, tdi, icConstant, isf, false, rapidIOB, deductIobForBolus, icRatioOverride)
+        val baseCal = if (calG == realG) baseReal else
+            InsulinProcessor.getSuggestedBolusDetailed(carbs, calG, targetGlucose, tdi, icConstant, isf, false, rapidIOB, deductIobForBolus, icRatioOverride)
+
+        baseReal to baseCal
     }
 
     val capillaryReadings by viewModel.capillaryReadings.collectAsStateWithLifecycle()
@@ -462,14 +479,16 @@ fun BolusCalculatorCard(
 
             Spacer(modifier = Modifier.height(8.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Checkbox(
                     checked = deductIobForBolus,
                     onCheckedChange = { viewModel.updateDeductIobForBolus(it) }
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.calc_deduct_iob_label, rapidIOB),
@@ -484,20 +503,30 @@ fun BolusCalculatorCard(
                 }
             }
 
+            val (realG, calG, breakdowns) = suggestedResults
+            val (bReal, bCal) = breakdowns
+            val isDual = realG != calG && realG > 0
+
             if (isBasalExpiringSoon) {
-                Text(
-                    text = stringResource(R.string.calc_basal_expiring_warning),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.padding(top = 8.dp)
+                val fmt2 = { v: Double -> String.format(Locale.US, "%.2f", Math.floor(v * 100) / 100.0) }
+                val fmtDual = { r: Double, c: Double ->
+                    if (isDual) "${fmt2(r)}(${fmt2(c)})" else fmt2(r)
+                }
+                val baseR = baseSuggestedResults?.first?.total ?: bReal.total
+                val baseC = baseSuggestedResults?.second?.total ?: bCal.total
+                val surR = maxOf(0.0, bReal.total - baseR)
+                val surC = maxOf(0.0, bCal.total - baseC)
+
+                Spacer(modifier = Modifier.height(8.dp))
+                BasalBoostCheckboxCard(
+                    checked = applyBasalBoost,
+                    onCheckedChange = { applyBasalBoost = it },
+                    baseUnitsStr = fmtDual(baseR, baseC),
+                    surchargeStr = fmtDual(surR, surC)
                 )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-            
-            val (realG, calG, breakdowns) = suggestedResults
-            val (bReal, bCal) = breakdowns
-            val isDual = realG != calG && realG > 0
             
             val formatValue = { v: Double -> (Math.floor(v * 100) / 100.0) }
             val suggestedText = if (isDual) {
@@ -557,6 +586,7 @@ fun BolusCalculatorCard(
                         currentGlucose = currentGlucose,
                         capillaryReadings = capillaryReadings,
                         isBasalExpiringSoon = isBasalExpiringSoon,
+                        initialBasalBoost = applyBasalBoost,
                         rapidIOB = rapidIOB,
                         deductIobForBolus = deductIobForBolus,
                         onDeductIobChange = viewModel::updateDeductIobForBolus,
@@ -615,7 +645,7 @@ fun BolusCalculatorCard(
                             text = stringResource(R.string.calc_breakdown_corr_detail, if (useCalibratedForAlarms && isDual) calG else realG, targetGlucose, isf, activeBreakdown.correctionDose),
                             style = MaterialTheme.typography.bodySmall
                         )
-                        if (isBasalExpiringSoon) {
+                        if (applyBasalBoost) {
                             val basalSurcharge = (activeBreakdown.carbDose + activeBreakdown.correctionDose) * 0.20
                             Text(
                                 text = stringResource(R.string.calc_breakdown_basal_detail, basalSurcharge),
@@ -1082,6 +1112,7 @@ fun InsulinDoseDialog(
     currentGlucose: GlucoseMeasurement? = null,
     capillaryReadings: List<com.tonio.libre2clock.data.model.CapillaryMeasurement> = emptyList(),
     isBasalExpiringSoon: Boolean = false,
+    initialBasalBoost: Boolean = isBasalExpiringSoon,
     rapidIOB: Double = 0.0,
     deductIobForBolus: Boolean = false,
     onDeductIobChange: ((Boolean) -> Unit)? = null,
@@ -1093,6 +1124,7 @@ fun InsulinDoseDialog(
     var carbsText by remember { mutableStateOf(initialDose?.carbs?.toString() ?: "") }
     var type by remember { mutableStateOf(initialDose?.type ?: InsulinType.RAPID) }
     var localDeductIob by remember(deductIobForBolus) { mutableStateOf(deductIobForBolus) }
+    var applyBasalBoost by remember(initialBasalBoost) { mutableStateOf(initialBasalBoost) }
     var isEditingGlucose by remember { mutableStateOf(false) }
 
     val focusManager = LocalFocusManager.current
@@ -1114,7 +1146,7 @@ fun InsulinDoseDialog(
     }
     var customGlucoseText by remember { mutableStateOf(initialGlucoseStr) }
 
-    val computedSuggestedUnits = remember(customGlucoseText, carbsText, tdi, icConstant, icRatioOverride, isf, targetGlucose, isBasalExpiringSoon, rapidIOB, localDeductIob, suggestedUnits) {
+    val computeSuggestedPair = { boost: Boolean ->
         val carbs = carbsText.toDoubleOrNull() ?: 0.0
         val cleanText = customGlucoseText.replace(" ", "")
         val glucoseParts = cleanText.replace(")", "").split("(")
@@ -1122,18 +1154,31 @@ fun InsulinDoseDialog(
         val calG = glucoseParts.getOrNull(1)?.toIntOrNull() ?: realG
 
         if (realG > 0 && tdi > 0 && isf != null && isf > 0) {
-            val bReal = InsulinProcessor.getSuggestedBolusDetailed(carbs, realG, targetGlucose, tdi, icConstant, isf, isBasalExpiringSoon, rapidIOB, localDeductIob, icRatioOverride)
-            val bCal = if (calG == realG) bReal else InsulinProcessor.getSuggestedBolusDetailed(carbs, calG, targetGlucose, tdi, icConstant, isf, isBasalExpiringSoon, rapidIOB, localDeductIob, icRatioOverride)
+            val bReal = InsulinProcessor.getSuggestedBolusDetailed(carbs, realG, targetGlucose, tdi, icConstant, isf, boost, rapidIOB, localDeductIob, icRatioOverride)
+            val bCal = if (calG == realG) bReal else InsulinProcessor.getSuggestedBolusDetailed(carbs, calG, targetGlucose, tdi, icConstant, isf, boost, rapidIOB, localDeductIob, icRatioOverride)
             Pair(bReal.total, bCal.total)
         } else if (suggestedUnits != null) {
-            val baseRaw = suggestedUnits
-            val baseCal = suggestedUnitsCal ?: suggestedUnits
+            val factor = when {
+                isBasalExpiringSoon && !boost -> 1.0 / 1.20
+                !isBasalExpiringSoon && boost -> 1.20
+                else -> 1.0
+            }
+            val baseRaw = suggestedUnits * factor
+            val baseCal = (suggestedUnitsCal ?: suggestedUnits) * factor
             val finalRaw = if (localDeductIob && rapidIOB > 0) maxOf(0.0, baseRaw - rapidIOB) else baseRaw
             val finalCal = if (localDeductIob && rapidIOB > 0) maxOf(0.0, baseCal - rapidIOB) else baseCal
             Pair(finalRaw, finalCal)
         } else {
             null
         }
+    }
+
+    val computedSuggestedUnits = remember(customGlucoseText, carbsText, tdi, icConstant, icRatioOverride, isf, targetGlucose, applyBasalBoost, isBasalExpiringSoon, rapidIOB, localDeductIob, suggestedUnits, suggestedUnitsCal) {
+        computeSuggestedPair(applyBasalBoost)
+    }
+
+    val baseSuggestedUnits = remember(customGlucoseText, carbsText, tdi, icConstant, icRatioOverride, isf, targetGlucose, isBasalExpiringSoon, rapidIOB, localDeductIob, suggestedUnits, suggestedUnitsCal) {
+        computeSuggestedPair(false)
     }
 
     val unitsEntered = unitsText.toDoubleOrNull() ?: 0.0
@@ -1196,20 +1241,11 @@ fun InsulinDoseDialog(
                     .fillMaxWidth()
                     .verticalScroll(scrollState)
             ) {
-                if (isBasalExpiringSoon) {
-                    Text(
-                        text = stringResource(R.string.calc_basal_expiring_warning_short),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                }
-
                 if (type == InsulinType.RAPID) {
                     computedSuggestedUnits?.let { (rawUnits, calUnits) ->
                         val rawVal = maxOf(0.0, rawUnits)
                         val calVal = maxOf(0.0, calUnits)
-                        val isDual = rawVal != calVal && rawVal > 0
+                        val isDual = rawVal != calVal && (rawVal > 0 || calVal > 0)
 
                         val unitsStr = if (isDual) {
                             String.format(Locale.US, "%.2f(%.2f)", formatValue(rawVal), formatValue(calVal))
@@ -1225,34 +1261,49 @@ fun InsulinDoseDialog(
 
                         // CABECERA COMPACTA DE BOLO
                         Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
-                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                                 // Fila 1: Unidades sugeridas + Botón Usar
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = stringResource(R.string.calc_suggested_bolus_dual, unitsStr),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    TextButton(
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = stringResource(R.string.calc_suggested_bolus_title),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        AnimatedContent(
+                                            targetState = unitsStr,
+                                            transitionSpec = { fadeIn() togetherWith fadeOut() },
+                                            label = "dialog_suggested_units_anim"
+                                        ) { animatedUnits ->
+                                            Text(
+                                                text = "$animatedUnits U",
+                                                style = MaterialTheme.typography.titleLarge,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
+                                    FilledTonalButton(
                                         onClick = {
                                             val unitsToUse = calVal
                                             unitsText = String.format(Locale.US, "%.2f", formatValue(unitsToUse))
                                         },
-                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                                        modifier = Modifier.height(28.dp)
+                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                                        modifier = Modifier.height(34.dp)
                                     ) {
                                         Text(stringResource(R.string.insulin_use_suggested), fontWeight = FontWeight.Bold)
                                     }
                                 }
+
+                                Spacer(modifier = Modifier.height(4.dp))
 
                                 // Fila 2: Glucosa usada para el cálculo y FS + Botón Editar
                                 Row(
@@ -1310,7 +1361,7 @@ fun InsulinDoseDialog(
                                             placeholder = { Text(stringResource(R.string.insulin_placeholder_real_offset)) },
                                             singleLine = true,
                                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                                            keyboardActions = KeyboardActions(onDone = { 
+                                            keyboardActions = KeyboardActions(onDone = {
                                                 focusManager.clearFocus()
                                                 isEditingGlucose = false
                                             })
@@ -1318,7 +1369,7 @@ fun InsulinDoseDialog(
                                         latestCapillary?.let { cap ->
                                             Spacer(modifier = Modifier.height(4.dp))
                                             AssistChip(
-                                                onClick = { 
+                                                onClick = {
                                                     customGlucoseText = cap.value.toString()
                                                     isEditingGlucose = false
                                                 },
@@ -1331,7 +1382,30 @@ fun InsulinDoseDialog(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+
+                    // CHECKBOX DE +20% POR BASAL TERMINANDO (SIEMPRE VISIBLE EN RÁPIDA, MARCADO AUTO SI BASAL EXPIRA)
+                    if (computedSuggestedUnits != null) {
+                        val boostedRaw = maxOf(0.0, computedSuggestedUnits.first)
+                        val boostedCal = maxOf(0.0, computedSuggestedUnits.second)
+                        val baseRaw = maxOf(0.0, baseSuggestedUnits?.first ?: boostedRaw)
+                        val baseCal = maxOf(0.0, baseSuggestedUnits?.second ?: boostedCal)
+                        val surRaw = maxOf(0.0, boostedRaw - baseRaw)
+                        val surCal = maxOf(0.0, boostedCal - baseCal)
+                        val isDualBase = baseRaw != baseCal && (baseRaw > 0 || baseCal > 0)
+                        val fmt2 = { v: Double -> String.format(Locale.US, "%.2f", formatValue(v)) }
+                        val fmtDual = { r: Double, c: Double ->
+                            if (isDualBase) "${fmt2(r)}(${fmt2(c)})" else fmt2(r)
+                        }
+
+                        BasalBoostCheckboxCard(
+                            checked = applyBasalBoost,
+                            onCheckedChange = { applyBasalBoost = it },
+                            baseUnitsStr = fmtDual(baseRaw, baseCal),
+                            surchargeStr = fmtDual(surRaw, surCal)
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
                     }
 
                     // CHECKBOX DE DEDUCIR INSULINA ACTIVA (SIEMPRE DISPONIBLE)
@@ -1344,7 +1418,7 @@ fun InsulinDoseDialog(
                                     localDeductIob = !localDeductIob
                                     onDeductIobChange(localDeductIob)
                                 }
-                                .padding(vertical = 2.dp)
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
                             Checkbox(
                                 checked = localDeductIob,
@@ -1353,7 +1427,7 @@ fun InsulinDoseDialog(
                                     onDeductIobChange(it)
                                 }
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = stringResource(R.string.calc_deduct_iob_label, rapidIOB),
                                 style = MaterialTheme.typography.labelSmall,
@@ -1449,6 +1523,53 @@ fun InsulinDoseDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
         }
     )
+}
+
+@Composable
+private fun BasalBoostCheckboxCard(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    baseUnitsStr: String,
+    surchargeStr: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = if (checked) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
+        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        shape = RoundedCornerShape(10.dp),
+        border = if (checked) BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f)) else null,
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+        ) {
+            Checkbox(
+                checked = checked,
+                onCheckedChange = onCheckedChange
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.calc_basal_boost_checkbox_title),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = if (checked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = if (checked) {
+                        stringResource(R.string.calc_basal_boost_subtitle_active, baseUnitsStr, surchargeStr)
+                    } else {
+                        stringResource(R.string.calc_basal_boost_subtitle_inactive)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
 }
 
 @Composable

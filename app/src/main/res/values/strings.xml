@@ -91,6 +91,10 @@
     <string name="calc_breakdown_label">(Carbs: %1$.2f + Corr: %2$.2f)</string>
     <string name="calc_basal_expiring_warning" formatted="false">Basal is expiring soon! Applied +20% adjustment.</string>
     <string name="calc_basal_expiring_warning_short" formatted="false">Basal expiring: +20% applied</string>
+    <string name="calc_basal_boost_checkbox_title" formatted="false">Basal expiring soon (+20%)</string>
+    <string name="calc_basal_boost_subtitle_active" formatted="false">Real dose: %1$s U (+%2$s U)</string>
+    <string name="calc_basal_boost_subtitle_inactive" formatted="false">Adjustment off · Showing real dose</string>
+    <string name="calc_suggested_bolus_title">Suggested Dose</string>
 
     <string name="settings_advanced_insulin">Advanced Insulin Setup</string>
     <string name="settings_rapid_duration">Rapid Duration (HH:mm)</string>
