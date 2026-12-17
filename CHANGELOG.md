@@ -1,5 +1,31 @@
 # Changelog
 
+## 5295b3f (Dec 17, 2026 19:43:15)
+Merge pull request #121 from antonio-bravo/renovate/ksp-monorepo
+
+Update dependency com.google.devtools.ksp to v2.3.16 — antonio-bravo
+[detail](#5295b3f-details)
+
+<details id='5295b3f-details'>
+<summary>Changed files</summary>
+
+- gradle/libs.versions.toml [Modified]
+</details>
+
+
+---
+## ff379fe (Dec 17, 2026 18:43:03)
+Update changelog — github-actions[bot]
+[detail](#ff379fe-details)
+
+<details id='ff379fe-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 6eb7909 (Dec 17, 2026 19:42:47)
 Merge pull request #119 from antonio-bravo/renovate/lucide-monorepo
 
@@ -22,6 +48,18 @@ Update dependency lucide-react to v1.94.0 — renovate[bot]
 <summary>Changed files</summary>
 
 - docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## bb5427a (Dec 17, 2026 18:41:19)
+Update dependency com.google.devtools.ksp to v2.3.16 — renovate[bot]
+[detail](#bb5427a-details)
+
+<details id='bb5427a-details'>
+<summary>Changed files</summary>
+
+- gradle/libs.versions.toml [Modified]
 </details>
 
 
@@ -613,44 +651,6 @@ Update dependency vite to v8.4.2 — renovate[bot]
 <summary>Changed files</summary>
 
 - docker/frontend/package-lock.json [Modified]
-</details>
-
-
----
-## f55ee84 (Dec 08, 2026 11:16:24)
-Update changelog — github-actions[bot]
-[detail](#f55ee84-details)
-
-<details id='f55ee84-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## e5a30ac (Dec 08, 2026 11:16:13)
-Update dependency lucide-react to v1.89.0 (#109)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#e5a30ac-details)
-
-<details id='e5a30ac-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-</details>
-
-
----
-## 8182519 (Dec 07, 2026 17:36:53)
-Update changelog — github-actions[bot]
-[detail](#8182519-details)
-
-<details id='8182519-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
 </details>
 
 
