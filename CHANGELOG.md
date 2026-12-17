@@ -1,5 +1,36 @@
 # Changelog
 
+## 09965fd (Dec 17, 2026 19:29:23)
+add increase 20% when is almost to finish + IA.md — antonio-bravo
+[detail](#09965fd-details)
+
+<details id='09965fd-details'>
+<summary>Changed files</summary>
+
+- .agent/skills/compose-ui-design/SKILL.md [Deleted]
+- .agent/skills/insulin-bolus-safety/SKILL.md [Deleted]
+- .agent/skills/libre2clock-dev/SKILL.md [Deleted]
+- AGENTS.md [Deleted]
+- DESIGN.md [Deleted]
+- app/src/main/java/com/tonio/libre2clock/ui/insulin/InsulinScreen.kt [Modified]
+- app/src/main/res/values-es/strings.xml [Modified]
+- app/src/main/res/values/strings.xml [Modified]
+</details>
+
+
+---
+## 1933217 (Dec 17, 2026 10:57:51)
+Update changelog — github-actions[bot]
+[detail](#1933217-details)
+
+<details id='1933217-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 22654d5 (Dec 17, 2026 10:57:22)
 Update dependency androidx.core:core-ktx to v1.20.0 (#120)
 
@@ -633,32 +664,6 @@ reorganize watch notifications — antonio-bravo
 - app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsViewModel.kt [Modified]
 - app/src/main/res/values-es/strings.xml [Modified]
 - app/src/main/res/values/strings.xml [Modified]
-</details>
-
-
----
-## 466a1e8 (Dec 07, 2026 10:03:48)
-Update changelog — github-actions[bot]
-[detail](#466a1e8-details)
-
-<details id='466a1e8-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 656ff46 (Dec 07, 2026 11:03:33)
-fix graph start insulin — antonio-bravo
-[detail](#656ff46-details)
-
-<details id='656ff46-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
-- docker/frontend/src/lib/reportCalculator.ts [Modified]
-- docker/frontend/src/types.ts [Modified]
 </details>
 
 
