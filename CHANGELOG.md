@@ -1,5 +1,43 @@
 # Changelog
 
+## 6eb7909 (Dec 17, 2026 19:42:47)
+Merge pull request #119 from antonio-bravo/renovate/lucide-monorepo
+
+Update dependency lucide-react to v1.94.0 — antonio-bravo
+[detail](#6eb7909-details)
+
+<details id='6eb7909-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## 4db3af7 (Dec 17, 2026 18:41:44)
+Update dependency lucide-react to v1.94.0 — renovate[bot]
+[detail](#4db3af7-details)
+
+<details id='4db3af7-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## f3a57ef (Dec 17, 2026 18:40:48)
+Update changelog — github-actions[bot]
+[detail](#f3a57ef-details)
+
+<details id='f3a57ef-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## a937179 (Dec 17, 2026 19:40:13)
 refresh dependencies and update agent design and skill — antonio-bravo
 [detail](#a937179-details)
@@ -613,55 +651,6 @@ Update changelog — github-actions[bot]
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
-</details>
-
-
----
-## 6b3624e (Dec 07, 2026 18:36:38)
-remove warnings — antonio-bravo
-[detail](#6b3624e-details)
-
-<details id='6b3624e-details'>
-<summary>Changed files</summary>
-
-- app/build.gradle.kts [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardViewModel.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/report/ReportViewModel.kt [Modified]
-</details>
-
-
----
-## 5649c94 (Dec 07, 2026 17:30:16)
-Update changelog — github-actions[bot]
-[detail](#5649c94-details)
-
-<details id='5649c94-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 18fe879 (Dec 07, 2026 18:29:56)
-Improve Ui — antonio-bravo
-[detail](#18fe879-details)
-
-<details id='18fe879-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardMetricsModels.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardScreen.kt [Modified]
-- app/src/main/res/values-es/strings.xml [Modified]
-- app/src/main/res/values/strings.xml [Modified]
-- docker/frontend/src/App.tsx [Modified]
-- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
-- docker/frontend/src/components/Dashboard.tsx [Modified]
-- docker/frontend/src/lib/dashboardMetrics.ts [Modified]
-- docker/frontend/src/lib/reportCalculator.ts [Modified]
-- docker/frontend/src/types.ts [Modified]
 </details>
 
 
