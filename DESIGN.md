@@ -62,3 +62,10 @@ When stacking checkbox cards/rows (e.g., `BasalBoostCheckboxCard` above `Deduct 
 - Wrap dialog body in `Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState))` so small screens never clip content.
 - Keep primary action (`OK` / `Update`) and `Cancel` in `AlertDialog` button slots.
 - Pair numeric fields (`Units (U)`, `Carbs (g)`) side-by-side in a `Row` with `spacedBy(8.dp)` and `KeyboardType.Decimal`.
+
+---
+
+## 5. Pre-Push UI & Lint Hygiene
+- Avoid hardcoded user-facing strings in composables; always use `stringResource(R.string.*)` with EN + ES entries.
+- Provide `contentDescription` on standalone interactive `Icon`s (use `null` only for decorative icons paired with visible text).
+- Check `./gradlew lintDebug` before pushing to catch Compose modifier, accessibility, or resource-formatting warnings early.

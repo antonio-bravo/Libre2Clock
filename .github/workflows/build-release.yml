@@ -99,6 +99,7 @@ jobs:
             --no-daemon \
             --no-configuration-cache \
             --no-parallel \
+            --refresh-dependencies \
             -Djava.awt.headless=true \
             -Dkotlin.daemon.enabled=false \
             -Pkotlin.incremental=false \

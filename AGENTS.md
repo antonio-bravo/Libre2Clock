@@ -38,9 +38,24 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 
 # Run specific insulin/glucose processor tests
 ./gradlew testDebugUnitTest --tests "com.tonio.libre2clock.GlucoseAndInsulinProcessorTest"
+
+# Pre-push lint & release mapping checks
+./gradlew lintDebug
+./gradlew :app:produceReleaseComposeMapping
 ```
 
 > **Note**: Gradle may require running outside the sandbox (`BypassSandbox: true`) if `~/.gradle/wrapper/dists` lock files are restricted.
+> **CI / GitHub Actions Note**: `.github/workflows/build-release.yml` uses `--refresh-dependencies` so `cache: gradle` never gets stuck on stale negative lookups (e.g., `org.jetbrains.kotlin:compose-group-mapping` during `produceReleaseComposeMapping`).
+
+---
+
+## 3. Pre-Push Verification Checklist
+
+Before pushing changes to `main` or triggering a release workflow:
+1. **Compile & Unit Tests**: `./gradlew compileDebugKotlin testDebugUnitTest` passes with 0 errors.
+2. **Lint Warnings & Errors**: Run `./gradlew lintDebug` (inspect `app/build/reports/lint-results-debug.txt` for new warnings/errors).
+3. **Release Build Sanity**: If dependencies, AGP/Kotlin versions, or ProGuard/Compose config changed, run `./gradlew :app:produceReleaseComposeMapping` locally.
+4. **Bilingual Parity**: Confirm every new string exists in both `values/strings.xml` and `values-es/strings.xml`.
 
 ---
 
