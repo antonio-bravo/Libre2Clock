@@ -1,5 +1,31 @@
 # Changelog
 
+## 22654d5 (Dec 17, 2026 10:57:22)
+Update dependency androidx.core:core-ktx to v1.20.0 (#120)
+
+Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
+[detail](#22654d5-details)
+
+<details id='22654d5-details'>
+<summary>Changed files</summary>
+
+- gradle/libs.versions.toml [Modified]
+</details>
+
+
+---
+## eecca0b (Dec 16, 2026 18:59:00)
+Update changelog — github-actions[bot]
+[detail](#eecca0b-details)
+
+<details id='eecca0b-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## f58dc45 (Dec 16, 2026 18:58:48)
 Update dependency vite to v8.4.4 (#118)
 
@@ -633,30 +659,6 @@ fix graph start insulin — antonio-bravo
 - docker/frontend/src/components/AgpReportScreen.tsx [Modified]
 - docker/frontend/src/lib/reportCalculator.ts [Modified]
 - docker/frontend/src/types.ts [Modified]
-</details>
-
-
----
-## 1bf1ab5 (Dec 06, 2026 20:44:21)
-Update changelog — github-actions[bot]
-[detail](#1bf1ab5-details)
-
-<details id='1bf1ab5-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 88dc3a9 (Dec 06, 2026 21:44:04)
-fix graph web — antonio-bravo
-[detail](#88dc3a9-details)
-
-<details id='88dc3a9-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
 </details>
 
 
