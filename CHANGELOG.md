@@ -1,5 +1,31 @@
 # Changelog
 
+## 7861369 (Dec 18, 2026 17:26:40)
+update insulin screen high — antonio-bravo
+[detail](#7861369-details)
+
+<details id='7861369-details'>
+<summary>Changed files</summary>
+
+- .agent/skills/compose-ui-design/SKILL.md [Modified]
+- DESIGN.md [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/insulin/InsulinScreen.kt [Modified]
+</details>
+
+
+---
+## 7f490cc (Dec 18, 2026 11:04:17)
+Update changelog — github-actions[bot]
+[detail](#7f490cc-details)
+
+<details id='7f490cc-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 9933818 (Dec 18, 2026 11:04:04)
 Update dependency typescript to ~7.1.0 (#122)
 
@@ -629,31 +655,6 @@ add buttons to web — antonio-bravo
 - docker/frontend/src/lib/__tests__/clinicalLogic.test.ts [Modified]
 - docker/frontend/src/lib/glucoseProcessor.ts [Modified]
 - docker/frontend/src/lib/historyCache.ts [Modified]
-</details>
-
-
----
-## a2a0bea (Dec 08, 2026 14:52:03)
-Update changelog — github-actions[bot]
-[detail](#a2a0bea-details)
-
-<details id='a2a0bea-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## efa3a59 (Dec 08, 2026 15:51:44)
-fix — antonio-bravo
-[detail](#efa3a59-details)
-
-<details id='efa3a59-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/ui/report/AgpChartComponent.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/report/ReportViewModel.kt [Modified]
 </details>
 
 
