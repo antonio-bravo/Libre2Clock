@@ -1,5 +1,32 @@
 # Changelog
 
+## 9933818 (Dec 18, 2026 11:04:04)
+Update dependency typescript to ~7.1.0 (#122)
+
+Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
+[detail](#9933818-details)
+
+<details id='9933818-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+- docker/frontend/package.json [Modified]
+</details>
+
+
+---
+## 46dd607 (Dec 17, 2026 18:43:54)
+Update changelog — github-actions[bot]
+[detail](#46dd607-details)
+
+<details id='46dd607-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 5295b3f (Dec 17, 2026 19:43:15)
 Merge pull request #121 from antonio-bravo/renovate/ksp-monorepo
 
@@ -627,30 +654,6 @@ fix — antonio-bravo
 
 - app/src/main/java/com/tonio/libre2clock/ui/report/AgpChartComponent.kt [Modified]
 - app/src/main/java/com/tonio/libre2clock/ui/report/ReportViewModel.kt [Modified]
-</details>
-
-
----
-## 8e93004 (Dec 08, 2026 15:37:24)
-adjust glucose summary — antonio-bravo
-[detail](#8e93004-details)
-
-<details id='8e93004-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
-</details>
-
-
----
-## 81834cf (Dec 08, 2026 11:16:39)
-Update dependency vite to v8.4.2 — renovate[bot]
-[detail](#81834cf-details)
-
-<details id='81834cf-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
 </details>
 
 
