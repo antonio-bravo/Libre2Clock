@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tonio.libre2clock.R
@@ -1234,7 +1235,12 @@ fun InsulinDoseDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (initialDose == null) R.string.add_insulin_dose else R.string.edit_insulin_dose)) },
+        title = {
+            Text(
+                text = stringResource(if (initialDose == null) R.string.add_insulin_dose else R.string.edit_insulin_dose),
+                style = MaterialTheme.typography.titleLarge
+            )
+        },
         text = {
             Column(
                 modifier = Modifier
@@ -1265,7 +1271,7 @@ fun InsulinDoseDialog(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
                                 // Fila 1: Unidades sugeridas + Botón Usar
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -1285,7 +1291,7 @@ fun InsulinDoseDialog(
                                         ) { animatedUnits ->
                                             Text(
                                                 text = "$animatedUnits U",
-                                                style = MaterialTheme.typography.titleLarge,
+                                                style = MaterialTheme.typography.titleMedium,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.primary
                                             )
@@ -1296,14 +1302,14 @@ fun InsulinDoseDialog(
                                             val unitsToUse = calVal
                                             unitsText = String.format(Locale.US, "%.2f", formatValue(unitsToUse))
                                         },
-                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                                        modifier = Modifier.height(34.dp)
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                        modifier = Modifier.height(30.dp)
                                     ) {
                                         Text(stringResource(R.string.insulin_use_suggested), fontWeight = FontWeight.Bold)
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(2.dp))
 
                                 // Fila 2: Glucosa usada para el cálculo y FS + Botón Editar
                                 Row(
@@ -1324,7 +1330,7 @@ fun InsulinDoseDialog(
                                     TextButton(
                                         onClick = { isEditingGlucose = !isEditingGlucose },
                                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-                                        modifier = Modifier.height(26.dp)
+                                        modifier = Modifier.height(24.dp)
                                     ) {
                                         Icon(
                                             imageVector = if (isEditingGlucose) Icons.Default.Close else Icons.Default.Edit,
@@ -1346,7 +1352,7 @@ fun InsulinDoseDialog(
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.padding(top = 2.dp)
+                                        modifier = Modifier.padding(top = 1.dp)
                                     )
                                 }
 
@@ -1382,7 +1388,7 @@ fun InsulinDoseDialog(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
                     }
 
                     // CHECKBOX DE +20% POR BASAL TERMINANDO (SIEMPRE VISIBLE EN RÁPIDA, MARCADO AUTO SI BASAL EXPIRA)
@@ -1405,7 +1411,7 @@ fun InsulinDoseDialog(
                             baseUnitsStr = fmtDual(baseRaw, baseCal),
                             surchargeStr = fmtDual(surRaw, surCal)
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
                     }
 
                     // CHECKBOX DE DEDUCIR INSULINA ACTIVA (SIEMPRE DISPONIBLE)
@@ -1418,15 +1424,17 @@ fun InsulinDoseDialog(
                                     localDeductIob = !localDeductIob
                                     onDeductIobChange(localDeductIob)
                                 }
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
-                            Checkbox(
-                                checked = localDeductIob,
-                                onCheckedChange = {
-                                    localDeductIob = it
-                                    onDeductIobChange(it)
-                                }
-                            )
+                            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                                Checkbox(
+                                    checked = localDeductIob,
+                                    onCheckedChange = {
+                                        localDeductIob = it
+                                        onDeductIobChange(it)
+                                    }
+                                )
+                            }
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = stringResource(R.string.calc_deduct_iob_label, rapidIOB),
@@ -1459,7 +1467,7 @@ fun InsulinDoseDialog(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 // Selector de Fecha y Hora (Idéntico al original)
                 DateHourMinuteInput(
@@ -1472,16 +1480,33 @@ fun InsulinDoseDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
-                // Selector de Tipo de Insulina (Idéntico al original)
-                Text(text = stringResource(R.string.insulin_type_label), style = MaterialTheme.typography.labelMedium)
+                // Selector compacto de Tipo de Insulina
+                Text(text = stringResource(R.string.insulin_type_label), style = MaterialTheme.typography.labelSmall)
+                Spacer(modifier = Modifier.height(2.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = type == InsulinType.RAPID, onClick = { type = InsulinType.RAPID })
-                    Text(stringResource(R.string.insulin_rapid_label))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable { type = InsulinType.RAPID }.padding(vertical = 2.dp)
+                    ) {
+                        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                            RadioButton(selected = type == InsulinType.RAPID, onClick = { type = InsulinType.RAPID })
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(stringResource(R.string.insulin_rapid_label), style = MaterialTheme.typography.bodyMedium)
+                    }
                     Spacer(modifier = Modifier.width(16.dp))
-                    RadioButton(selected = type == InsulinType.SLOW, onClick = { type = InsulinType.SLOW })
-                    Text(stringResource(R.string.insulin_slow_label))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable { type = InsulinType.SLOW }.padding(vertical = 2.dp)
+                    ) {
+                        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                            RadioButton(selected = type == InsulinType.SLOW, onClick = { type = InsulinType.SLOW })
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(stringResource(R.string.insulin_slow_label), style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
         },
@@ -1544,12 +1569,14 @@ private fun BasalBoostCheckboxCard(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
         ) {
-            Checkbox(
-                checked = checked,
-                onCheckedChange = onCheckedChange
-            )
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                Checkbox(
+                    checked = checked,
+                    onCheckedChange = onCheckedChange
+                )
+            }
             Spacer(modifier = Modifier.width(6.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(

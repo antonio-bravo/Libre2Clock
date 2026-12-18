@@ -58,8 +58,11 @@ When stacking checkbox cards/rows (e.g., `BasalBoostCheckboxCard` above `Deduct 
 
 ---
 
-## 4. Dialog Ergonomics (`AlertDialog`)
+## 4. Dialog Ergonomics & Keyboard (IME) Safety (`AlertDialog`)
 - Wrap dialog body in `Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState))` so small screens never clip content.
+- **Keep `Cancel` / `OK` visible with the soft keyboard open**:
+  - Inside full-row `.clickable` items (`Checkbox` or `RadioButton` rows), wrap the Material 3 `Checkbox` / `RadioButton` in `CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified)` so M3's 48dp per-control padding does not bloat dialog height.
+  - Use compact vertical padding (`4.dp`–`6.dp`) between sections and `style = MaterialTheme.typography.titleLarge` on dialog titles.
 - Keep primary action (`OK` / `Update`) and `Cancel` in `AlertDialog` button slots.
 - Pair numeric fields (`Units (U)`, `Carbs (g)`) side-by-side in a `Row` with `spacedBy(8.dp)` and `KeyboardType.Decimal`.
 
