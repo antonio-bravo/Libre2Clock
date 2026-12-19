@@ -1,5 +1,31 @@
 # Changelog
 
+## 3af235a (Dec 19, 2026 15:01:58)
+Merge pull request #123 from antonio-bravo/renovate/jetpack-compose-and-androidx-ui
+
+Update dependency androidx.activity:activity-compose to v1.13.1 — antonio-bravo
+[detail](#3af235a-details)
+
+<details id='3af235a-details'>
+<summary>Changed files</summary>
+
+- gradle/libs.versions.toml [Modified]
+</details>
+
+
+---
+## f3b5abc (Dec 19, 2026 14:01:06)
+Update changelog — github-actions[bot]
+[detail](#f3b5abc-details)
+
+<details id='f3b5abc-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 8bd769d (Dec 19, 2026 15:00:48)
 fix docker dashboard — antonio-bravo
 [detail](#8bd769d-details)
@@ -61,6 +87,18 @@ alibración histórica por sensor con respaldo al promedio global — antonio-br
 - app/src/main/java/com/tonio/libre2clock/data/repository/GlucoseProcessor.kt [Modified]
 - app/src/main/java/com/tonio/libre2clock/ui/report/ReportViewModel.kt [Modified]
 - app/src/test/java/com/tonio/libre2clock/GlucoseAndInsulinProcessorTest.kt [Modified]
+</details>
+
+
+---
+## e6507ea (Dec 18, 2026 22:52:47)
+Update dependency androidx.activity:activity-compose to v1.13.1 — renovate[bot]
+[detail](#e6507ea-details)
+
+<details id='e6507ea-details'>
+<summary>Changed files</summary>
+
+- gradle/libs.versions.toml [Modified]
 </details>
 
 
@@ -617,44 +655,6 @@ Update dependency vite to v8.4.2 — antonio-bravo
 <summary>Changed files</summary>
 
 - docker/frontend/package-lock.json [Modified]
-</details>
-
-
----
-## c5091d0 (Dec 08, 2026 18:52:53)
-Update changelog — github-actions[bot]
-[detail](#c5091d0-details)
-
-<details id='c5091d0-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 05053e2 (Dec 08, 2026 19:52:38)
-add buttons to web — antonio-bravo
-[detail](#05053e2-details)
-
-<details id='05053e2-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/App.tsx [Modified]
-- docker/frontend/src/hooks/useCloudSync.ts [Modified]
-- docker/frontend/src/lib/historyCache.ts [Modified]
-</details>
-
-
----
-## 3abd4f4 (Dec 08, 2026 17:00:23)
-Update changelog — github-actions[bot]
-[detail](#3abd4f4-details)
-
-<details id='3abd4f4-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
 </details>
 
 
