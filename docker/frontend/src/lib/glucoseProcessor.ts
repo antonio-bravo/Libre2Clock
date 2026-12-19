@@ -238,3 +238,18 @@ export function getCalibratedValue(
 
   return Math.max(20, rawValue + rangeFixedOffset + rangePercentageOffset + ctx.manualOffset + autoAdjustment);
 }
+
+/**
+ * Returns the index of the most recent glucose reading that is not in the future
+ * (allowing up to 2 minutes of clock skew). Falls back to 0 if all readings are future-dated.
+ */
+export function getLatestValidGlucoseIndex(
+  glucose: GlucoseMeasurement[],
+  nowMs: number = Date.now(),
+  maxFutureToleranceMs: number = 2 * 60_000
+): number {
+  if (glucose.length === 0) return 0;
+  const cutoff = nowMs + maxFutureToleranceMs;
+  const idx = glucose.findIndex((m) => getMeasurementEpochMs(m) <= cutoff);
+  return idx >= 0 ? idx : 0;
+}

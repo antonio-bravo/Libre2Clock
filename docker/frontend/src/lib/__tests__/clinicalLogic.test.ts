@@ -3,6 +3,7 @@ import { calculateDoseIOB, calculateBolusSuggestion } from '../insulinProcessor'
 import {
   buildCalibrationContext,
   getCalibratedValue,
+  getLatestValidGlucoseIndex,
   getMeasurementEpochMs,
   getRawGlucoseValue
 } from '../glucoseProcessor';
@@ -126,6 +127,16 @@ describe('DashboardMetrics, ReportCalculator & SensorAudit', () => {
     expect(report.tir).toBe(100);
     expect(report.gri).toBe(0);
     expect(report.griZone).toBe('A');
+  });
+
+  it('skips future-timestamped readings when selecting latest current glucose', () => {
+    const now = Date.parse('2026-12-19T14:49:00Z');
+    const readings: GlucoseMeasurement[] = [
+      { sort_epoch_ms: now + 21 * 60_000, value: 68, calibratedValue: 91 }, // 15:10 (future)
+      { sort_epoch_ms: now - 2 * 60_000, value: 119, calibratedValue: 149 }, // 14:47 (actual latest)
+      { sort_epoch_ms: now - 7 * 60_000, value: 115, calibratedValue: 144 }
+    ];
+    expect(getLatestValidGlucoseIndex(readings, now)).toBe(1);
   });
 
   it('computes MARD%, Bias% and ISO Accuracy ±15/15%', () => {

@@ -30,6 +30,7 @@ import {
   SensorLog
 } from '../types';
 import {
+  getLatestValidGlucoseIndex,
   getMeasurementEpochMs,
   getRawGlucoseValue,
   getTrendArrowNumber,
@@ -143,8 +144,10 @@ export const Dashboard: React.FC<Props> = ({
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
   });
 
-  const latest = glucose[0];
-  const prev = glucose[1];
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const latestIdx = useMemo(() => getLatestValidGlucoseIndex(glucose, nowMs), [glucose, nowMs]);
+  const latest = glucose[latestIdx];
+  const prev = glucose[latestIdx + 1];
   const latestRaw = latest ? getRawGlucoseValue(latest) : 0;
   const latestCal = latest?.calibratedValue ?? latestRaw;
   const latestMs = latest ? getMeasurementEpochMs(latest) : 0;
@@ -255,7 +258,6 @@ export const Dashboard: React.FC<Props> = ({
     [glucose, unit, lowThresh, highThresh]
   );
 
-  const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 60000);
     return () => window.clearInterval(id);

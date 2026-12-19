@@ -31,7 +31,7 @@ import {
   saveDirectSourceSession
 } from './lib/glucoseApi';
 import { formatDate } from './lib/dateFormat';
-import { getMeasurementEpochMs, getRawGlucoseValue } from './lib/glucoseProcessor';
+import { getLatestValidGlucoseIndex, getMeasurementEpochMs, getRawGlucoseValue } from './lib/glucoseProcessor';
 import { FirebaseSetupModal } from './components/FirebaseSetupModal';
 import { DirectSourceModal } from './components/DirectSourceModal';
 import { Dashboard } from './components/Dashboard';
@@ -301,7 +301,8 @@ export function App() {
     }
   };
 
-  const latest = glucose[0];
+  const latestIdx = getLatestValidGlucoseIndex(glucose);
+  const latest = glucose[latestIdx];
   const latestRaw = latest ? getRawGlucoseValue(latest) : 0;
   const latestCal = latest?.calibratedValue ?? latestRaw;
 
