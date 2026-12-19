@@ -1,5 +1,35 @@
 # Changelog
 
+## 3545c58 (Dec 19, 2026 15:17:51)
+buckets mensuales binarios con delta-encoding + ZigZag varint + GZIP en Firestore — antonio-bravo
+[detail](#3545c58-details)
+
+<details id='3545c58-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/data/sync/CloudSyncManager.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/data/sync/GlucoseBinaryCodec.kt [Deleted]
+- app/src/test/java/com/tonio/libre2clock/GlucoseAndInsulinProcessorTest.kt [Modified]
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+- docker/frontend/src/lib/__tests__/clinicalLogic.test.ts [Modified]
+- docker/frontend/src/lib/glucoseBinaryCodec.ts [Deleted]
+- docker/frontend/tsconfig.tsbuildinfo [Modified]
+</details>
+
+
+---
+## 04ed31c (Dec 19, 2026 14:02:14)
+Update changelog — github-actions[bot]
+[detail](#04ed31c-details)
+
+<details id='04ed31c-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 3af235a (Dec 19, 2026 15:01:58)
 Merge pull request #123 from antonio-bravo/renovate/jetpack-compose-and-androidx-ui
 
@@ -629,32 +659,6 @@ fix buttons — antonio-bravo
 
 - docker/frontend/src/App.tsx [Modified]
 - docker/frontend/src/hooks/useCloudSync.ts [Modified]
-</details>
-
-
----
-## 239c22b (Dec 08, 2026 18:54:50)
-Update changelog — github-actions[bot]
-[detail](#239c22b-details)
-
-<details id='239c22b-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 1055f06 (Dec 08, 2026 19:54:40)
-Merge pull request #110 from antonio-bravo/renovate/vite-8.x-lockfile
-
-Update dependency vite to v8.4.2 — antonio-bravo
-[detail](#1055f06-details)
-
-<details id='1055f06-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
 </details>
 
 
