@@ -1,5 +1,32 @@
 # Changelog
 
+## f41d810 (Dec 19, 2026 14:51:37)
+fix docker — antonio-bravo
+[detail](#f41d810-details)
+
+<details id='f41d810-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/App.tsx [Modified]
+- docker/frontend/src/components/Dashboard.tsx [Modified]
+- docker/frontend/src/lib/__tests__/clinicalLogic.test.ts [Modified]
+- docker/frontend/src/lib/glucoseProcessor.ts [Modified]
+</details>
+
+
+---
+## fa1ed0a (Dec 19, 2026 13:18:59)
+Update changelog — github-actions[bot]
+[detail](#fa1ed0a-details)
+
+<details id='fa1ed0a-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## ac8379e (Dec 19, 2026 14:18:24)
 alibración histórica por sensor con respaldo al promedio global — antonio-bravo
 [detail](#ac8379e-details)
@@ -629,30 +656,6 @@ fix sync button — antonio-bravo
 <summary>Changed files</summary>
 
 - docker/frontend/src/hooks/useCloudSync.ts [Modified]
-</details>
-
-
----
-## 8bd6b0e (Dec 08, 2026 16:26:33)
-Update changelog — github-actions[bot]
-[detail](#8bd6b0e-details)
-
-<details id='8bd6b0e-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 6b70c59 (Dec 08, 2026 17:26:18)
-sync startdate endate with buttons of 7d 14d 30d — antonio-bravo
-[detail](#6b70c59-details)
-
-<details id='6b70c59-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
 </details>
 
 
