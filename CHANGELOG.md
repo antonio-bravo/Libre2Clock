@@ -1,5 +1,31 @@
 # Changelog
 
+## ac8379e (Dec 19, 2026 14:18:24)
+alibración histórica por sensor con respaldo al promedio global — antonio-bravo
+[detail](#ac8379e-details)
+
+<details id='ac8379e-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/data/repository/GlucoseProcessor.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/report/ReportViewModel.kt [Modified]
+- app/src/test/java/com/tonio/libre2clock/GlucoseAndInsulinProcessorTest.kt [Modified]
+</details>
+
+
+---
+## 1560af1 (Dec 18, 2026 16:27:19)
+Update changelog — github-actions[bot]
+[detail](#1560af1-details)
+
+<details id='1560af1-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 7861369 (Dec 18, 2026 17:26:40)
 update insulin screen high — antonio-bravo
 [detail](#7861369-details)
@@ -627,34 +653,6 @@ sync startdate endate with buttons of 7d 14d 30d — antonio-bravo
 <summary>Changed files</summary>
 
 - docker/frontend/src/components/AgpReportScreen.tsx [Modified]
-</details>
-
-
----
-## e40fe9b (Dec 08, 2026 15:47:35)
-Update changelog — github-actions[bot]
-[detail](#e40fe9b-details)
-
-<details id='e40fe9b-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 1745652 (Dec 08, 2026 16:47:17)
-add buttons to web — antonio-bravo
-[detail](#1745652-details)
-
-<details id='1745652-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/App.tsx [Modified]
-- docker/frontend/src/hooks/useCloudSync.ts [Modified]
-- docker/frontend/src/lib/__tests__/clinicalLogic.test.ts [Modified]
-- docker/frontend/src/lib/glucoseProcessor.ts [Modified]
-- docker/frontend/src/lib/historyCache.ts [Modified]
 </details>
 
 
