@@ -376,9 +376,16 @@ export const Dashboard: React.FC<Props> = ({
     const targetMs = new Date(lookupDateTime).getTime();
     if (Number.isNaN(targetMs)) return null;
 
-    let closest = glucose[0];
-    let bestDiff = Math.abs(getMeasurementEpochMs(glucose[0]) - targetMs);
-    for (const m of glucose) {
+    const maxAllowedMs = nowMs + 2 * 60_000;
+    const candidates =
+      targetMs <= maxAllowedMs
+        ? glucose.filter((m) => getMeasurementEpochMs(m) <= maxAllowedMs)
+        : glucose;
+    const pool = candidates.length > 0 ? candidates : glucose;
+
+    let closest = pool[0];
+    let bestDiff = Math.abs(getMeasurementEpochMs(pool[0]) - targetMs);
+    for (const m of pool) {
       const diff = Math.abs(getMeasurementEpochMs(m) - targetMs);
       if (diff < bestDiff) {
         closest = m;
