@@ -48,11 +48,20 @@ object GlucoseProcessor {
         }
     }
 
+    data class ParsedSensorWindow(
+        val serialNumber: String,
+        val startMs: Long,
+        val endMs: Long
+    )
+
     data class CalculationContext(
         val globalEstimate: RangeOffsetEstimate?,
         val rangeEstimates: Map<GlucoseOffsetRange, RangeOffsetEstimate>,
         val capillariesByTimestamp: List<Pair<Instant, CapillaryMeasurement>>,
-        val sensorLogs: List<SensorLog> = emptyList()
+        val sensorLogs: List<SensorLog> = emptyList(),
+        val parsedSensors: List<ParsedSensorWindow> = emptyList(),
+        val sensorRangeEstimates: Map<String, Map<GlucoseOffsetRange, RangeOffsetEstimate>> = emptyMap(),
+        val fallbackRangeEstimates: Map<GlucoseOffsetRange, RangeOffsetEstimate> = emptyMap()
     )
 
     fun buildContext(
@@ -62,13 +71,51 @@ object GlucoseProcessor {
         sensorLogs: List<SensorLog> = emptyList(),
         activeSensorSn: String? = null
     ): CalculationContext {
+        val activeRanges = if (userRanges.isEmpty()) {
+            listOf(
+                GlucoseOffsetRange(min = 0, max = 70),
+                GlucoseOffsetRange(min = 70, max = 180),
+                GlucoseOffsetRange(min = 180, max = null)
+            )
+        } else userRanges
+
         val globalEstimate = if (autoRangeOffsetMode == AutoRangeOffsetMode.GLOBAL) {
             estimateGlobalOffsets(capillaryReadings)
         } else null
 
+        val parsedSensors = sensorLogs.mapNotNull { log ->
+            if (log.isDeleted || log.serialNumber.isBlank()) return@mapNotNull null
+            val startMs = TimestampParser.parseFlexibleInstant(log.startDate)?.toEpochMilli() ?: return@mapNotNull null
+            val endMs = (log.endDate?.let { TimestampParser.parseFlexibleInstant(it) }
+                ?: TimestampParser.parseFlexibleInstant(log.expiryDate))?.toEpochMilli()
+                ?: Long.MAX_VALUE
+            ParsedSensorWindow(log.serialNumber, startMs, endMs)
+        }
+
         val rangeEstimates = if (autoRangeOffsetMode == AutoRangeOffsetMode.BY_RANGE) {
-            userRanges.mapNotNull { range ->
+            activeRanges.mapNotNull { range ->
                 estimateOffsetsForRange(range, capillaryReadings, activeSensorSn)?.let { range to it }
+            }.toMap()
+        } else emptyMap()
+
+        val sensorRangeEstimates = if (autoRangeOffsetMode == AutoRangeOffsetMode.BY_RANGE) {
+            val allSensorSns = buildSet {
+                if (!activeSensorSn.isNullOrBlank()) add(activeSensorSn)
+                parsedSensors.forEach { add(it.serialNumber) }
+                capillaryReadings.forEach { cap ->
+                    cap.sensorSerialNumber?.takeIf { it.isNotBlank() }?.let { add(it) }
+                }
+            }
+            allSensorSns.associateWith { sn ->
+                activeRanges.mapNotNull { range ->
+                    estimateOffsetsForRange(range, capillaryReadings, sn)?.let { range to it }
+                }.toMap()
+            }
+        } else emptyMap()
+
+        val fallbackRangeEstimates = if (autoRangeOffsetMode == AutoRangeOffsetMode.BY_RANGE) {
+            activeRanges.mapNotNull { range ->
+                estimateOffsetsForRange(range, capillaryReadings, null)?.let { range to it }
             }.toMap()
         } else emptyMap()
 
@@ -77,7 +124,15 @@ object GlucoseProcessor {
             .mapNotNull { r -> TimestampParser.parseFlexibleInstant(r.timestamp)?.let { it to r } }
             .sortedByDescending { it.first }
 
-        return CalculationContext(globalEstimate, rangeEstimates, capsByTime, sensorLogs)
+        return CalculationContext(
+            globalEstimate = globalEstimate,
+            rangeEstimates = rangeEstimates,
+            capillariesByTimestamp = capsByTime,
+            sensorLogs = sensorLogs,
+            parsedSensors = parsedSensors,
+            sensorRangeEstimates = sensorRangeEstimates,
+            fallbackRangeEstimates = fallbackRangeEstimates
+        )
     }
 
     fun getCalibratedValue(
@@ -108,9 +163,22 @@ object GlucoseProcessor {
             AutoRangeOffsetMode.GLOBAL -> context?.globalEstimate ?: estimateGlobalOffsets(capillaryReadings)
             AutoRangeOffsetMode.BY_RANGE -> {
                 if (context != null && matchingRange != null) {
-                    context.rangeEstimates[matchingRange]
+                    if (measurementInstant != null && context.parsedSensors.isNotEmpty()) {
+                        val historicalSn = findSensorSnInWindows(measurementInstant, context.parsedSensors)
+                        if (historicalSn != null) {
+                            context.sensorRangeEstimates[historicalSn]?.get(matchingRange)
+                                ?: context.fallbackRangeEstimates[matchingRange]
+                        } else {
+                            context.fallbackRangeEstimates[matchingRange]
+                        }
+                    } else {
+                        context.rangeEstimates[matchingRange]
+                    }
                 } else {
-                    matchingRange?.let { estimateOffsetsForRange(it, capillaryReadings, activeSensorSn) }
+                    val resolvedSn = if (measurementInstant != null && context?.parsedSensors?.isNotEmpty() == true) {
+                        findSensorSnInWindows(measurementInstant, context.parsedSensors)
+                    } else activeSensorSn
+                    matchingRange?.let { estimateOffsetsForRange(it, capillaryReadings, resolvedSn) }
                 }
             }
         }
@@ -211,6 +279,12 @@ object GlucoseProcessor {
             }
             return if (minDiffMs <= maxDiffMs) bestAdjustment else 0
         }
+    }
+
+    private fun findSensorSnInWindows(timestamp: Instant, parsedSensors: List<ParsedSensorWindow>): String? {
+        if (parsedSensors.isEmpty()) return null
+        val tsMs = timestamp.toEpochMilli()
+        return parsedSensors.firstOrNull { tsMs >= it.startMs && tsMs < it.endMs }?.serialNumber
     }
 
     private fun findSensorSnForTimestamp(timestamp: Instant, logs: List<SensorLog>): String? {

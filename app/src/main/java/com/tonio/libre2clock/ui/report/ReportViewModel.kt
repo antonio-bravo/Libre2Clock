@@ -230,16 +230,25 @@ class ReportViewModel(
         },
         combine(
             preferenceManager.autoRangeOffsetMode, preferenceManager.historyRetentionDays,
-            _startDate, _endDate, preferenceManager.activeSensorSerialNumber
-        ) { mode, retention, start, end, activeSn ->
-            ReportParams(mode, retention, start, end, activeSn)
+            _startDate, _endDate, preferenceManager.activeSensorSerialNumber,
+            preferenceManager.sensorLogs
+        ) { args: Array<Any?> ->
+            @Suppress("UNCHECKED_CAST")
+            ReportParams(
+                autoRangeMode = args[0] as AutoRangeOffsetMode,
+                retentionDays = args[1] as Int,
+                start = args[2] as LocalDate,
+                end = args[3] as LocalDate,
+                activeSensorSn = args[4] as String?,
+                sensorLogs = (args[5] as List<SensorLog>).filter { !it.isDeleted }
+            )
         }
     ) { input: ReportInput, params: ReportParams ->
         val signature = ReportSectionCacheRepository.buildSignature(
             glucose = input.glucose, doses = input.doses, offset = input.offset,
             ranges = input.ranges, autoAdjustEnabled = input.autoAdjust,
             capillaries = input.capillaries, autoRangeMode = params.autoRangeMode.name,
-            extraTag = "full_report_gri_v2:${params.start}:${params.end}:${params.activeSensorSn}"
+            extraTag = "full_report_gri_v3:${params.start}:${params.end}:${params.activeSensorSn}:${params.sensorLogs.hashCode()}"
         )
 
         reportCache.getOrComputeFullReport(
@@ -251,6 +260,7 @@ class ReportViewModel(
                 autoRangeOffsetMode = params.autoRangeMode,
                 userRanges = input.ranges,
                 capillaryReadings = input.capillaries,
+                sensorLogs = params.sensorLogs,
                 activeSensorSn = params.activeSensorSn
             )
 
@@ -460,6 +470,7 @@ class ReportViewModel(
 
     private data class ReportParams(
         val autoRangeMode: AutoRangeOffsetMode, val retentionDays: Int,
-        val start: LocalDate, val end: LocalDate, val activeSensorSn: String? = null
+        val start: LocalDate, val end: LocalDate, val activeSensorSn: String? = null,
+        val sensorLogs: List<SensorLog> = emptyList()
     )
 }

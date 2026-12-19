@@ -1,11 +1,14 @@
 package com.tonio.libre2clock
 
 import com.tonio.libre2clock.data.api.DexcomService
+import com.tonio.libre2clock.data.model.AutoRangeOffsetMode
 import com.tonio.libre2clock.data.model.BolusTimeProfile
+import com.tonio.libre2clock.data.model.CapillaryMeasurement
 import com.tonio.libre2clock.data.model.GlucoseMeasurement
 import com.tonio.libre2clock.data.model.GlucoseOffsetRange
 import com.tonio.libre2clock.data.model.InsulinDose
 import com.tonio.libre2clock.data.model.InsulinType
+import com.tonio.libre2clock.data.model.SensorLog
 import com.tonio.libre2clock.data.repository.GlucoseProcessor
 import com.tonio.libre2clock.data.repository.InsulinProcessor
 import org.junit.Assert.assertEquals
@@ -177,5 +180,70 @@ class GlucoseAndInsulinProcessorTest {
         assertEquals(5.0, breakdown.carbDose, 0.001)
         assertEquals(2.0, breakdown.correctionDose, 0.001)
         assertEquals(7.0, breakdown.total, 0.001)
+    }
+
+    @Test
+    fun byRangeHistoricalCalibrationUsesPerSensorOffsetsAndFallsBackToGlobalAverage() {
+        val ranges = listOf(GlucoseOffsetRange(min = 70, max = 180, offset = 5, percentage = 0))
+        val sensorLogs = listOf(
+            SensorLog(serialNumber = "SN_OLD", startDate = "2026-11-01T00:00:00Z", endDate = "2026-11-15T00:00:00Z"),
+            SensorLog(serialNumber = "SN_NEW", startDate = "2026-11-15T00:00:00Z", expiryDate = "2026-11-29T00:00:00Z"),
+            SensorLog(serialNumber = "SN_EMPTY", startDate = "2026-10-15T00:00:00Z", endDate = "2026-11-01T00:00:00Z")
+        )
+        // 5 capillary readings for SN_OLD (+20%: 100 -> 120) and 5 for SN_NEW (-10%: 100 -> 90).
+        // Global average across all 10 readings = (+20% + -10%) / 2 = +5%.
+        val capillaries = (1..5).map { i ->
+            CapillaryMeasurement(value = 120, sensorValue = 100, timestamp = "2026-11-0${i}T12:00:00Z", sensorSerialNumber = "SN_OLD")
+        } + (1..5).map { i ->
+            CapillaryMeasurement(value = 90, sensorValue = 100, timestamp = "2026-11-1${i + 5}T12:00:00Z", sensorSerialNumber = "SN_NEW")
+        }
+
+        val ctx = GlucoseProcessor.buildContext(
+            autoRangeOffsetMode = AutoRangeOffsetMode.BY_RANGE,
+            userRanges = ranges,
+            capillaryReadings = capillaries,
+            sensorLogs = sensorLogs,
+            activeSensorSn = "SN_NEW"
+        )
+
+        val oldReading = GlucoseProcessor.process(
+            measurement = GlucoseMeasurement(value = 100, timestamp = "2026-11-10T10:00:00Z", factoryTimestamp = "2026-11-10T10:00:00Z"),
+            userRanges = ranges,
+            autoRangeOffsetMode = AutoRangeOffsetMode.BY_RANGE,
+            capillaryReadings = capillaries,
+            context = ctx,
+            activeSensorSn = "SN_NEW"
+        )
+        val newReading = GlucoseProcessor.process(
+            measurement = GlucoseMeasurement(value = 100, timestamp = "2026-11-20T10:00:00Z", factoryTimestamp = "2026-11-20T10:00:00Z"),
+            userRanges = ranges,
+            autoRangeOffsetMode = AutoRangeOffsetMode.BY_RANGE,
+            capillaryReadings = capillaries,
+            context = ctx,
+            activeSensorSn = "SN_NEW"
+        )
+        val emptySensorReading = GlucoseProcessor.process(
+            measurement = GlucoseMeasurement(value = 100, timestamp = "2026-10-20T10:00:00Z", factoryTimestamp = "2026-10-20T10:00:00Z"),
+            userRanges = ranges,
+            autoRangeOffsetMode = AutoRangeOffsetMode.BY_RANGE,
+            capillaryReadings = capillaries,
+            context = ctx,
+            activeSensorSn = "SN_NEW"
+        )
+
+        assertEquals(120, oldReading.calibratedValue)
+        assertEquals(90, newReading.calibratedValue)
+        assertEquals(105, emptySensorReading.calibratedValue)
+
+        // When smart range calibration is OFF, user-defined range offset (+5) applies uniformly to all sensors
+        val offReading = GlucoseProcessor.process(
+            measurement = GlucoseMeasurement(value = 100, timestamp = "2026-11-10T10:00:00Z", factoryTimestamp = "2026-11-10T10:00:00Z"),
+            userRanges = ranges,
+            autoRangeOffsetMode = AutoRangeOffsetMode.OFF,
+            capillaryReadings = capillaries,
+            context = ctx,
+            activeSensorSn = "SN_NEW"
+        )
+        assertEquals(105, offReading.calibratedValue)
     }
 }
