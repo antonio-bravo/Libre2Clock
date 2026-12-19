@@ -1,5 +1,29 @@
 # Changelog
 
+## 8bd769d (Dec 19, 2026 15:00:48)
+fix docker dashboard — antonio-bravo
+[detail](#8bd769d-details)
+
+<details id='8bd769d-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/components/Dashboard.tsx [Modified]
+</details>
+
+
+---
+## 0382260 (Dec 19, 2026 13:51:58)
+Update changelog — github-actions[bot]
+[detail](#0382260-details)
+
+<details id='0382260-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## f41d810 (Dec 19, 2026 14:51:37)
 fix docker — antonio-bravo
 [detail](#f41d810-details)
@@ -631,31 +655,6 @@ Update changelog — github-actions[bot]
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
-</details>
-
-
----
-## 5771c34 (Dec 08, 2026 18:00:08)
-ask before delete local cache — antonio-bravo
-[detail](#5771c34-details)
-
-<details id='5771c34-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/App.tsx [Modified]
-- docker/frontend/src/components/SettingsScreen.tsx [Modified]
-</details>
-
-
----
-## 1ed5107 (Dec 08, 2026 18:00:07)
-fix sync button — antonio-bravo
-[detail](#1ed5107-details)
-
-<details id='1ed5107-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/hooks/useCloudSync.ts [Modified]
 </details>
 
 
