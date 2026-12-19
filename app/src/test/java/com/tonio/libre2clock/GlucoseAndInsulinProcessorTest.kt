@@ -11,6 +11,7 @@ import com.tonio.libre2clock.data.model.InsulinType
 import com.tonio.libre2clock.data.model.SensorLog
 import com.tonio.libre2clock.data.repository.GlucoseProcessor
 import com.tonio.libre2clock.data.repository.InsulinProcessor
+import com.tonio.libre2clock.data.sync.GlucoseBinaryCodec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -245,5 +246,28 @@ class GlucoseAndInsulinProcessorTest {
             activeSensorSn = "SN_NEW"
         )
         assertEquals(105, offReading.calibratedValue)
+    }
+
+    @Test
+    fun binaryCodecRoundTripsReadingsCompactly() {
+        val baseSec = 1797600000L
+        val readings = (0 until 120).map { i ->
+            GlucoseMeasurement(
+                value = 100 + (i % 15) - 7,
+                valueInMgPerDl = 100 + (i % 15) - 7,
+                trendArrow = (i % 5) + 1,
+                epochSeconds = baseSec + i * 60L
+            )
+        }
+        val encoded = GlucoseBinaryCodec.encode(readings)
+        assertTrue("Expected compressed payload < 500 bytes, got ${encoded.size}", encoded.size < 500)
+
+        val decoded = GlucoseBinaryCodec.decode(encoded)
+        assertEquals(readings.size, decoded.size)
+        for (i in readings.indices) {
+            assertEquals(readings[i].epochSeconds, decoded[i].epochSeconds)
+            assertEquals(readings[i].value, decoded[i].value)
+            assertEquals(readings[i].trendArrow, decoded[i].trendArrow)
+        }
     }
 }

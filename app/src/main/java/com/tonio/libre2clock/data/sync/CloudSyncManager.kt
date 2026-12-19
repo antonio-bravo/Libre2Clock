@@ -6,6 +6,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.util.Log
+import com.google.firebase.firestore.Blob
 import com.google.firebase.firestore.DocumentChange
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldPath
@@ -14,6 +15,9 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
+import java.time.Instant
+import java.time.YearMonth
+import java.time.ZoneOffset
 import com.tonio.libre2clock.R
 import com.tonio.libre2clock.data.local.GlucoseHistoryDatabaseHelper
 import com.tonio.libre2clock.data.model.AppRole
@@ -438,16 +442,51 @@ class CloudSyncManager(
 
     private suspend fun pullHistory(googleUid: String, patientId: String) {
         try {
-            val historyColl = firestore.collection("users").document(googleUid)
+            val patientDoc = firestore.collection("users").document(googleUid)
                 .collection("patients").document(patientId)
-                .collection("glucose_history")
+            val bucketsColl = patientDoc.collection("glucose_buckets")
+            val historyColl = patientDoc.collection("glucose_history")
 
-            var lastDoc: DocumentSnapshot? = null
             var totalPulled = 0
+            var newestBucketEpochSec = 0L
+
+            // 1. Fast path: fetch compressed monthly binary buckets (~3-4 docs for 90d)
+            val monthKeys = GlucoseBinaryCodec.recentMonthKeysUtc(System.currentTimeMillis(), 90)
+            val bucketSnaps = coroutineScope {
+                monthKeys.map { key ->
+                    async {
+                        runCatching {
+                            retryWithBackoff("Pull Bucket $key") { bucketsColl.document(key).get().await() }
+                        }.getOrNull()
+                    }
+                }.awaitAll()
+            }
+
+            for (snap in bucketSnaps) {
+                if (snap == null || !snap.exists()) continue
+                val blob = snap.getBlob("payload") ?: continue
+                val decoded = GlucoseBinaryCodec.decode(blob.toBytes())
+                if (decoded.isNotEmpty()) {
+                    dbHelper.upsertAll(decoded)
+                    totalPulled += decoded.size
+                    val maxSec = snap.getLong("maxEpochSec")
+                        ?: decoded.maxOfOrNull { it.epochSeconds ?: 0L }
+                        ?: 0L
+                    if (maxSec > newestBucketEpochSec) newestBucketEpochSec = maxSec
+                }
+            }
+
+            // 2. Tail sync: only fetch recent glucose_history newer than newest bucket (or full fallback if no buckets exist)
+            val tailCutoffSec = if (newestBucketEpochSec > 0L) (newestBucketEpochSec - 3600L).coerceAtLeast(0L) else 0L
+            var lastDoc: DocumentSnapshot? = null
 
             do {
                 val query = retryWithBackoff("Pull History Batch") {
-                    var q = historyColl.orderBy("sort_epoch_ms", Query.Direction.DESCENDING).limit(500)
+                    var q = historyColl.orderBy("sort_epoch_ms", Query.Direction.DESCENDING)
+                    if (tailCutoffSec > 0L) {
+                        q = q.whereGreaterThanOrEqualTo("sort_epoch_ms", tailCutoffSec)
+                    }
+                    q = q.limit(500)
                     if (lastDoc != null) {
                         q = q.startAfter(lastDoc)
                     }
@@ -466,7 +505,7 @@ class CloudSyncManager(
             } while (lastDoc != null)
 
             if (totalPulled > 0) {
-                log("Successfully pulled $totalPulled history records from cloud.")
+                log("Successfully pulled $totalPulled history records from cloud (buckets + tail).")
 
                 // NOTIFICACIÓN CRÍTICA A LA UI: Forzamos al repositorio central de glucosa a recargar
                 // los datos recién descargados de la nube desde SQLite hacia el estado reactivo en memoria.
@@ -675,29 +714,67 @@ class CloudSyncManager(
 
     private suspend fun syncHistory(googleUid: String, patientId: String) {
         val lastSyncAt = preferenceManager.cloudSyncLastSuccessAt.first() ?: 0L
+        val nowMs = System.currentTimeMillis()
         val local = if (lastSyncAt > 0L) {
             val cutoff = (lastSyncAt - 3600_000L).coerceAtLeast(0L)
-            dbHelper.readWindowNewestFirst(cutoff, System.currentTimeMillis())
+            dbHelper.readWindowNewestFirst(cutoff, nowMs)
         } else {
             dbHelper.readAllNewestFirst()
         }
 
         if (local.isEmpty()) return
 
-        log("  -> Pushing ${local.size} glucose history records to cloud...")
-
-        val historyColl = firestore.collection("users").document(googleUid)
+        val patientDoc = firestore.collection("users").document(googleUid)
             .collection("patients").document(patientId)
-            .collection("glucose_history")
+        val historyColl = patientDoc.collection("glucose_history")
+        val bucketsColl = patientDoc.collection("glucose_buckets")
 
-        val chunks = local.chunked(400)
-        chunks.forEachIndexed { index, chunk ->
-            retryWithBackoff("History Batch ${index + 1}/${chunks.size}") {
-                val batch = firestore.batch()
-                chunk.forEach { m ->
-                    batch.set(historyColl.document("${m.epochSeconds}-${m.value}"), m, SetOptions.merge())
+        // 1. Push compressed monthly binary buckets for every touched UTC month
+        val touchedMonths = local.mapNotNull { m ->
+            GlucoseBinaryCodec.resolveEpochSeconds(m)?.let { GlucoseBinaryCodec.monthKeyUtc(it) }
+        }.toSet()
+
+        for (monthKey in touchedMonths) {
+            val ym = YearMonth.parse(monthKey)
+            val startMs = ym.atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            val endMs = ym.plusMonths(1).atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() - 1L
+            val monthReadings = dbHelper.readWindowNewestFirst(startMs, endMs)
+            if (monthReadings.isEmpty()) continue
+
+            val encoded = GlucoseBinaryCodec.encode(monthReadings)
+            val minSec = monthReadings.mapNotNull { GlucoseBinaryCodec.resolveEpochSeconds(it) }.minOrNull() ?: 0L
+            val maxSec = monthReadings.mapNotNull { GlucoseBinaryCodec.resolveEpochSeconds(it) }.maxOrNull() ?: 0L
+            val bucketDoc = mapOf(
+                "format" to "L2C1_GZIP",
+                "month" to monthKey,
+                "count" to monthReadings.size,
+                "minEpochSec" to minSec,
+                "maxEpochSec" to maxSec,
+                "updatedAtMs" to nowMs,
+                "payload" to Blob.fromBytes(encoded)
+            )
+            retryWithBackoff("Push Bucket $monthKey") {
+                bucketsColl.document(monthKey).set(bucketDoc).await()
+            }
+        }
+
+        // 2. Push only recent live-tail readings (last 24h) to glucose_history for real-time listeners
+        val liveTailCutoffMs = nowMs - 86_400_000L
+        val liveTail = local.filter { m ->
+            val sec = GlucoseBinaryCodec.resolveEpochSeconds(m) ?: return@filter false
+            sec * 1000L >= liveTailCutoffMs
+        }
+        if (liveTail.isNotEmpty()) {
+            log("  -> Pushing ${liveTail.size} live-tail glucose records + ${touchedMonths.size} compressed buckets...")
+            val chunks = liveTail.chunked(400)
+            chunks.forEachIndexed { index, chunk ->
+                retryWithBackoff("History Batch ${index + 1}/${chunks.size}") {
+                    val batch = firestore.batch()
+                    chunk.forEach { m ->
+                        batch.set(historyColl.document("${m.epochSeconds}-${m.value}"), m, SetOptions.merge())
+                    }
+                    batch.commit().await()
                 }
-                batch.commit().await()
             }
         }
     }
@@ -712,7 +789,7 @@ class CloudSyncManager(
                 log("Starting cloud data reset...")
                 val patientDoc = firestore.collection("users").document(googleUid)
                     .collection("patients").document(patientId)
-                val collections = listOf("insulin_doses", "capillary_readings", "glucose_history", "sensor_logs", "config")
+                val collections = listOf("insulin_doses", "capillary_readings", "glucose_history", "glucose_buckets", "sensor_logs", "config")
 
                 for (coll in collections) {
                     var lastDoc: DocumentSnapshot? = null

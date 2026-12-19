@@ -10,6 +10,7 @@ import {
 import { calculateAndroidDashboardMetrics } from '../dashboardMetrics';
 import { calculateReportMetrics } from '../reportCalculator';
 import { computeAuditFromPairs } from '../sensorAudit';
+import { decodeGlucoseBucket, encodeGlucoseBucket } from '../glucoseBinaryCodec';
 import { formatGlucose } from '../unitConverter';
 import type { CapillaryMeasurement, GlucoseMeasurement, InsulinDose } from '../../types';
 
@@ -137,6 +138,24 @@ describe('DashboardMetrics, ReportCalculator & SensorAudit', () => {
       { sort_epoch_ms: now - 7 * 60_000, value: 115, calibratedValue: 144 }
     ];
     expect(getLatestValidGlucoseIndex(readings, now)).toBe(1);
+  });
+
+  it('encodes and decodes monthly binary GZIP glucose buckets losslessly', async () => {
+    const baseMs = Date.parse('2026-12-19T10:00:00Z');
+    const readings: GlucoseMeasurement[] = Array.from({ length: 60 }, (_, i) => ({
+      sort_epoch_ms: baseMs + i * 60_000,
+      Value: 110 + (i % 10) - 5,
+      TrendArrow: (i % 5) + 1
+    }));
+    const encoded = await encodeGlucoseBucket(readings);
+    expect(encoded.byteLength).toBeLessThan(350);
+
+    const decoded = await decodeGlucoseBucket(encoded);
+    expect(decoded.length).toBe(60);
+    expect(decoded[0].Value).toBe(readings[0].Value);
+    expect(decoded[59].Value).toBe(readings[59].Value);
+    expect(decoded[59].sort_epoch_ms).toBe(readings[59].sort_epoch_ms);
+    expect(decoded[59].TrendArrow).toBe(readings[59].TrendArrow);
   });
 
   it('computes MARD%, Bias% and ISO Accuracy ±15/15%', () => {

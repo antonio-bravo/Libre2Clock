@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { User } from 'firebase/auth';
 import {
+  Bytes,
   collection,
   deleteDoc,
   doc,
@@ -28,6 +29,12 @@ import {
   SensorLog,
   ShareInviteInfo
 } from '../types';
+import {
+  decodeGlucoseBucket,
+  encodeGlucoseBucket,
+  monthKeyUtc,
+  recentMonthKeysUtc
+} from '../lib/glucoseBinaryCodec';
 import {
   buildCalibrationContext,
   getCalibratedValue,
@@ -111,11 +118,12 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     );
 
     const historyColl = collection(db, ...basePath, 'glucose_history');
-    const cutoff48hMs = Date.now() - 48 * 3600000;
-    const cutoff48hSec = Math.floor(cutoff48hMs / 1000);
+    const bucketsColl = collection(db, ...basePath, 'glucose_buckets');
+    const cutoff6hMs = Date.now() - 6 * 3600000;
+    const cutoff6hSec = Math.floor(cutoff6hMs / 1000);
     const liveHistoryQuery = query(
       historyColl,
-      where(documentId(), '>=', String(cutoff48hSec))
+      where(documentId(), '>=', String(cutoff6hSec))
     );
 
     const mergeGlucoseDocs = (
@@ -191,23 +199,56 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
           : cutoff90dMs;
       const startSec = Math.floor(stopAtMs / 1000);
 
-      let lastDoc: QueryDocumentSnapshot | null = null;
       const accumulated: GlucoseMeasurement[] = [];
       let fetchedAny = false;
       let totalLoaded = 0;
+      let newestBucketMs = 0;
+
+      // 1. Fast path: fetch compressed monthly binary buckets in parallel (3-4 docs for 90d)
+      if (syncMode === 'full' || !cached || cached.docs.length === 0) {
+        const monthKeys = recentMonthKeysUtc(Date.now(), 90);
+        const bucketSnaps = await Promise.all(
+          monthKeys.map((key) => getDoc(doc(bucketsColl, key)).catch(() => null))
+        );
+        for (const snap of bucketSnaps) {
+          if (cancelled) break;
+          if (!snap || !snap.exists()) continue;
+          const payload = snap.data()?.payload as Bytes | undefined;
+          if (!payload || typeof payload.toUint8Array !== 'function') continue;
+          const decoded = await decodeGlucoseBucket(payload.toUint8Array());
+          if (decoded.length > 0) {
+            accumulated.push(...decoded);
+            fetchedAny = true;
+            totalLoaded += decoded.length;
+            const maxSec = Number(snap.data()?.maxEpochSec || 0);
+            const maxMs = maxSec > 0 ? maxSec * 1000 : getMeasurementEpochMs(decoded[decoded.length - 1]);
+            if (maxMs > newestBucketMs) newestBucketMs = maxMs;
+          }
+        }
+        if (totalLoaded > 0) {
+          setSyncLoadedCount(totalLoaded);
+        }
+      }
+
+      const tailStartSec =
+        newestBucketMs > 0
+          ? Math.floor(Math.max(cutoff90dMs, newestBucketMs - 3600000) / 1000)
+          : startSec;
+
+      let lastDoc: QueryDocumentSnapshot | null = null;
       for (let page = 0; page < 200; page++) {
         if (cancelled) break;
         const q: Query = lastDoc
           ? query(
               historyColl,
-              where(documentId(), '>=', String(startSec)),
+              where(documentId(), '>=', String(tailStartSec)),
               where(documentId(), '<', '2000000000'),
               startAfter(lastDoc),
               limit(1000)
             )
           : query(
               historyColl,
-              where(documentId(), '>=', String(startSec)),
+              where(documentId(), '>=', String(tailStartSec)),
               where(documentId(), '<', '2000000000'),
               limit(1000)
             );
@@ -441,10 +482,49 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     const services = getFirebaseServices();
     if (!services || !user || !patientId || ownerUidOverride || readings.length === 0) return;
 
-    const coll = collection(services.db, 'users', user.uid, 'patients', patientId, 'glucose_history');
+    const basePatient = doc(services.db, 'users', user.uid, 'patients', patientId);
+    const coll = collection(basePatient, 'glucose_history');
+    const bucketsColl = collection(basePatient, 'glucose_buckets');
+
+    // Group by UTC month and upload compressed binary buckets
+    const byMonth = new Map<string, GlucoseMeasurement[]>();
+    for (const m of readings) {
+      const ms = getMeasurementEpochMs(m);
+      const val = getRawGlucoseValue(m);
+      if (!ms || !val) continue;
+      const key = monthKeyUtc(ms);
+      const list = byMonth.get(key);
+      if (list) list.push(m);
+      else byMonth.set(key, [m]);
+    }
+    await Promise.all(
+      Array.from(byMonth.entries()).map(async ([monthKey, items]) => {
+        const encoded = await encodeGlucoseBucket(items);
+        let minSec = Number.MAX_SAFE_INTEGER;
+        let maxSec = 0;
+        for (const it of items) {
+          const sec = Math.floor(getMeasurementEpochMs(it) / 1000);
+          if (sec < minSec) minSec = sec;
+          if (sec > maxSec) maxSec = sec;
+        }
+        await setDoc(doc(bucketsColl, monthKey), {
+          format: 'L2C1_GZIP',
+          month: monthKey,
+          count: items.length,
+          minEpochSec: minSec === Number.MAX_SAFE_INTEGER ? 0 : minSec,
+          maxEpochSec: maxSec,
+          updatedAtMs: Date.now(),
+          payload: Bytes.fromUint8Array(encoded)
+        });
+      })
+    );
+
+    // Also push recent 24h to glucose_history for real-time listeners
+    const liveCutoffMs = Date.now() - 86_400_000;
+    const recentReadings = readings.filter((m) => getMeasurementEpochMs(m) >= liveCutoffMs);
     const chunks: GlucoseMeasurement[][] = [];
-    for (let i = 0; i < readings.length; i += 400) {
-      chunks.push(readings.slice(i, i + 400));
+    for (let i = 0; i < recentReadings.length; i += 400) {
+      chunks.push(recentReadings.slice(i, i + 400));
     }
 
     for (const chunk of chunks) {
