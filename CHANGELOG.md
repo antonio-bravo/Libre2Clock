@@ -1,5 +1,31 @@
 # Changelog
 
+## df02698 (Dec 22, 2026 00:14:18)
+Update dependency vite to v8.4.5 (#124)
+
+Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
+[detail](#df02698-details)
+
+<details id='df02698-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## 43f4273 (Dec 19, 2026 14:18:13)
+Update changelog — github-actions[bot]
+[detail](#43f4273-details)
+
+<details id='43f4273-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 3545c58 (Dec 19, 2026 15:17:51)
 buckets mensuales binarios con delta-encoding + ZigZag varint + GZIP en Firestore — antonio-bravo
 [detail](#3545c58-details)
@@ -633,31 +659,6 @@ fix sync — antonio-bravo
 <details id='757ecc0-details'>
 <summary>Changed files</summary>
 
-- docker/frontend/src/hooks/useCloudSync.ts [Modified]
-</details>
-
-
----
-## 5741d90 (Dec 08, 2026 19:36:13)
-Update changelog — github-actions[bot]
-[detail](#5741d90-details)
-
-<details id='5741d90-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 8b509ee (Dec 08, 2026 20:35:55)
-fix buttons — antonio-bravo
-[detail](#8b509ee-details)
-
-<details id='8b509ee-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/App.tsx [Modified]
 - docker/frontend/src/hooks/useCloudSync.ts [Modified]
 </details>
 
