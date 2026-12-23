@@ -1,5 +1,45 @@
 # Changelog
 
+## 16a3710 (Dec 23, 2026 18:26:37)
+Merge pull request #126 from antonio-bravo/renovate/vitejs-plugin-react-6.x-lockfile
+
+Update dependency @vitejs/plugin-react to v6.4.0 — antonio-bravo
+[detail](#16a3710-details)
+
+<details id='16a3710-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## 2cccfc1 (Dec 23, 2026 18:26:28)
+Merge pull request #127 from antonio-bravo/renovate/lucide-monorepo
+
+Update dependency lucide-react to v1.96.0 — antonio-bravo
+[detail](#2cccfc1-details)
+
+<details id='2cccfc1-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## ba56c93 (Dec 23, 2026 16:00:54)
+Update changelog — github-actions[bot]
+[detail](#ba56c93-details)
+
+<details id='ba56c93-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## f9849eb (Dec 23, 2026 17:00:34)
 mg/dL mmol/L — antonio-bravo
 [detail](#f9849eb-details)
@@ -63,6 +103,30 @@ docker web mg/dl and mmol — antonio-bravo
 - docker/frontend/src/lib/unitConverter.ts [Modified]
 - docker/frontend/src/main.tsx [Modified]
 - docker/frontend/tsconfig.tsbuildinfo [Modified]
+</details>
+
+
+---
+## cbc5bba (Dec 23, 2026 10:10:50)
+Update dependency lucide-react to v1.96.0 — renovate[bot]
+[detail](#cbc5bba-details)
+
+<details id='cbc5bba-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## 84c0964 (Dec 23, 2026 10:10:43)
+Update dependency @vitejs/plugin-react to v6.4.0 — renovate[bot]
+[detail](#84c0964-details)
+
+<details id='84c0964-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
 </details>
 
 
@@ -615,81 +679,6 @@ Update changelog — github-actions[bot]
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
-</details>
-
-
----
-## 2410584 (Dec 12, 2026 00:43:57)
-Update dependency firebase to v13.5.0 (#112)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#2410584-details)
-
-<details id='2410584-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-</details>
-
-
----
-## b45351a (Dec 11, 2026 05:12:18)
-Update changelog — github-actions[bot]
-[detail](#b45351a-details)
-
-<details id='b45351a-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## a910a16 (Dec 11, 2026 05:12:05)
-Update Gradle to v9.9.4 (#113)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#a910a16-details)
-
-<details id='a910a16-details'>
-<summary>Changed files</summary>
-
-- gradle/wrapper/gradle-wrapper.properties [Modified]
-</details>
-
-
----
-## ef41765 (Dec 10, 2026 09:00:18)
-Update changelog — github-actions[bot]
-[detail](#ef41765-details)
-
-<details id='ef41765-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 96f4ba1 (Dec 10, 2026 10:00:01)
-add autoupdate — antonio-bravo
-[detail](#96f4ba1-details)
-
-<details id='96f4ba1-details'>
-<summary>Changed files</summary>
-
-- app/src/main/AndroidManifest.xml [Modified]
-- app/src/main/java/com/tonio/libre2clock/di/AppContainer.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/components/AppUpdateDialog.kt [Deleted]
-- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardViewModel.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsViewModel.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/util/AppUpdateManager.kt [Deleted]
-- app/src/main/res/values-es/strings.xml [Modified]
-- app/src/main/res/values/strings.xml [Modified]
-- app/src/main/res/xml/file_paths.xml [Modified]
-- app/src/test/java/com/tonio/libre2clock/util/AppUpdateManagerTest.kt [Deleted]
 </details>
 
 
