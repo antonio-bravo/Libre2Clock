@@ -4,9 +4,9 @@
 [![GitDiagram](https://img.shields.io/badge/GitDiagram-Architecture-0ea5e9?style=flat&logo=mermaid&logoColor=white)](https://gitdiagram.com/antonio-bravo/Libre2Clock)
 [![GitIngest](https://img.shields.io/badge/GitIngest-LLM_Context-10b981?style=flat&logo=markdown&logoColor=white)](https://gitingest.com/antonio-bravo/Libre2Clock)
 
-Libre2Clock is an advanced Android application that bridges LibreLinkUp & Dexcom glucose data with your smartwatch and home screen, offering comprehensive diabetes management tools. It focuses on precision, clarity, and user control, featuring dual-value glucose displays, customizable home screen widgets, emergency SOS alerts, sophisticated insulin tracking, and clinical AGP report generation.
+Libre2Clock is an advanced Android application (Kotlin + Jetpack Compose) and companion Docker Web Dashboard that bridges **LibreLinkUp** and **Dexcom Share** glucose data with your smartwatch, home screen, caregivers, and clinical reports. It focuses on precision, safety, and user control—featuring dual-value `raw(calibrated)` glucose displays, `mg/dL` and `mmol/L` unit support across every screen, customizable home screen widgets, emergency SOS alerts, 4-stage insulin tracking, and AGP analytics.
 
-The app is fully localized in **English** and **Spanish**, respecting your device's system settings.
+The Android app and Web Dashboard are fully localized in **English** and **Spanish**.
 
 ---
 
@@ -25,7 +25,7 @@ The app is fully localized in **English** and **Spanish**, respecting your devic
 │                         110(118) ↗                          │
 │                     2026-10-17 12:34                        │
 │ ─────────────────────────────────────────────────────────── │
-│          Rápida: 1.5 U   Lenta: 12.0 U   FS: 45             │
+│          Rapid: 1.5 U    Slow: 12.0 U    ISF: 45            │
 └─────────────────────────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────┐   ┌───────────────────┐
@@ -33,59 +33,62 @@ The app is fully localized in **English** and **Spanish**, respecting your devic
 ├─────────────────────────────────────────┤   ├───────────────────┤
 │                 110 ↗                   │   │       110 ↗       │
 │           2026-10-17 12:34              │   │      R: 1.5U      │
-|           R:1.5U | FS:45                |   └───────────────────┘                
-└─────────────────────────────────────────┘   
+│           R:1.5U | ISF:45               │   └───────────────────┘
+└─────────────────────────────────────────┘
 ```
 
 ---
 
 ## 🚀 Key Features
 
-### 🧩 Home Screen Widget & IP Widget Settings
-- **Flexible Resizing**: Shrinks down to a minimalist **1x1** or **2x1** tile or expands up to **4x2** celdas on your home screen launcher.
-- **IP Widget Style Customization**: Live interactive preview screen (*Settings -> Widget Settings*) to customize your widget style before adding it to your home screen.
-- **Background Opacity / Glass Style**: Adjustable transparency slider from **0%** (fully transparent IP Widget glass style) to **100%** (fully opaque).
-- **Target Range Color Coding**: Automatically changes card background based on glucose level (**Red** = Low, **Orange** = High, **Green** = In Range) or uses a neutral dark glass card.
-- **Selectable Display Fields**: Toggle individual visibility for:
-  - 🕒 Date & Time of last reading (works in both compact and expanded view)
-  - 💉 Active Rapid Insulin IOB (`Rápida`)
-  - 💉 Active Slow Insulin IOB (`Lenta`)
-  - ⚡ Insulin Sensitivity Factor (`FS` / `ISF`)
-- **Color-Coded Trend Arrows**: Directional trend arrows colored by rate of change (`↑`/`↓` Red, `↘` Orange, `↗` Yellow, `→` Green/White).
-- **One-Tap App Launch**: Tapping anywhere on the widget instantly opens Libre2Clock.
+### 📊 Dashboard & Ergonomic Navigation
+- **Dual-Value Display**: Shows raw sensor glucose and calibrated glucose side-by-side (`raw(calibrated)`), e.g., `110(118) mg/dL` or `6.1(6.5) mmol/L`.
+- **Global `mg/dL` ↔ `mmol/L` Unit Switching**: Instant unit toggle directly in the navigation drawer header, synced across Dashboard, Trend Graph, Insulin Hub, Capillary Readings, AGP Reports, Alerts, and Calibration.
+- **Interactive Trend Graph**: Zoomable, full-screen-capable chart with target range band, 30–60 min glucose projection, and point-inspection delta readout.
+- **5-Tab Glycemic Summary**: Period averages, meal-time averages, 30-day hypo counts, multi-period CV%, and TIR / TBR / TAR breakdown.
+- **Quick Bottom Bar & Organized Drawer**: One-tap bottom navigation for Home, Insulin, Capillary, and Reports, plus pull-to-refresh and grouped drawer sections.
 
-### 🩸 Glucose Monitoring & Calibration
-- **Dual Display**: See your raw sensor value and your calibrated value side-by-side: `raw(calibrated)` mg/dL (e.g., `110(118)`).
-- **Multi-Source Support**: Connect seamlessly to **LibreLinkUp** or **Dexcom Share** (US & OUS server regions).
-- **Range-Based Offsets**: Define specific calibration rules for different glucose ranges with smart offset estimation based on current sensor readings or historical averages.
-- **Sensor Audit System**: Specialized diagnostic tool calculating hardware drift percentage, mean sensor vs. mean capillary values, and sample validation.
-- **Dynamic Capillary Adjustment**: Automatically applies deviation from your latest fingerstick test (within 6 hours) to current glucose.
-
-### 🚨 Emergency SOS Alerts
-- **Multi-Channel Hypoglycemia SOS**: Automatically alerts your emergency contacts when glucose drops below a critical threshold.
-- **WhatsApp Zero-Touch Sending**: Automatic background WhatsApp message dispatching via CallMeBot API or Accessibility Service.
-- **Telegram Bot Integration**: Direct, silent background Telegram notifications to family chats or groups.
-- **SMS & Webhooks**: Direct SMS alerts and customizable Webhook POST requests (compatible with WASender, IFTTT, Zapier, Make).
-- **GPS Location Sharing**: Captures real-time GPS coordinates and embeds a direct Google Maps link in the emergency message.
+### 🩸 Glucose Monitoring, Calibration & Sensor Audit
+- **Multi-Source Support**: Connect seamlessly to **LibreLinkUp** or **Dexcom Share** (US & OUS regions), plus demo/simulation mode.
+- **Range-Based Offsets**: Define per-range calibration rules (fixed offset + percentage) with smart auto-estimation (`OFF`, `GLOBAL`, `BY_RANGE`).
+- **Dynamic Capillary Adjustment**: Automatically applies deviation from your latest fingerstick reading (within 6 hours) to current glucose.
+- **Sensor Audit & Compression Low Detection**: Tracks active sensor remaining time, MARD%, Bias%, ISO 15197 (±15/15%) accuracy, and flags likely compression lows.
+- **Trend Strategies**: Actionable clinical guidance by rate of change (rapidly rising/falling, 15g hypo rule, and bolus adjustment hints).
 
 ### 💉 Advanced Diabetes Calculator & Insulin Hub
-- **4-Stage IOB Decay**: Realistic active insulin (Insulin On Board) decay calculation for rapid-acting insulin.
-- **Bolus Helper**:
-  - Built on the **Rule of 450** (I:C Ratio) and **Rule of 1800** (ISF).
-  - Calculates suggested dosages for both `Real` and `Calibrated` values.
-  - **Basal Expiration Warning**: Recommends a +20% bolus adjustment if basal insulin is within 2 hours of expiring.
-- **Insulin Stats**: Detailed 7-day and 30-day averages with rapid vs. slow insulin breakdown.
+- **4-Stage IOB Decay**: Realistic active insulin (Insulin On Board) decay curve for rapid-acting insulin and linear decay for slow/basal insulin.
+- **Bolus Calculator & Dose Logging**:
+  - Built on the **Rule of 450** (I:C Ratio) and **Rule of 1800** (ISF), with optional manual TDI/ISF overrides.
+  - **Bolus Time Profiles**: Configure time-of-day overrides for I:C ratio, ISF, and target glucose.
+  - Calculates suggested dosages for both `Raw` and `Calibrated` glucose values (`raw(calibrated) U`), with optional IOB deduction.
+  - **Basal Expiration Warning**: Recommends a `+20%` bolus adjustment when basal insulin is within 2 hours of expiring.
+  - Add, edit, and delete doses with full date and time selection.
 
-### 📊 AGP & Analytics PDF Reports
-- **Ambulatory Glucose Profile (AGP)**: Standardized clinical 24-hour glucose profile curve generator.
-- **Time In Range (TIR)**: Measures Time In Range (70–180 mg/dL), Time Below Range (TBR < 70), and Time Above Range (TAR > 180).
-- **Glycemic Variability (CV%)**: Calculates Coefficient of Variation (CV%) with clinical stability targets (< 36%).
-- **PDF Export & Sharing**: Generate, view, and share comprehensive PDF reports directly from the app.
+### 📈 AGP & Clinical PDF Reports
+- **4 Report Layouts**: `Snapshot`, `Daily Log`, `Full`, and `Complete AGP` across custom or preset ranges (24h, 7d, 14d, 30d, 90d).
+- **Ambulatory Glucose Profile (AGP)**: Standardized 24-hour percentile curve (P5, P25, Median, P75, P95) with overlaid rapid bolus & IOB curves and Raw vs. Calibrated comparison.
+- **Clinical Metrics**: Average glucose, GMI (estimated HbA1c in `%` and `mmol/mol`), GRI (Glycemia Risk Index + Zone A–E), CV%, SD, TIR/TBR/TAR, and sustained hypo/hyper episodes.
+- **Day-by-Day Drilldown & Export**: Interactive 24-hour daily detail modal plus PDF and JSON report generation and sharing.
 
-### ☁️ Cloud Sync & Smartwatch Integration
-- **Firebase Cloud Sync**: Keep your settings, historical readings, and logs synchronized across devices using your Google account.
-- **Smartwatch Mirroring**: Sends glucose readings and trend arrows as standard Android notifications (compatible with Galaxy Watch, Pixel Watch, Garmin, Amazfit Bip S via Zepp Life).
-- **Scheduled Push Modes**: Configure periodic notifications, schedule-based pushes, or hybrid modes.
+### 🧩 Home Screen Widget & Customization
+- **Flexible Resizing**: Scales from a minimalist **1x1** or **2x1** tile up to an expanded **4x2** card.
+- **Live Preview Studio**: Customize background opacity (**0%** transparent glass style to **100%** opaque), target range color coding, and visibility for timestamp, rapid/slow IOB, and ISF.
+- **Color-Coded Trend Arrows**: Directional arrows colored by rate of change, with one-tap launch into the app.
+
+### 🚨 Emergency SOS, Voice & Smartwatch Integration
+- **Multi-Channel Hypoglycemia SOS**: Automatically alerts emergency contacts via **WhatsApp** (CallMeBot / Accessibility / `whatsapp-bot`), **Telegram Bot**, **SMS**, and **Webhooks** (IFTTT, Zapier, Make) with real-time **GPS Google Maps** link.
+- **Voice (TTS) & Predictive Alarms**: Spoken glucose alerts (tap-to-speak or threshold-triggered) and 15–45 min predictive low/high alarms with snooze control (critical `< 55 mg/dL` always stays active).
+- **Smartwatch & Ecosystem Sync**: Standard Android notifications for smartwatches (Galaxy Watch, Pixel Watch, Garmin, Amazfit/Zepp Life), plus **Nightscout**, **Health Connect**, and **xDrip+** local broadcast support.
+
+### ☁️ Cloud Sync, Caregiver Sharing & Docker Web App
+- **Firebase Cloud Sync**: Real-time sync of glucose history (compressed monthly binary buckets + live readings), insulin doses, capillaries, sensor logs, and settings.
+- **Caregiver / Follower Mode**:
+  - Generate **single-use** (atomically redeemed via Firestore transactions) or **multi-use** read-only invite codes.
+  - Manage connected followers and revoke access in real time.
+- **Docker Web Dashboard (`docker/`)**:
+  - React + TypeScript + Tailwind frontend and Node.js/Express backend proxy (Docker & Render.com ready).
+  - Full feature parity: live Dashboard, Point-in-Time 90-day Glucose & IOB lookup, Insulin logging & editing with date/time, Capillary logging, AGP Reports, Sensor Audit, Web Voice/TTS & SOS alerts, `mg/dL` ↔ `mmol/L` toggle, `ES` / `EN` language switcher, and mobile hamburger menu.
+- **In-App Updates & Backup**: Built-in GitHub Releases APK update checker and JSON backup/restore.
 
 ---
 
@@ -93,22 +96,23 @@ The app is fully localized in **English** and **Spanish**, respecting your devic
 
 For in-depth logic and technical details, refer to:
 
-- [Diabetes Calculator Logic](file:///DIABETES_CALCULATOR.md)
-- [Insulin IOB Algorithm](file:///INSULIN_IOB_ALGORITHM.md)
-- [Calibration & Offset System](file:///CALIBRATION_SYSTEM.md)
-- [Software Architecture](file:///ARCHITECTURE.md)
-- [Backup & Restore Guide](file:///BACKUP_AND_RESTORE.md)
+- [Diabetes Calculator Logic](DIABETES_CALCULATOR.md)
+- [Insulin IOB Algorithm](INSULIN_IOB_ALGORITHM.md)
+- [Calibration & Offset System](CALIBRATION_SYSTEM.md)
+- [Software Architecture](ARCHITECTURE.md)
+- [UI/UX Design System](DESIGN.md)
+- [Backup & Restore Guide](BACKUP_AND_RESTORE.md)
+- [Docker Web Container Guide](docker/README.md)
 
 ---
 
 ## 🛠️ Getting Started
 
+### Android App
 1. Clone the repository.
-2. Open in **Android Studio**.
-3. Sync Gradle and run on an Android 9.0+ device.
-4. Sign in with your **LibreLinkUp** or **Dexcom** credentials.
-
-## Build APKs Locally
+2. Open in **Android Studio** (JDK 21).
+3. Sync Gradle and run on an Android 9.0+ (`minSdk 28`) device or emulator.
+4. Sign in with your **LibreLinkUp** or **Dexcom** credentials (or try Demo Mode).
 
 ```bash
 ./gradlew assembleRelease # Release APK
@@ -116,6 +120,12 @@ For in-depth logic and technical details, refer to:
 ```
 
 Output folders: `app/build/outputs/apk/release/` and `app/build/outputs/apk/debug/`.
+
+### Docker Web Dashboard
+```bash
+cd docker
+docker compose up --build
+```
 
 ---
 
