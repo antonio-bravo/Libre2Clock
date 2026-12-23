@@ -1,5 +1,30 @@
 # Changelog
 
+## 753bbd0 (Dec 23, 2026 20:05:47)
+license — antonio-bravo
+[detail](#753bbd0-details)
+
+<details id='753bbd0-details'>
+<summary>Changed files</summary>
+
+- LICENSE [Deleted]
+- README.md [Modified]
+</details>
+
+
+---
+## 922a8d8 (Dec 23, 2026 19:03:09)
+Update changelog — github-actions[bot]
+[detail](#922a8d8-details)
+
+<details id='922a8d8-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 0ce2705 (Dec 23, 2026 20:02:49)
 update README.md — antonio-bravo
 [detail](#0ce2705-details)
@@ -640,32 +665,6 @@ Update changelog — github-actions[bot]
 [detail](#1933217-details)
 
 <details id='1933217-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 22654d5 (Dec 17, 2026 10:57:22)
-Update dependency androidx.core:core-ktx to v1.20.0 (#120)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#22654d5-details)
-
-<details id='22654d5-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## eecca0b (Dec 16, 2026 18:59:00)
-Update changelog — github-actions[bot]
-[detail](#eecca0b-details)
-
-<details id='eecca0b-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
