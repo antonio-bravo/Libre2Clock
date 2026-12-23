@@ -1,5 +1,8 @@
 # Libre2Clock
 
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/antonio-bravo/Libre2Clock)
+[![GitDiagram](https://img.shields.io/badge/GitDiagram-Architecture-0ea5e9?style=flat&logo=mermaid&logoColor=white)](https://gitdiagram.com/antonio-bravo/Libre2Clock)
+
 Libre2Clock is an advanced Android application that bridges LibreLinkUp & Dexcom glucose data with your smartwatch and home screen, offering comprehensive diabetes management tools. It focuses on precision, clarity, and user control, featuring dual-value glucose displays, customizable home screen widgets, emergency SOS alerts, sophisticated insulin tracking, and clinical AGP report generation.
 
 The app is fully localized in **English** and **Spanish**, respecting your device's system settings.
