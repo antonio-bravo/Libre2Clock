@@ -31,6 +31,8 @@ import {
   VoiceAlarmConfig
 } from '../types';
 import { playAlarmBeep, speakGlucoseAlert } from '../lib/voiceAlarm';
+import { formatGlucose, toDisplayGlucose, toMgDl, unitLabel } from '../lib/unitConverter';
+import { Language, useI18n } from '../lib/i18n';
 
 interface Props {
   settings: CloudSettings;
@@ -85,7 +87,10 @@ export const SettingsScreen: React.FC<Props> = ({
   userEmail,
   onSignOut
 }) => {
+  const { lang, setLang, t } = useI18n();
   const [form, setForm] = useState<CloudSettings>(settings);
+  const unit = form.glucoseUnit ?? 'MG_DL';
+  const uLabel = unitLabel(unit);
   const [sos, setSos] = useState<SosConfig>(sosConfig);
   const [voice, setVoice] = useState<VoiceAlarmConfig>(voiceConfig);
   const [saving, setSaving] = useState(false);
@@ -299,12 +304,25 @@ export const SettingsScreen: React.FC<Props> = ({
       <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Sliders className="h-5 w-5 text-cyan-400" />
-          <h3 className="text-base font-semibold text-white">Unidades, Calibración y Offsets (Sync Nube)</h3>
+          <h3 className="text-base font-semibold text-white">
+            {t('Unidades, Idioma, Calibración y Offsets (Sync Nube)', 'Units, Language, Calibration & Offsets (Cloud Sync)')}
+          </h3>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-5">
           <div>
-            <label className="mb-1 block text-xs text-slate-400">Unidad de Glucosa</label>
+            <label className="mb-1 block text-xs text-slate-400">{t('Idioma', 'Language')}</label>
+            <select
+              value={lang}
+              onChange={(e) => setLang(e.target.value as Language)}
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            >
+              <option value="es">Español</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-slate-400">{t('Unidad de Glucosa', 'Glucose Unit')}</label>
             <select
               disabled={isReadOnly}
               value={form.glucoseUnit ?? 'MG_DL'}
@@ -316,17 +334,20 @@ export const SettingsScreen: React.FC<Props> = ({
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs text-slate-400">Offset Manual Global (mg/dL)</label>
+            <label className="mb-1 block text-xs text-slate-400">
+              {t('Offset Manual Global', 'Global Manual Offset')} ({uLabel})
+            </label>
             <input
               type="number"
+              step={unit === 'MMOL_L' ? '0.1' : '1'}
               disabled={isReadOnly}
-              value={form.glucoseOffset ?? 0}
-              onChange={(e) => setForm({ ...form, glucoseOffset: Number(e.target.value) })}
+              value={toDisplayGlucose(form.glucoseOffset ?? 0, unit)}
+              onChange={(e) => setForm({ ...form, glucoseOffset: toMgDl(Number(e.target.value), unit) })}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-slate-400">Modo Auto-Offset</label>
+            <label className="mb-1 block text-xs text-slate-400">{t('Modo Auto-Offset', 'Auto-Offset Mode')}</label>
             <select
               disabled={isReadOnly}
               value={form.autoRangeOffsetMode ?? 'OFF'}
@@ -335,9 +356,9 @@ export const SettingsScreen: React.FC<Props> = ({
               }
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
             >
-              <option value="OFF">Manual por rangos (OFF)</option>
-              <option value="GLOBAL">Estimación Global</option>
-              <option value="BY_RANGE">Estimación por Rango</option>
+              <option value="OFF">{t('Manual por rangos (OFF)', 'Manual by ranges (OFF)')}</option>
+              <option value="GLOBAL">{t('Estimación Global', 'Global Estimation')}</option>
+              <option value="BY_RANGE">{t('Estimación por Rango', 'By Range Estimation')}</option>
             </select>
           </div>
           <div className="flex items-end pb-2">
@@ -349,32 +370,35 @@ export const SettingsScreen: React.FC<Props> = ({
                 onChange={(e) => setForm({ ...form, autoAdjustEnabled: e.target.checked })}
                 className="rounded accent-cyan-500"
               />
-              Ajuste capilar dinámico (6h)
+              {t('Ajuste capilar dinámico (6h)', 'Dynamic capillary adjust (6h)')}
             </label>
           </div>
         </div>
 
         <div className="space-y-2 pt-2">
-          <div className="text-xs font-medium text-slate-400">Offsets por Rango de Glucosa</div>
+          <div className="text-xs font-medium text-slate-400">
+            {t('Offsets por Rango de Glucosa', 'Offsets by Glucose Range')}
+          </div>
           <div className="grid gap-3 md:grid-cols-3">
             {ranges.map((r, idx) => (
               <div key={idx} className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3 space-y-2">
                 <div className="text-xs font-semibold text-cyan-300">
-                  {r.min} – {r.max ?? '∞'} mg/dL
+                  {r.min === 0 ? '0' : formatGlucose(r.min, unit)} – {r.max ? formatGlucose(r.max, unit) : '∞'} {uLabel}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[11px] text-slate-500">Offset (mg/dL)</label>
+                    <label className="block text-[11px] text-slate-500">Offset ({uLabel})</label>
                     <input
                       type="number"
+                      step={unit === 'MMOL_L' ? '0.1' : '1'}
                       disabled={isReadOnly}
-                      value={r.offset}
-                      onChange={(e) => updateRange(idx, 'offset', Number(e.target.value))}
+                      value={toDisplayGlucose(r.offset, unit)}
+                      onChange={(e) => updateRange(idx, 'offset', toMgDl(Number(e.target.value), unit))}
                       className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-slate-500">Porcentaje (%)</label>
+                    <label className="block text-[11px] text-slate-500">{t('Porcentaje (%)', 'Percentage (%)')}</label>
                     <input
                       type="number"
                       disabled={isReadOnly}
@@ -394,11 +418,13 @@ export const SettingsScreen: React.FC<Props> = ({
       <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Syringe className="h-5 w-5 text-violet-400" />
-          <h3 className="text-base font-semibold text-white">Parámetros de Insulina y Umbrales</h3>
+          <h3 className="text-base font-semibold text-white">
+            {t('Parámetros de Insulina y Umbrales', 'Insulin Parameters & Thresholds')}
+          </h3>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs text-slate-400">Duración Rápida (min)</label>
+            <label className="mb-1 block text-xs text-slate-400">{t('Duración Rápida (min)', 'Rapid Duration (min)')}</label>
             <input
               type="number"
               disabled={isReadOnly}
@@ -408,7 +434,7 @@ export const SettingsScreen: React.FC<Props> = ({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-slate-400">Duración Lenta (min)</label>
+            <label className="mb-1 block text-xs text-slate-400">{t('Duración Lenta (min)', 'Slow Duration (min)')}</label>
             <input
               type="number"
               disabled={isReadOnly}
@@ -418,32 +444,41 @@ export const SettingsScreen: React.FC<Props> = ({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-slate-400">Glucosa Objetivo (mg/dL)</label>
+            <label className="mb-1 block text-xs text-slate-400">
+              {t('Glucosa Objetivo', 'Target Glucose')} ({uLabel})
+            </label>
             <input
               type="number"
+              step={unit === 'MMOL_L' ? '0.1' : '1'}
               disabled={isReadOnly}
-              value={form.targetGlucose ?? 110}
-              onChange={(e) => setForm({ ...form, targetGlucose: Number(e.target.value) })}
+              value={toDisplayGlucose(form.targetGlucose ?? 110, unit)}
+              onChange={(e) => setForm({ ...form, targetGlucose: toMgDl(Number(e.target.value), unit) })}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-slate-400">Umbral Hipoglucemia (mg/dL)</label>
+            <label className="mb-1 block text-xs text-slate-400">
+              {t('Umbral Hipoglucemia', 'Hypoglycemia Threshold')} ({uLabel})
+            </label>
             <input
               type="number"
+              step={unit === 'MMOL_L' ? '0.1' : '1'}
               disabled={isReadOnly}
-              value={form.lowGlucoseThreshold ?? 70}
-              onChange={(e) => setForm({ ...form, lowGlucoseThreshold: Number(e.target.value) })}
+              value={toDisplayGlucose(form.lowGlucoseThreshold ?? 70, unit)}
+              onChange={(e) => setForm({ ...form, lowGlucoseThreshold: toMgDl(Number(e.target.value), unit) })}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-slate-400">Umbral Hiperglucemia (mg/dL)</label>
+            <label className="mb-1 block text-xs text-slate-400">
+              {t('Umbral Hiperglucemia', 'Hyperglycemia Threshold')} ({uLabel})
+            </label>
             <input
               type="number"
+              step={unit === 'MMOL_L' ? '0.1' : '1'}
               disabled={isReadOnly}
-              value={form.highGlucoseThreshold ?? 180}
-              onChange={(e) => setForm({ ...form, highGlucoseThreshold: Number(e.target.value) })}
+              value={toDisplayGlucose(form.highGlucoseThreshold ?? 180, unit)}
+              onChange={(e) => setForm({ ...form, highGlucoseThreshold: toMgDl(Number(e.target.value), unit) })}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
             />
           </div>
@@ -768,11 +803,14 @@ export const SettingsScreen: React.FC<Props> = ({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs text-slate-400">Umbral Crítico SOS (mg/dL)</label>
+            <label className="mb-1 block text-xs text-slate-400">
+              {t('Umbral Crítico SOS', 'SOS Critical Threshold')} ({uLabel})
+            </label>
             <input
               type="number"
-              value={sos.thresholdMgDl}
-              onChange={(e) => setSos({ ...sos, thresholdMgDl: Number(e.target.value) })}
+              step={unit === 'MMOL_L' ? '0.1' : '1'}
+              value={toDisplayGlucose(sos.thresholdMgDl, unit)}
+              onChange={(e) => setSos({ ...sos, thresholdMgDl: toMgDl(Number(e.target.value), unit) })}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
             />
           </div>

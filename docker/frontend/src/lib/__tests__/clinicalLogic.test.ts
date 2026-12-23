@@ -11,7 +11,8 @@ import { calculateAndroidDashboardMetrics } from '../dashboardMetrics';
 import { calculateReportMetrics } from '../reportCalculator';
 import { computeAuditFromPairs } from '../sensorAudit';
 import { decodeGlucoseBucket, encodeGlucoseBucket } from '../glucoseBinaryCodec';
-import { formatGlucose } from '../unitConverter';
+import { formatGlucose, formatGlucoseDelta, formatIsf, toDisplayGlucose, toMgDl } from '../unitConverter';
+import { toDateTimeLocalValue } from '../dateFormat';
 import type { CapillaryMeasurement, GlucoseMeasurement, InsulinDose } from '../../types';
 
 describe('InsulinProcessor (4-stage IOB & Bolus)', () => {
@@ -173,5 +174,11 @@ describe('DashboardMetrics, ReportCalculator & SensorAudit', () => {
   it('formats mg/dL and mmol/L properly', () => {
     expect(formatGlucose(180, 'MG_DL')).toBe('180');
     expect(formatGlucose(180, 'MMOL_L')).toBe('10.0');
+    expect(toDisplayGlucose(180, 'MMOL_L')).toBe(10.0);
+    expect(toMgDl(10.0, 'MMOL_L')).toBe(180);
+    expect(formatGlucoseDelta(-18, 'MMOL_L')).toBe('-1.0');
+    expect(formatGlucoseDelta(15, 'MG_DL')).toBe('+15');
+    expect(formatIsf(45, 'MMOL_L')).toBe('2.5');
+    expect(toDateTimeLocalValue(new Date(2026, 11, 23, 9, 5))).toBe('2026-12-23T09:05');
   });
 });

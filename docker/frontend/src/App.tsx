@@ -35,8 +35,9 @@ import { getLatestValidGlucoseIndex, getMeasurementEpochMs, getRawGlucoseValue }
 import { FirebaseSetupModal } from './components/FirebaseSetupModal';
 import { DirectSourceModal } from './components/DirectSourceModal';
 import { Dashboard } from './components/Dashboard';
-import { SosConfig, VoiceAlarmConfig } from './types';
+import { SosConfig, VoiceAlarmConfig, type GlucoseUnit } from './types';
 import { playAlarmBeep, speakGlucoseAlert } from './lib/voiceAlarm';
+import { useI18n } from './lib/i18n';
 
 const InsulinHub = lazy(() =>
   import('./components/InsulinHub').then((m) => ({ default: m.InsulinHub }))
@@ -73,6 +74,7 @@ const DEFAULT_VOICE: VoiceAlarmConfig = {
 };
 
 export function App() {
+  const { lang, setLang, t } = useI18n();
   const [fbConfigured, setFbConfigured] = useState(isFirebaseConfigured());
   const [showFbModal, setShowFbModal] = useState(!isFirebaseConfigured());
   const [user, setUser] = useState<User | null>(null);
@@ -95,6 +97,10 @@ export function App() {
   const [showDirectModal, setShowDirectModal] = useState(false);
   const [confirmWipeCache, setConfirmWipeCache] = useState(false);
   const [wipingCache, setWipingCache] = useState(false);
+  const [localUnitOverride, setLocalUnitOverride] = useState<GlucoseUnit | null>(() => {
+    const saved = localStorage.getItem('libre2clock_unit_override');
+    return saved === 'MG_DL' || saved === 'MMOL_L' ? saved : null;
+  });
   const [sosConfig, setSosConfig] = useState<SosConfig>(() => {
     try {
       const saved = localStorage.getItem('libre2clock_sos_config');
@@ -143,7 +149,9 @@ export function App() {
     syncError,
     syncLoadedCount,
     isReadOnly,
+    isRevoked,
     addInsulinDose,
+    updateInsulinDose,
     deleteInsulinDose,
     addCapillaryReading,
     deleteCapillaryReading,
@@ -159,6 +167,21 @@ export function App() {
     forceResyncHistory,
     wipeIndexedDbAndResync
   } = useCloudSync(user, patientId, followOwnerUid);
+
+  // Auto-exit follower mode if owner revokes access
+  useEffect(() => {
+    if (!isRevoked || !followOwnerUid) return;
+    localStorage.removeItem('libre2clock_follow_uid');
+    localStorage.removeItem('libre2clock_patient_id');
+    setFollowOwnerUid(undefined);
+    setPatientId('default');
+    setInviteMsg(
+      t(
+        'Tu acceso como seguidor ha sido revocado por el propietario.',
+        'Your follower access has been revoked by the owner.'
+      )
+    );
+  }, [isRevoked, followOwnerUid]);
 
   // Auto-select first discovered patientId if current is 'default' and another exists
   useEffect(() => {
@@ -363,10 +386,13 @@ export function App() {
     if (voiceConfig.ttsEnabled) speakGlucoseAlert(latestCal, isLow, settings.glucoseUnit ?? 'MG_DL');
   }, [latestCal, voiceConfig, settings]);
 
+  const effectiveUnit: GlucoseUnit = (isReadOnly && localUnitOverride) ? localUnitOverride : (settings.glucoseUnit ?? localUnitOverride ?? 'MG_DL');
+  const effectiveSettings = { ...settings, glucoseUnit: effectiveUnit };
+
   if (authLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-400">
-        Cargando Libre2Clock Web...
+        {t('Cargando Libre2Clock Web...', 'Loading Libre2Clock Web...')}
       </div>
     );
   }
@@ -424,22 +450,22 @@ export function App() {
                 />
                 <span>
                   {syncStatus === 'connected'
-                    ? `Firestore Sync Activo (${glucose.length} lect.${
+                    ? `${t('Firestore Sync Activo', 'Firestore Sync Active')} (${glucose.length} ${t('lect.', 'rdgs.')}${
                         glucose.length > 0
-                          ? ` • desde ${formatDate(getMeasurementEpochMs(glucose[glucose.length - 1]))}`
+                          ? ` • ${t('desde', 'since')} ${formatDate(getMeasurementEpochMs(glucose[glucose.length - 1]))}`
                           : ''
                       })`
                     : syncStatus === 'syncing'
-                      ? `Sincronizando...${
+                      ? `${t('Sincronizando...', 'Syncing...')}${
                           syncLoadedCount > 0
-                            ? ` (${syncLoadedCount} lect.)`
+                            ? ` (${syncLoadedCount} ${t('lect.', 'rdgs.')})`
                             : glucose.length > 0
-                              ? ` (${glucose.length} lect.)`
+                              ? ` (${glucose.length} ${t('lect.', 'rdgs.')})`
                               : ''
                         }`
                       : syncStatus === 'error'
-                        ? 'Error de Sync'
-                        : 'Desconectado'}
+                        ? t('Error de Sync', 'Sync Error')
+                        : t('Desconectado', 'Disconnected')}
                 </span>
                 {directSource && (
                   <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] text-cyan-300">
@@ -451,6 +477,13 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => setLang(lang === 'es' ? 'en' : 'es')}
+              className="rounded-xl border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+              title={t('Cambiar idioma (Español / English)', 'Switch language (Español / English)')}
+            >
+              {lang === 'es' ? 'ES' : 'EN'}
+            </button>
             {user && (
               <>
                 <button
@@ -459,60 +492,63 @@ export function App() {
                   }}
                   disabled={syncStatus === 'syncing'}
                   className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800 disabled:opacity-50"
-                  title="Descargar solo las lecturas que falten desde Firestore"
-                  aria-label="Descargar lecturas que falten desde Firestore"
+                  title={t('Descargar solo las lecturas que falten desde Firestore', 'Download only missing readings from Firestore')}
+                  aria-label={t('Descargar lecturas que falten desde Firestore', 'Download missing readings from Firestore')}
                 >
                   <RefreshCw
                     className={`h-3.5 w-3.5 text-cyan-400 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`}
                   />
-                  <span className="hidden sm:inline">Refrescar</span>
+                  <span className="hidden sm:inline">{t('Refrescar', 'Refresh')}</span>
                 </button>
                 <button
                   onClick={() => setConfirmWipeCache(true)}
                   disabled={syncStatus === 'syncing'}
                   className="flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-200 transition hover:bg-amber-500/20 disabled:opacity-50"
-                  title="Borrar base de datos IndexedDB del navegador y descargar todo de nuevo"
-                  aria-label="Borrar caché IndexedDB y descargar todo de nuevo"
+                  title={t('Borrar base de datos IndexedDB del navegador y descargar todo de nuevo', 'Wipe browser IndexedDB cache and re-download all history')}
+                  aria-label={t('Borrar caché IndexedDB y descargar todo de nuevo', 'Wipe IndexedDB cache and re-download all')}
                 >
                   <Trash2 className="h-3.5 w-3.5 text-amber-400" />
-                  <span className="hidden md:inline">Borrar caché</span>
+                  <span className="hidden md:inline">{t('Borrar caché', 'Wipe cache')}</span>
                 </button>
-                {!isReadOnly && (
-                  <button
-                    onClick={() =>
-                      saveCloudSettings({
+                <button
+                  onClick={() => {
+                    const nextUnit: GlucoseUnit = effectiveUnit === 'MG_DL' ? 'MMOL_L' : 'MG_DL';
+                    setLocalUnitOverride(nextUnit);
+                    localStorage.setItem('libre2clock_unit_override', nextUnit);
+                    if (!isReadOnly) {
+                      void saveCloudSettings({
                         ...settings,
-                        glucoseUnit: (settings.glucoseUnit ?? 'MG_DL') === 'MG_DL' ? 'MMOL_L' : 'MG_DL'
-                      })
+                        glucoseUnit: nextUnit
+                      });
                     }
-                    className="rounded-xl border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-slate-800"
-                    title="Cambiar unidad mg/dL ↔ mmol/L"
-                  >
-                    {(settings.glucoseUnit ?? 'MG_DL') === 'MG_DL' ? 'mg/dL' : 'mmol/L'}
-                  </button>
-                )}
+                  }}
+                  className="rounded-xl border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-slate-800"
+                  title={t('Cambiar unidad mg/dL ↔ mmol/L', 'Switch unit mg/dL ↔ mmol/L')}
+                >
+                  {effectiveUnit === 'MG_DL' ? 'mg/dL' : 'mmol/L'}
+                </button>
                 <button
                   onClick={() => setShowDirectModal(true)}
                   className="hidden items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800 sm:flex"
-                  title="Conectar LibreLinkUp / Dexcom directo"
+                  title={t('Conectar LibreLinkUp / Dexcom directo', 'Connect LibreLinkUp / Dexcom direct')}
                 >
                   <RefreshCw className="h-3.5 w-3.5 text-cyan-400" />
-                  Fuente Directa
+                  {t('Fuente Directa', 'Direct Source')}
                 </button>
                 <button
                   onClick={handleSignOut}
                   className="flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
-                  title={`Cerrar sesión (${user.email || 'Google'})`}
+                  title={`${t('Cerrar sesión', 'Sign out')} (${user.email || 'Google'})`}
                 >
                   <LogOut className="h-3.5 w-3.5" />
-                  <span>Cerrar sesión</span>
+                  <span>{t('Cerrar sesión', 'Sign out')}</span>
                 </button>
               </>
             )}
             <button
               onClick={() => setShowFbModal(true)}
               className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-400 hover:bg-slate-800 hover:text-white"
-              title="Configuración Firebase"
+              title={t('Configuración Firebase', 'Firebase Settings')}
             >
               <Settings className="h-4 w-4" />
             </button>
@@ -527,9 +563,14 @@ export function App() {
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-500/15 text-cyan-400">
               <Cloud className="h-7 w-7" />
             </div>
-            <h2 className="text-xl font-bold text-white">Inicia sesión con Google</h2>
+            <h2 className="text-xl font-bold text-white">
+              {t('Inicia sesión con Google', 'Sign in with Google')}
+            </h2>
             <p className="mt-2 text-sm text-slate-400">
-              Conecta la misma cuenta de Google que usas en la app Android Libre2Clock para leer y sincronizar tu glucosa, insulina, capilares e informes AGP en tiempo real.
+              {t(
+                'Conecta la misma cuenta de Google que usas en la app Android Libre2Clock para leer y sincronizar tu glucosa, insulina, capilares e informes AGP en tiempo real.',
+                'Connect the same Google account you use in the Libre2Clock Android app to read and sync your glucose, insulin, capillaries, and AGP reports in real time.'
+              )}
             </p>
 
             {authError && (
@@ -543,12 +584,12 @@ export function App() {
               className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-slate-200"
             >
               <LogIn className="h-4 w-4" />
-              Continuar con Google
+              {t('Continuar con Google', 'Continue with Google')}
             </button>
 
             <div className="my-6 flex items-center gap-3 text-xs text-slate-500">
               <div className="h-px flex-1 bg-slate-800" />
-              <span>o acceso solo lectura</span>
+              <span>{t('o acceso solo lectura', 'or read-only access')}</span>
               <div className="h-px flex-1 bg-slate-800" />
             </div>
 
@@ -562,14 +603,14 @@ export function App() {
               <input
                 value={inviteCode}
                 onChange={(e) => setInviteCode(e.target.value)}
-                placeholder="Código multiuso / seguidor"
+                placeholder={t('Código multiuso / seguidor', 'Multi-use / follower code')}
                 className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white uppercase focus:border-cyan-500 focus:outline-none"
               />
               <button
                 type="submit"
                 className="rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-4 py-2.5 text-sm font-semibold text-cyan-300 hover:bg-cyan-500/25"
               >
-                Entrar
+                {t('Entrar', 'Enter')}
               </button>
             </form>
           </div>
@@ -579,12 +620,12 @@ export function App() {
             <div className="no-print flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <nav className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/80 p-1.5">
                 {[
-                  { id: 'dashboard', label: 'Dashboard', icon: Activity },
-                  { id: 'insulin', label: 'Insulina & Bolo', icon: Syringe },
-                  { id: 'capillary', label: 'Capilares', icon: Droplet },
-                  { id: 'agp', label: 'Informes', icon: FileBarChart },
-                  { id: 'sensors', label: 'Sensores', icon: Cpu },
-                  { id: 'settings', label: 'Ajustes & SOS', icon: Sliders }
+                  { id: 'dashboard', label: t('Dashboard', 'Dashboard'), icon: Activity },
+                  { id: 'insulin', label: t('Insulina & Bolo', 'Insulin & Bolus'), icon: Syringe },
+                  { id: 'capillary', label: t('Capilares', 'Capillaries'), icon: Droplet },
+                  { id: 'agp', label: t('Informes', 'Reports'), icon: FileBarChart },
+                  { id: 'sensors', label: t('Sensores', 'Sensors'), icon: Cpu },
+                  { id: 'settings', label: t('Ajustes & SOS', 'Settings & SOS'), icon: Sliders }
                 ].map((item) => {
                   const Icon = item.icon;
                   const active = activeTab === item.id;
@@ -615,11 +656,11 @@ export function App() {
                     }}
                     className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-300"
                   >
-                    Modo Seguidor (Salir)
+                    {t('Modo Seguidor (Salir)', 'Follower Mode (Exit)')}
                   </button>
                 ) : (
                   <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs">
-                    <span className="text-slate-400">Paciente ID:</span>
+                    <span className="text-slate-400">{t('Paciente ID:', 'Patient ID:')}</span>
                     {discoveredPatients.length > 0 ? (
                       <select
                         value={patientId}
@@ -681,7 +722,7 @@ export function App() {
             <Suspense
               fallback={
                 <div className="rounded-3xl border border-slate-800 bg-slate-900/50 p-10 text-center text-sm text-slate-400">
-                  Cargando módulo...
+                  {t('Cargando módulo...', 'Loading module...')}
                 </div>
               }
             >
@@ -690,18 +731,19 @@ export function App() {
                   glucose={glucose}
                   doses={doses}
                   capillaries={capillaries}
-                  settings={settings}
+                  settings={effectiveSettings}
                   sensorLogs={sensorLogs}
                 />
               )}
               {activeTab === 'insulin' && (
                 <InsulinHub
                   doses={doses}
-                  settings={settings}
+                  settings={effectiveSettings}
                   currentRawGlucose={latestRaw}
                   currentCalGlucose={latestCal}
                   isReadOnly={isReadOnly}
                   onAddDose={addInsulinDose}
+                  onUpdateDose={updateInsulinDose}
                   onDeleteDose={deleteInsulinDose}
                 />
               )}
@@ -710,18 +752,19 @@ export function App() {
                   capillaries={capillaries}
                   currentRawGlucose={latestRaw}
                   sensorLogs={sensorLogs}
+                  unit={effectiveUnit}
                   isReadOnly={isReadOnly}
                   onAddCapillary={addCapillaryReading}
                   onDeleteCapillary={deleteCapillaryReading}
                 />
               )}
-              {activeTab === 'agp' && <AgpReportScreen glucose={glucose} doses={doses} settings={settings} />}
+              {activeTab === 'agp' && <AgpReportScreen glucose={glucose} doses={doses} settings={effectiveSettings} />}
               {activeTab === 'sensors' && (
                 <SensorLogsScreen
                   sensorLogs={sensorLogs}
                   capillaries={capillaries}
                   glucose={glucose}
-                  settings={settings}
+                  settings={effectiveSettings}
                   isReadOnly={isReadOnly}
                   onSaveSensor={saveSensorLog}
                   onDeleteSensor={deleteSensorLog}
@@ -729,7 +772,7 @@ export function App() {
               )}
               {activeTab === 'settings' && (
                 <SettingsScreen
-                  settings={settings}
+                  settings={effectiveSettings}
                   sosConfig={sosConfig}
                   voiceConfig={voiceConfig}
                   glucose={glucose}

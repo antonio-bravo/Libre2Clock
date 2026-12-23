@@ -12,6 +12,7 @@ import {
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   setDoc,
   startAfter,
   where,
@@ -60,10 +61,36 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'connected' | 'error'>('idle');
   const [syncError, setSyncError] = useState<string | null>(null);
   const [syncLoadedCount, setSyncLoadedCount] = useState(0);
+  const [isRevoked, setIsRevoked] = useState(false);
   const [syncNonce, setSyncNonce] = useState(0);
   const syncModeRef = useRef<'cache' | 'incremental' | 'full'>('cache');
 
   const effectiveUid = ownerUidOverride || user?.uid || '';
+
+  // Watch follower access when in read-only follower mode
+  useEffect(() => {
+    const services = getFirebaseServices();
+    if (!services || !user || !ownerUidOverride) {
+      setIsRevoked(false);
+      return;
+    }
+    setIsRevoked(false);
+    const followerDocRef = doc(services.db, 'users', ownerUidOverride, 'followers', user.uid);
+    const unsub = onSnapshot(
+      followerDocRef,
+      (snap) => {
+        if (!snap.exists() || snap.data()?.active === false) {
+          setIsRevoked(true);
+        }
+      },
+      (err) => {
+        if (err?.code === 'permission-denied') {
+          setIsRevoked(true);
+        }
+      }
+    );
+    return () => unsub();
+  }, [user, ownerUidOverride]);
 
   // Discover existing patientIds under users/{uid}/patients
   useEffect(() => {
@@ -411,6 +438,21 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     );
   };
 
+  const updateInsulinDose = async (dose: InsulinDose) => {
+    const services = getFirebaseServices();
+    if (!services || !user || !patientId || ownerUidOverride) return;
+    const payload: InsulinDose = {
+      ...dose,
+      updatedAtMs: Date.now(),
+      isDeleted: false
+    };
+    await setDoc(
+      doc(services.db, 'users', user.uid, 'patients', patientId, 'insulin_doses', dose.id),
+      payload,
+      { merge: true }
+    );
+  };
+
   const deleteInsulinDose = async (dose: InsulinDose) => {
     const services = getFirebaseServices();
     if (!services || !user || !patientId || ownerUidOverride) return;
@@ -556,54 +598,66 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     if (!services || !activeUser) throw new Error('Debes iniciar sesión primero');
     const normalized = code.trim().toUpperCase();
     const inviteRef = doc(services.db, 'share_invites', normalized);
-    const snap = await getDoc(inviteRef);
-    if (!snap.exists()) throw new Error('Código de invitación no encontrado');
-    const invite = snap.data() as {
-      ownerUid: string;
-      patientId: string;
-      patientName?: string;
-      label?: string;
-      isUsed?: boolean;
-      active?: boolean;
-      expiresAtMs?: number | null;
-      multiUse?: boolean;
-    };
-    if (invite.active === false) {
-      throw new Error('Esta invitación ya no está activa');
-    }
-    if (invite.isUsed && !invite.multiUse) {
-      throw new Error('Este código de un solo uso ya fue utilizado');
-    }
-    if (invite.expiresAtMs && invite.expiresAtMs < Date.now()) {
-      throw new Error('Este código de invitación ha caducado');
-    }
 
-    await setDoc(
-      doc(services.db, 'users', invite.ownerUid, 'followers', activeUser.uid),
-      {
-        uid: activeUser.uid,
-        followerUid: activeUser.uid,
-        email: activeUser.email || '',
-        displayName:
-          activeUser.displayName ||
-          invite.label ||
-          (invite.multiUse ? 'Contenedor Web (Solo Lectura)' : 'Seguidor Web'),
-        label: invite.label || 'Contenedor Web',
-        active: true,
-        addedAt: Date.now(),
-        createdAtMs: Date.now()
-      },
-      { merge: true }
-    );
-    if (!invite.multiUse) {
-      await setDoc(inviteRef, { isUsed: true }, { merge: true });
-    }
+    return runTransaction(services.db, async (tx) => {
+      const snap = await tx.get(inviteRef);
+      if (!snap.exists()) throw new Error('Código de invitación no encontrado');
+      const invite = snap.data() as {
+        ownerUid: string;
+        patientId: string;
+        patientName?: string;
+        label?: string;
+        isUsed?: boolean;
+        active?: boolean;
+        expiresAtMs?: number | null;
+        multiUse?: boolean;
+      };
+      if (invite.active === false) {
+        throw new Error('Esta invitación ya no está activa');
+      }
+      if (invite.isUsed && !invite.multiUse) {
+        throw new Error('Este código de un solo uso ya fue utilizado');
+      }
+      if (invite.expiresAtMs && invite.expiresAtMs < Date.now()) {
+        throw new Error('Este código de invitación ha caducado');
+      }
 
-    return {
-      patientUid: invite.ownerUid,
-      patientId: invite.patientId,
-      patientName: invite.patientName || invite.label
-    };
+      const followerRef = doc(services.db, 'users', invite.ownerUid, 'followers', activeUser.uid);
+      tx.set(
+        followerRef,
+        {
+          uid: activeUser.uid,
+          followerUid: activeUser.uid,
+          email: activeUser.email || '',
+          displayName:
+            activeUser.displayName ||
+            invite.label ||
+            (invite.multiUse ? 'Contenedor Web (Solo Lectura)' : 'Seguidor Web'),
+          label: invite.label || 'Contenedor Web',
+          active: true,
+          addedAt: Date.now(),
+          createdAtMs: Date.now()
+        },
+        { merge: true }
+      );
+      if (!invite.multiUse) {
+        tx.set(
+          inviteRef,
+          {
+            isUsed: true,
+            usedByUid: activeUser.uid,
+            usedAtMs: Date.now()
+          },
+          { merge: true }
+        );
+      }
+
+      return {
+        patientUid: invite.ownerUid,
+        patientId: invite.patientId,
+        patientName: invite.patientName || invite.label
+      };
+    });
   };
 
   const generateShareInvite = async (multiUse: boolean = false): Promise<string> => {
@@ -732,7 +786,9 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     syncError,
     syncLoadedCount,
     isReadOnly: Boolean(ownerUidOverride),
+    isRevoked,
     addInsulinDose,
+    updateInsulinDose,
     deleteInsulinDose,
     addCapillaryReading,
     deleteCapillaryReading,

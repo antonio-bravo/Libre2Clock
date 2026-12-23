@@ -34,6 +34,8 @@ import { calculateReportMetrics } from '../lib/reportCalculator';
 import { formatDateTime } from '../lib/dateFormat';
 import { getMeasurementEpochMs, getRawGlucoseValue } from '../lib/glucoseProcessor';
 import { calculateDoseIOB, parseFlexibleTimestamp } from '../lib/insulinProcessor';
+import { formatGlucose, formatGlucoseDelta, formatGlucoseNumber, unitLabel } from '../lib/unitConverter';
+import { useI18n } from '../lib/i18n';
 
 interface Props {
   glucose: GlucoseMeasurement[];
@@ -70,6 +72,9 @@ function formatInputDate(d: Date): string {
 }
 
 export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) => {
+  const { t } = useI18n();
+  const unit = settings?.glucoseUnit ?? 'MG_DL';
+  const uLabel = unitLabel(unit);
   const lowThresh = settings?.lowGlucoseThreshold ?? 70;
   const highThresh = settings?.highGlucoseThreshold ?? 180;
   const [layout, setLayout] = useState<ReportLayout>('AGP_COMPLETE');
@@ -294,12 +299,19 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <FileBarChart className="h-5 w-5 text-cyan-400" />
-            <span className="font-semibold text-white">Centro de Informes Clínicos</span>
+            <span className="font-semibold text-white">
+              {t('Centro de Informes Clínicos', 'Clinical Reports Center')}
+            </span>
           </div>
 
           {/* 4 Report Layout Selector */}
           <div className="flex flex-wrap gap-1 rounded-xl bg-slate-950 p-1">
-            {LAYOUT_OPTIONS.map((opt) => (
+            {[
+              { id: 'SNAPSHOT' as ReportLayout, label: t('Instantánea', 'Snapshot') },
+              { id: 'DAILY_LOG' as ReportLayout, label: t('Registro Diario', 'Daily Log') },
+              { id: 'FULL' as ReportLayout, label: t('Completo', 'Full') },
+              { id: 'AGP_COMPLETE' as ReportLayout, label: t('AGP Completo', 'Complete AGP') }
+            ].map((opt) => (
               <button
                 key={opt.id}
                 onClick={() => setLayout(opt.id)}
@@ -377,7 +389,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
                 }`}
               >
                 <CheckCircle2 className={`h-3.5 w-3.5 ${useCalibrated ? 'text-slate-950' : 'text-slate-500'}`} />
-                <span>Glucosa Calibrada</span>
+                <span>{t('Glucosa Calibrada', 'Calibrated Glucose')}</span>
               </button>
 
               <button
@@ -390,7 +402,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
                 }`}
               >
                 <Activity className={`h-3.5 w-3.5 ${!useCalibrated ? 'text-slate-950' : 'text-slate-500'}`} />
-                <span>Sensor Real</span>
+                <span>{t('Sensor Real', 'Raw Sensor')}</span>
               </button>
             </div>
 
@@ -399,7 +411,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
               className="flex items-center gap-1.5 rounded-xl bg-slate-800 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700"
             >
               <Printer className="h-3.5 w-3.5" />
-              Imprimir / PDF
+              {t('Imprimir / PDF', 'Print / PDF')}
             </button>
           </div>
         </div>
@@ -411,12 +423,14 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
           {/* Summary KPIs */}
           <div className="grid grid-cols-2 gap-4 md:grid-cols-6">
             <div className="print-card rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-              <div className="text-xs font-medium text-slate-400">Glucosa Media</div>
+              <div className="text-xs font-medium text-slate-400">{t('Glucosa Media', 'Mean Glucose')}</div>
               <div className="mt-1 flex items-baseline gap-1">
-                <span className="text-3xl font-extrabold text-white">{Math.round(metrics.avgGlucose)}</span>
-                <span className="text-xs font-semibold text-slate-400">mg/dL</span>
+                <span className="text-3xl font-extrabold text-white">{formatGlucose(metrics.avgGlucose, unit)}</span>
+                <span className="text-xs font-semibold text-slate-400">{uLabel}</span>
               </div>
-              <div className="mt-1 text-[11px] text-slate-500">DE: {metrics.stdDev.toFixed(1)} mg/dL</div>
+              <div className="mt-1 text-[11px] text-slate-500">
+                {t('DE', 'SD')}: {formatGlucoseNumber(metrics.stdDev, unit, 2, 1)} {uLabel}
+              </div>
             </div>
 
             <div className="print-card rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
@@ -498,13 +512,15 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
                 </thead>
                 <tbody className="divide-y divide-slate-800/70 text-slate-200">
                   <tr>
-                    <td className="py-2.5 font-medium text-slate-300">Glucosa Media</td>
-                    <td className="py-2.5 font-bold text-cyan-300 text-sm">{Math.round(calMetrics.avgGlucose)} mg/dL</td>
-                    <td className="py-2.5 font-bold text-slate-300 text-sm">{Math.round(rawMetrics.avgGlucose)} mg/dL</td>
+                    <td className="py-2.5 font-medium text-slate-300">{t('Glucosa Media', 'Mean Glucose')}</td>
+                    <td className="py-2.5 font-bold text-cyan-300 text-sm">
+                      {formatGlucose(calMetrics.avgGlucose, unit)} {uLabel}
+                    </td>
+                    <td className="py-2.5 font-bold text-slate-300 text-sm">
+                      {formatGlucose(rawMetrics.avgGlucose, unit)} {uLabel}
+                    </td>
                     <td className="py-2.5 text-xs font-mono text-slate-400">
-                      {Math.round(calMetrics.avgGlucose - rawMetrics.avgGlucose) > 0
-                        ? `+${Math.round(calMetrics.avgGlucose - rawMetrics.avgGlucose)}`
-                        : Math.round(calMetrics.avgGlucose - rawMetrics.avgGlucose)} mg/dL
+                      {formatGlucoseDelta(calMetrics.avgGlucose - rawMetrics.avgGlucose, unit, 1, 0)} {uLabel}
                     </td>
                   </tr>
                   <tr>
@@ -528,7 +544,9 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
                     </td>
                   </tr>
                   <tr>
-                    <td className="py-2.5 font-medium text-slate-300">Tiempo en Rango (TIR {lowThresh}–{highThresh})</td>
+                    <td className="py-2.5 font-medium text-slate-300">
+                      {t('Tiempo en Rango', 'Time in Range')} (TIR {formatGlucose(lowThresh, unit)}–{formatGlucose(highThresh, unit)})
+                    </td>
                     <td className="py-2.5 font-bold text-emerald-400">{calMetrics.tir.toFixed(1)}% ({calMetrics.tirHours.toFixed(1)} h/día)</td>
                     <td className="py-2.5 text-emerald-300/80">{rawMetrics.tir.toFixed(1)}% ({rawMetrics.tirHours.toFixed(1)} h/día)</td>
                     <td className="py-2.5 text-xs font-mono text-slate-400">
@@ -538,7 +556,9 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
                     </td>
                   </tr>
                   <tr>
-                    <td className="py-2.5 font-medium text-slate-300">Tiempo en Hipoglucemia (TBR &lt;{lowThresh})</td>
+                    <td className="py-2.5 font-medium text-slate-300">
+                      {t('Tiempo en Hipoglucemia', 'Time Below Range')} (TBR &lt;{formatGlucose(lowThresh, unit)})
+                    </td>
                     <td className="py-2.5 font-bold text-rose-400">{(calMetrics.tbrLow + calMetrics.tbrVLow).toFixed(1)}% ({(calMetrics.tbrLowHours + calMetrics.tbrVLowHours).toFixed(1)} h/día)</td>
                     <td className="py-2.5 text-rose-300/80">{(rawMetrics.tbrLow + rawMetrics.tbrVLow).toFixed(1)}% ({(rawMetrics.tbrLowHours + rawMetrics.tbrVLowHours).toFixed(1)} h/día)</td>
                     <td className="py-2.5 text-xs font-mono text-slate-400">
@@ -576,66 +596,66 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
             <div className="mt-3 grid grid-cols-2 gap-3 text-xs text-slate-300 sm:grid-cols-5">
               <div className="rounded-2xl border border-slate-800 bg-slate-950/80 p-3.5">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-400">
-                  <span className="h-2.5 w-2.5 rounded-full bg-rose-700" /> &lt;54 mg/dL
+                  <span className="h-2.5 w-2.5 rounded-full bg-rose-700" /> &lt;{formatGlucose(54, unit)} {uLabel}
                 </div>
                 <div className="mt-2 flex items-baseline gap-1">
                   <span className="text-3xl font-black text-white">{metrics.tbrVLow.toFixed(1)}</span>
                   <span className="text-sm font-bold text-rose-400">%</span>
                 </div>
                 <div className="mt-1 text-sm font-bold text-rose-300">
-                  {metrics.tbrVLowHours.toFixed(1)} <span className="text-xs font-normal text-slate-400">h/día</span>
+                  {metrics.tbrVLowHours.toFixed(1)} <span className="text-xs font-normal text-slate-400">{t('h/día', 'h/day')}</span>
                 </div>
               </div>
 
               <div className="rounded-2xl border border-slate-800 bg-slate-950/80 p-3.5">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-300">
-                  <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> 54–{lowThresh - 1} mg/dL
+                  <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> {formatGlucose(54, unit)}–{formatGlucose(lowThresh - 1, unit)} {uLabel}
                 </div>
                 <div className="mt-2 flex items-baseline gap-1">
                   <span className="text-3xl font-black text-white">{metrics.tbrLow.toFixed(1)}</span>
                   <span className="text-sm font-bold text-rose-300">%</span>
                 </div>
                 <div className="mt-1 text-sm font-bold text-rose-300/90">
-                  {metrics.tbrLowHours.toFixed(1)} <span className="text-xs font-normal text-slate-400">h/día</span>
+                  {metrics.tbrLowHours.toFixed(1)} <span className="text-xs font-normal text-slate-400">{t('h/día', 'h/day')}</span>
                 </div>
               </div>
 
               <div className="rounded-2xl border border-emerald-500/30 bg-slate-950/80 p-3.5 shadow-lg shadow-emerald-950/20">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> {lowThresh}–{highThresh} mg/dL
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> {formatGlucose(lowThresh, unit)}–{formatGlucose(highThresh, unit)} {uLabel}
                 </div>
                 <div className="mt-2 flex items-baseline gap-1">
                   <span className="text-3xl font-black text-emerald-400">{metrics.tir.toFixed(1)}</span>
                   <span className="text-sm font-bold text-emerald-400">%</span>
                 </div>
                 <div className="mt-1 text-sm font-bold text-emerald-400">
-                  {metrics.tirHours.toFixed(1)} <span className="text-xs font-normal text-slate-400">h/día</span>
+                  {metrics.tirHours.toFixed(1)} <span className="text-xs font-normal text-slate-400">{t('h/día', 'h/day')}</span>
                 </div>
               </div>
 
               <div className="rounded-2xl border border-slate-800 bg-slate-950/80 p-3.5">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-400">
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> {highThresh + 1}–250 mg/dL
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> {formatGlucose(highThresh + 1, unit)}–{formatGlucose(250, unit)} {uLabel}
                 </div>
                 <div className="mt-2 flex items-baseline gap-1">
                   <span className="text-3xl font-black text-white">{metrics.tarHigh.toFixed(1)}</span>
                   <span className="text-sm font-bold text-amber-400">%</span>
                 </div>
                 <div className="mt-1 text-sm font-bold text-amber-300">
-                  {metrics.tarHighHours.toFixed(1)} <span className="text-xs font-normal text-slate-400">h/día</span>
+                  {metrics.tarHighHours.toFixed(1)} <span className="text-xs font-normal text-slate-400">{t('h/día', 'h/day')}</span>
                 </div>
               </div>
 
               <div className="rounded-2xl border border-slate-800 bg-slate-950/80 p-3.5">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-orange-400">
-                  <span className="h-2.5 w-2.5 rounded-full bg-orange-600" /> &gt;250 mg/dL
+                  <span className="h-2.5 w-2.5 rounded-full bg-orange-600" /> &gt;{formatGlucose(250, unit)} {uLabel}
                 </div>
                 <div className="mt-2 flex items-baseline gap-1">
                   <span className="text-3xl font-black text-white">{metrics.tarVHigh.toFixed(1)}</span>
                   <span className="text-sm font-bold text-orange-400">%</span>
                 </div>
                 <div className="mt-1 text-sm font-bold text-orange-300">
-                  {metrics.tarVHighHours.toFixed(1)} <span className="text-xs font-normal text-slate-400">h/día</span>
+                  {metrics.tarVHighHours.toFixed(1)} <span className="text-xs font-normal text-slate-400">{t('h/día', 'h/day')}</span>
                 </div>
               </div>
             </div>
@@ -666,7 +686,13 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
               <ComposedChart data={metrics.agpCurve15m} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                 <XAxis dataKey="label" stroke="#64748b" fontSize={11} ticks={HOURLY_TICKS} />
-                <YAxis yAxisId="gluc" domain={[40, 320]} stroke="#64748b" fontSize={11} />
+                <YAxis
+                  yAxisId="gluc"
+                  domain={[40, 320]}
+                  stroke="#64748b"
+                  fontSize={11}
+                  tickFormatter={(v) => formatGlucose(v, unit)}
+                />
                 {showInsulinOnAgp && (
                   <YAxis yAxisId="iob" orientation="right" stroke="#a855f7" fontSize={11} />
                 )}
@@ -676,6 +702,12 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
                     borderColor: '#334155',
                     borderRadius: '12px',
                     fontSize: '12px'
+                  }}
+                  formatter={(value: unknown, name: unknown, item: { dataKey?: unknown }) => {
+                    if (typeof value === 'number' && item?.dataKey !== 'avgRapidIob') {
+                      return [`${formatGlucose(value, unit)} ${uLabel}`, String(name ?? '')];
+                    }
+                    return [typeof value === 'number' ? `${value.toFixed(2)} U` : String(value ?? ''), String(name ?? '')];
                   }}
                 />
                 {agpVisible.target && (
@@ -758,7 +790,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
               }`}
             >
               <span className="inline-block h-2.5 w-3 rounded-sm border border-emerald-500/40 bg-emerald-500/20" />
-              Objetivo ({lowThresh}–{highThresh} mg/dL)
+              {t('Objetivo', 'Target')} ({formatGlucose(lowThresh, unit)}–{formatGlucose(highThresh, unit)} {uLabel})
             </button>
             <button
               type="button"
@@ -786,8 +818,8 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
                 <Sun className="h-4 w-4" /> Día (06:00–00:00)
               </div>
               <div className="mt-2 flex items-baseline gap-1">
-                <span className="text-3xl font-black text-white">{Math.round(metrics.dayAvg)}</span>
-                <span className="text-sm font-semibold text-slate-400">mg/dL</span>
+                <span className="text-3xl font-black text-white">{formatGlucose(metrics.dayAvg, unit)}</span>
+                <span className="text-sm font-semibold text-slate-400">{uLabel}</span>
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-300">
                 <div>TIR: <b className="text-emerald-400 text-sm">{metrics.dayTir.toFixed(1)}%</b></div>
@@ -803,8 +835,8 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
                 <Moon className="h-4 w-4" /> Noche (00:00–06:00)
               </div>
               <div className="mt-2 flex items-baseline gap-1">
-                <span className="text-3xl font-black text-white">{Math.round(metrics.nightAvg)}</span>
-                <span className="text-sm font-semibold text-slate-400">mg/dL</span>
+                <span className="text-3xl font-black text-white">{formatGlucose(metrics.nightAvg, unit)}</span>
+                <span className="text-sm font-semibold text-slate-400">{uLabel}</span>
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-300">
                 <div>TIR: <b className="text-emerald-400 text-sm">{metrics.nightTir.toFixed(1)}%</b></div>
@@ -824,7 +856,10 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
                   Perfil Horario Clínico: Glucosa (P25–P75 &amp; Media) vs Insulina Rápida e IOB
                 </div>
                 <div className="text-[11px] text-slate-400">
-                  Banda verde: objetivo {lowThresh}–{highThresh} mg/dL • Barras: bolo rápido • Línea violeta: insulina activa (IOB)
+                  {t(
+                    `Banda verde: objetivo ${formatGlucose(lowThresh, unit)}–${formatGlucose(highThresh, unit)} ${uLabel} • Barras: bolo rápido • Línea violeta: insulina activa (IOB)`,
+                    `Green band: target ${formatGlucose(lowThresh, unit)}–${formatGlucose(highThresh, unit)} ${uLabel} • Bars: rapid bolus • Purple line: active insulin (IOB)`
+                  )}
                 </div>
               </div>
             </div>
@@ -833,7 +868,13 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
                 <ComposedChart data={metrics.agpCurve15m} margin={{ top: 8, right: 8, left: -15, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                   <XAxis dataKey="label" stroke="#64748b" fontSize={10} ticks={HOURLY_TICKS} minTickGap={15} />
-                  <YAxis yAxisId="gluc" domain={[40, 260]} stroke="#f59e0b" fontSize={10} />
+                  <YAxis
+                    yAxisId="gluc"
+                    domain={[40, 260]}
+                    stroke="#f59e0b"
+                    fontSize={10}
+                    tickFormatter={(v) => formatGlucose(v, unit)}
+                  />
                   <YAxis yAxisId="ins" orientation="right" stroke="#06b6d4" fontSize={10} />
                   <Tooltip
                     content={({ active, payload, label }) => {
@@ -845,15 +886,16 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
                       return (
                         <div className="rounded-xl border border-slate-700 bg-slate-950/95 p-3 text-[11px] shadow-xl">
                           <div className="mb-1.5 font-bold text-white">
-                            {label} h {is1Day ? '(24 Horas)' : `(Promedio de ${totalDaysCount} días)`}
+                            {label} h {is1Day ? '(24h)' : `(${t(`Promedio de ${totalDaysCount} días`, `${totalDaysCount}-day avg`)})`}
                           </div>
                           <div className="space-y-1">
                             <div className="text-amber-300">
-                              Glucosa {is1Day ? '' : 'media'}: <b>{row.avgGlucose ?? '--'} mg/dL</b>
+                              {t('Glucosa', 'Glucose')} {is1Day ? '' : t('media', 'avg')}:{' '}
+                              <b>{row.avgGlucose ? `${formatGlucose(row.avgGlucose, unit)} ${uLabel}` : '--'}</b>
                             </div>
                             {!is1Day && row.p25 !== null && row.p25 > 0 && (
                               <div className="text-slate-400">
-                                Rango P25–P75: {row.p25}–{row.p75} mg/dL
+                                {t('Rango P25–P75', 'P25–P75 Range')}: {formatGlucose(row.p25, unit)}–{formatGlucose(row.p75 ?? 0, unit)} {uLabel}
                               </div>
                             )}
                             {row.avgRapidU > 0 && (
@@ -924,7 +966,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
                     yAxisId="gluc"
                     type="monotone"
                     dataKey="avgGlucose"
-                    name="Glucosa media (mg/dL)"
+                    name={`${t('Glucosa media', 'Mean glucose')} (${uLabel})`}
                     stroke="#f59e0b"
                     strokeWidth={2.5}
                     dot={{ r: 2, fill: '#f59e0b' }}
@@ -962,7 +1004,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
                     <div className="font-semibold text-slate-300">{block.title}</div>
                     <div className="mt-1 flex items-baseline justify-between">
                       <span className="text-sm font-bold text-amber-300">
-                        {avgG > 0 ? `${avgG} mg/dL` : '--'}
+                        {avgG > 0 ? `${formatGlucose(avgG, unit)} ${uLabel}` : '--'}
                       </span>
                       <span className="font-semibold text-cyan-300">
                         {sumRapid.toFixed(1)} U
@@ -1128,13 +1170,15 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
                       <td className="py-2.5 pr-3 font-mono font-semibold text-cyan-300">{row.date}</td>
                       <td className="py-2.5 pr-3">
                         {row.readingsCount > 0 ? (
-                          <span className="font-bold text-white">{Math.round(dayAvg)} mg/dL</span>
+                          <span className="font-bold text-white">{formatGlucose(dayAvg, unit)} {uLabel}</span>
                         ) : (
                           <span className="text-slate-500">--</span>
                         )}
                       </td>
                       <td className="py-2.5 pr-3 text-slate-300">
-                        {row.readingsCount > 0 ? `${Math.round(dayMin)}–${Math.round(dayMax)} mg/dL` : '--'}
+                        {row.readingsCount > 0
+                          ? `${formatGlucose(dayMin, unit)}–${formatGlucose(dayMax, unit)} ${uLabel}`
+                          : '--'}
                       </td>
                       <td className="py-2.5 pr-3">
                         {row.readingsCount > 0 ? (
@@ -1202,8 +1246,10 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
             {/* KPI Summary for this specific day */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
               <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-                <div className="text-slate-400">Glucosa Media</div>
-                <div className="mt-1 text-xl font-bold text-amber-300">{dayDetailData.dayAvgG > 0 ? `${dayDetailData.dayAvgG} mg/dL` : '--'}</div>
+                <div className="text-slate-400">{t('Glucosa Media', 'Mean Glucose')}</div>
+                <div className="mt-1 text-xl font-bold text-amber-300">
+                  {dayDetailData.dayAvgG > 0 ? `${formatGlucose(dayDetailData.dayAvgG, unit)} ${uLabel}` : '--'}
+                </div>
               </div>
               <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
                 <div className="text-slate-400">Tiempo en Rango</div>
@@ -1229,7 +1275,13 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
                 <ComposedChart data={dayDetailData.buckets} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                   <XAxis dataKey="label" stroke="#64748b" fontSize={10} />
-                  <YAxis yAxisId="gluc" domain={[40, 300]} stroke="#f59e0b" fontSize={10} />
+                  <YAxis
+                    yAxisId="gluc"
+                    domain={[40, 300]}
+                    stroke="#f59e0b"
+                    fontSize={10}
+                    tickFormatter={(v) => formatGlucose(v, unit)}
+                  />
                   <YAxis yAxisId="ins" orientation="right" stroke="#06b6d4" fontSize={10} />
                   <Tooltip
                     content={({ active, payload, label }) => {
@@ -1241,7 +1293,7 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
                           <div className="mb-1 font-bold text-white">{label}</div>
                           <div className="space-y-1">
                             <div className="text-amber-300">
-                              Glucosa: <b>{row.glucose ?? '--'} mg/dL</b>
+                              {t('Glucosa', 'Glucose')}: <b>{row.glucose ? `${formatGlucose(row.glucose, unit)} ${uLabel}` : '--'}</b>
                             </div>
                             {row.rapidU > 0 && (
                               <div className="text-cyan-300">
@@ -1270,7 +1322,16 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
 
                   <Bar yAxisId="ins" dataKey="rapidU" name="Rápida inyectada (U)" fill="#06b6d4" fillOpacity={0.85} radius={[3, 3, 0, 0]} />
                   <Line yAxisId="ins" type="monotone" dataKey="iobU" name="IOB Rápida (U)" stroke="#a855f7" strokeWidth={2} strokeDasharray="3 3" dot={false} />
-                  <Line yAxisId="gluc" type="monotone" dataKey="glucose" name="Glucosa (mg/dL)" stroke="#f59e0b" strokeWidth={2.5} dot={{ r: 3, fill: '#f59e0b' }} connectNulls={false} />
+                  <Line
+                    yAxisId="gluc"
+                    type="monotone"
+                    dataKey="glucose"
+                    name={`${t('Glucosa', 'Glucose')} (${uLabel})`}
+                    stroke="#f59e0b"
+                    strokeWidth={2.5}
+                    dot={{ r: 3, fill: '#f59e0b' }}
+                    connectNulls={false}
+                  />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>

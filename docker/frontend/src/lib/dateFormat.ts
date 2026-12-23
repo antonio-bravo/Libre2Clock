@@ -19,3 +19,9 @@ export function formatDateTime(input: string | number | Date | null | undefined)
   if (!d) return '--';
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
 }
+
+export function toDateTimeLocalValue(input?: string | number | Date | null): string {
+  const d = toValidDate(input ?? new Date());
+  if (!d) return '';
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}

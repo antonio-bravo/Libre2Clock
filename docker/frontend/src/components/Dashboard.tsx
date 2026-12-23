@@ -45,7 +45,8 @@ import {
 } from '../lib/insulinProcessor';
 import { calculateAndroidDashboardMetrics, DisplayMetric } from '../lib/dashboardMetrics';
 import { formatDateTime } from '../lib/dateFormat';
-import { formatGlucose, unitLabel } from '../lib/unitConverter';
+import { formatGlucose, formatIsf as formatIsfUnit, unitLabel } from '../lib/unitConverter';
+import { useI18n } from '../lib/i18n';
 
 interface Props {
   glucose: GlucoseMeasurement[];
@@ -56,14 +57,6 @@ interface Props {
 }
 
 type SummaryTab = 0 | 1 | 2 | 3 | 4;
-
-const SUMMARY_TABS = [
-  'Promedios',
-  'Por Comidas',
-  'Hipos (30d)',
-  'Variabilidad CV%',
-  'TIR / TBR / TAR'
-] as const;
 
 const MetricCell: React.FC<{ label: string; metric: DisplayMetric }> = ({ label, metric }) => (
   <div className="rounded-2xl border border-slate-800/90 bg-slate-950/60 p-3.5 text-center">
@@ -137,6 +130,7 @@ export const Dashboard: React.FC<Props> = ({
 }) => {
   const [hoursWindow, setHoursWindow] = useState<3 | 6 | 12 | 24>(6);
   const [insulinSlide, setInsulinSlide] = useState<0 | 1 | 2>(0);
+  const { t } = useI18n();
   const [summaryTab, setSummaryTab] = useState<SummaryTab>(0);
   const [lookupDateTime, setLookupDateTime] = useState(() => {
     const d = new Date();
@@ -185,7 +179,7 @@ export const Dashboard: React.FC<Props> = ({
   };
 
   const formatIsf = (val: number) =>
-    val > 0 ? (val % 1 === 0 ? val.toFixed(0) : val.toFixed(1)) : '--';
+    val > 0 ? formatIsfUnit(val, unit) : '--';
 
   const currentTdi = useMemo(() => {
     if (settings.manualTdi && settings.manualTdi > 0) return settings.manualTdi;
@@ -421,7 +415,7 @@ export const Dashboard: React.FC<Props> = ({
         <div className="mb-4 flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-3">
           <div>
             <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-              HbA1c Estimada (90d)
+              {t('HbA1c Estimada (90d)', 'Estimated HbA1c (90d)')}
             </div>
             <div className="mt-0.5 flex items-baseline gap-1.5">
               <span className="text-lg font-bold text-white">{metrics.estimatedA1c.primary}</span>
@@ -434,7 +428,7 @@ export const Dashboard: React.FC<Props> = ({
           </div>
           <div className="text-right">
             <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-              Media Hoy
+              {t('Media Hoy', 'Today Avg')}
             </div>
             <div className="mt-0.5 flex items-baseline justify-end gap-1.5">
               <span className="text-lg font-bold text-white">{metrics.todayAvg.primary}</span>
@@ -451,7 +445,7 @@ export const Dashboard: React.FC<Props> = ({
           <div>
             <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-slate-400">
               <Activity className="h-4 w-4" />
-              <span>Glucosa Actual (Real / Calibrada)</span>
+              <span>{t('Glucosa Actual (Real / Calibrada)', 'Current Glucose (Raw / Calibrated)')}</span>
             </div>
             {latest ? (
               <div className="flex items-baseline gap-3">
@@ -472,15 +466,17 @@ export const Dashboard: React.FC<Props> = ({
                 )}
               </div>
             ) : (
-              <div className="text-2xl font-semibold text-slate-400">Sin lecturas recientes</div>
+              <div className="text-2xl font-semibold text-slate-400">
+                {t('Sin lecturas recientes', 'No recent readings')}
+              </div>
             )}
 
             <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-slate-400">
               <span className="flex items-center gap-1.5">
                 <Clock className="h-3.5 w-3.5" />
                 {latestMs
-                  ? `${formatDateTime(latestMs)} (hace ${minsAgo} min)`
-                  : 'Esperando sincronización...'}
+                  ? `${formatDateTime(latestMs)} (${t(`hace ${minsAgo} min`, `${minsAgo} min ago`)})`
+                  : t('Esperando sincronización...', 'Waiting for sync...')}
               </span>
               {activeSensor && 'remainingMs' in activeSensor && typeof activeSensor.remainingMs === 'number' && (() => {
                 const totalMins = Math.max(0, Math.floor(activeSensor.remainingMs / 60000));
@@ -490,9 +486,9 @@ export const Dashboard: React.FC<Props> = ({
                 return (
                   <span
                     className="rounded-full border border-slate-700 bg-slate-950/50 px-2.5 py-0.5 text-slate-300"
-                    title={`${d} días, ${h} horas, ${m} minutos restantes`}
+                    title={t(`${d} días, ${h} horas, ${m} minutos restantes`, `${d} days, ${h} hours, ${m} minutes remaining`)}
                   >
-                    Sensor {activeSensor.serialNumber}: {d}d {h}h {m}m restantes
+                    Sensor {activeSensor.serialNumber}: {d}d {h}h {m}m {t('restantes', 'remaining')}
                   </span>
                 );
               })()}
@@ -504,10 +500,10 @@ export const Dashboard: React.FC<Props> = ({
             <div className="mb-2 flex items-center justify-between text-[11px] font-medium text-slate-400">
               <span>
                 {insulinSlide === 0
-                  ? 'Insulina Activa (IOB) & Predicción'
+                  ? t('Insulina Activa (IOB) & Predicción', 'Active Insulin (IOB) & Prediction')
                   : insulinSlide === 1
-                    ? 'Histórico de Insulina (Rápida / Lenta)'
-                    : 'Histórico Factor de Sensibilidad (FS)'}
+                    ? t('Histórico de Insulina (Rápida / Lenta)', 'Insulin History (Rapid / Slow)')
+                    : t('Histórico Factor de Sensibilidad (FS)', 'Sensitivity Factor (ISF) History')}
               </span>
               <div className="flex items-center gap-1">
                 <button
@@ -540,14 +536,14 @@ export const Dashboard: React.FC<Props> = ({
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-xl bg-slate-900/80 p-2.5">
                   <div className="flex items-center justify-center gap-1 text-[11px] text-cyan-400">
-                    <Syringe className="h-3 w-3" /> Rápida
+                    <Syringe className="h-3 w-3" /> {t('Rápida', 'Rapid')}
                   </div>
                   <div className="mt-0.5 text-lg font-bold text-white">{rapidIob.toFixed(2)} U</div>
                   <div className="text-[10px] text-cyan-300/80">Pred: {predictedDual}</div>
                 </div>
                 <div className="rounded-xl bg-slate-900/80 p-2.5">
                   <div className="flex items-center justify-center gap-1 text-[11px] text-violet-400">
-                    <Droplets className="h-3 w-3" /> Lenta
+                    <Droplets className="h-3 w-3" /> {t('Lenta', 'Slow')}
                   </div>
                   <div className="mt-0.5 text-lg font-bold text-white">{slowIob.toFixed(2)} U</div>
                   <div className="text-[10px] text-slate-400">
@@ -556,11 +552,11 @@ export const Dashboard: React.FC<Props> = ({
                 </div>
                 <div className="rounded-xl bg-slate-900/80 p-2.5">
                   <div className="flex items-center justify-center gap-1 text-[11px] text-amber-400">
-                    <Zap className="h-3 w-3" /> Total / FS
+                    <Zap className="h-3 w-3" /> {t('Total / FS', 'Total / ISF')}
                   </div>
                   <div className="mt-0.5 text-lg font-bold text-white">{totalIob.toFixed(2)} U</div>
                   <div className="text-[10px] text-amber-300">
-                    FS: {formattedIsf} {isManualIsf ? '(M)' : '(C)'}
+                    {t('FS', 'ISF')}: {formattedIsf} {isManualIsf ? '(M)' : '(C)'}
                   </div>
                 </div>
               </div>
@@ -569,9 +565,9 @@ export const Dashboard: React.FC<Props> = ({
             {insulinSlide === 1 && (
               <div className="grid grid-cols-3 gap-2 text-center">
                 {[
-                  { label: 'Ayer', data: yesterdaySplit },
-                  { label: 'Media 7d', data: weekSplit },
-                  { label: 'Media 30d', data: monthSplit }
+                  { label: t('Ayer', 'Yesterday'), data: yesterdaySplit },
+                  { label: t('Media 7d', '7d Avg'), data: weekSplit },
+                  { label: t('Media 30d', '30d Avg'), data: monthSplit }
                 ].map((item) => (
                   <div key={item.label} className="rounded-xl bg-slate-900/80 p-2.5">
                     <div className="text-base font-bold text-white">{item.data.total.toFixed(1)} U</div>
@@ -587,7 +583,7 @@ export const Dashboard: React.FC<Props> = ({
             {insulinSlide === 2 && (
               <div className="grid grid-cols-5 gap-1.5 text-center">
                 {[
-                  { label: 'Ayer', val: computeIsf(yesterdaySplit.total) },
+                  { label: t('Ayer', 'Yesterday'), val: computeIsf(yesterdaySplit.total) },
                   { label: '7d', val: computeIsf(weekSplit.total) },
                   { label: '14d', val: computeIsf(twoWeekSplit.total) },
                   { label: '30d', val: computeIsf(monthSplit.total) },
@@ -607,11 +603,19 @@ export const Dashboard: React.FC<Props> = ({
       {/* Resumen Glucémico (5-Tab Card matching Android DashboardScreen) */}
       <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-base font-semibold text-white">Resumen Glucémico</h3>
+          <h3 className="text-base font-semibold text-white">
+            {t('Resumen Glucémico', 'Glycemic Summary')}
+          </h3>
           <div className="flex flex-wrap gap-1 rounded-xl bg-slate-950 p-1">
-            {SUMMARY_TABS.map((title, idx) => (
+            {[
+              t('Promedios', 'Averages'),
+              t('Por Comidas', 'By Meals'),
+              t('Hipos (30d)', 'Hypos (30d)'),
+              t('Variabilidad CV%', 'Variability CV%'),
+              'TIR / TBR / TAR'
+            ].map((title, idx) => (
               <button
-                key={title}
+                key={idx}
                 onClick={() => setSummaryTab(idx as SummaryTab)}
                 className={`rounded-lg px-3 py-1 text-xs font-medium transition ${
                   summaryTab === idx
@@ -627,28 +631,28 @@ export const Dashboard: React.FC<Props> = ({
 
         {summaryTab === 0 && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <MetricCell label="Ayer" metric={metrics.yesterdayAvg} />
-            <MetricCell label="Semana (7d)" metric={metrics.weekAvg} />
-            <MetricCell label="Mes (30d)" metric={metrics.monthAvg} />
+            <MetricCell label={t('Ayer', 'Yesterday')} metric={metrics.yesterdayAvg} />
+            <MetricCell label={t('Semana (7d)', 'Week (7d)')} metric={metrics.weekAvg} />
+            <MetricCell label={t('Mes (30d)', 'Month (30d)')} metric={metrics.monthAvg} />
           </div>
         )}
 
         {summaryTab === 1 && (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <MetricCell label="Desayuno (05–12h)" metric={metrics.breakfastMonthAvg} />
-            <MetricCell label="Comida (12–17h)" metric={metrics.lunchMonthAvg} />
-            <MetricCell label="Cena (17–00h)" metric={metrics.dinnerMonthAvg} />
-            <MetricCell label="Noche (00–05h)" metric={metrics.nightMonthAvg} />
+            <MetricCell label={t('Desayuno (05–12h)', 'Breakfast (05–12h)')} metric={metrics.breakfastMonthAvg} />
+            <MetricCell label={t('Comida (12–17h)', 'Lunch (12–17h)')} metric={metrics.lunchMonthAvg} />
+            <MetricCell label={t('Cena (17–00h)', 'Dinner (17–00h)')} metric={metrics.dinnerMonthAvg} />
+            <MetricCell label={t('Noche (00–05h)', 'Night (00–05h)')} metric={metrics.nightMonthAvg} />
           </div>
         )}
 
         {summaryTab === 2 && (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {[
-              { label: 'Desayuno', data: metrics.breakfastHypos },
-              { label: 'Comida', data: metrics.lunchHypos },
-              { label: 'Cena', data: metrics.dinnerHypos },
-              { label: 'Noche', data: metrics.nightHypos }
+              { label: t('Desayuno', 'Breakfast'), data: metrics.breakfastHypos },
+              { label: t('Comida', 'Lunch'), data: metrics.lunchHypos },
+              { label: t('Cena', 'Dinner'), data: metrics.dinnerHypos },
+              { label: t('Noche', 'Night'), data: metrics.nightHypos }
             ].map((item) => (
               <div
                 key={item.label}
@@ -666,10 +670,10 @@ export const Dashboard: React.FC<Props> = ({
 
         {summaryTab === 3 && (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <MetricCell label="CV% 7 días" metric={metrics.cv7d} />
-            <MetricCell label="CV% 14 días" metric={metrics.cv14d} />
-            <MetricCell label="CV% 30 días" metric={metrics.cv30d} />
-            <MetricCell label="CV% 90 días" metric={metrics.cv90d} />
+            <MetricCell label={t('CV% 7 días', 'CV% 7 days')} metric={metrics.cv7d} />
+            <MetricCell label={t('CV% 14 días', 'CV% 14 days')} metric={metrics.cv14d} />
+            <MetricCell label={t('CV% 30 días', 'CV% 30 days')} metric={metrics.cv30d} />
+            <MetricCell label={t('CV% 90 días', 'CV% 90 days')} metric={metrics.cv90d} />
           </div>
         )}
 
@@ -678,22 +682,22 @@ export const Dashboard: React.FC<Props> = ({
             <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 rounded-xl border border-slate-800/80 bg-slate-950/50 px-3 py-2 text-xs text-slate-300">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                <span>TIR ({lowThresh}–{highThresh}): <b className="text-emerald-400">≥ 70%</b></span>
+                <span>TIR ({formatGlucose(lowThresh, unit)}–{formatGlucose(highThresh, unit)} {uLabel}): <b className="text-emerald-400">≥ 70%</b></span>
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-rose-400" />
-                <span>TBR (&lt; {lowThresh}): <b className="text-rose-400">≤ 4%</b></span>
+                <span>TBR (&lt; {formatGlucose(lowThresh, unit)} {uLabel}): <b className="text-rose-400">≤ 4%</b></span>
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-amber-400" />
-                <span>TAR (&gt; {highThresh}): <b className="text-amber-400">≤ 25%</b></span>
+                <span>TAR (&gt; {formatGlucose(highThresh, unit)} {uLabel}): <b className="text-amber-400">≤ 25%</b></span>
               </span>
             </div>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              <TirTbrTarCell label="7 días" metric={metrics.tirTbr7d} />
-              <TirTbrTarCell label="14 días" metric={metrics.tirTbr14d} />
-              <TirTbrTarCell label="30 días" metric={metrics.tirTbr30d} />
-              <TirTbrTarCell label="90 días" metric={metrics.tirTbr90d} />
+              <TirTbrTarCell label={t('7 días', '7 days')} metric={metrics.tirTbr7d} />
+              <TirTbrTarCell label={t('14 días', '14 days')} metric={metrics.tirTbr14d} />
+              <TirTbrTarCell label={t('30 días', '30 days')} metric={metrics.tirTbr30d} />
+              <TirTbrTarCell label={t('90 días', '90 days')} metric={metrics.tirTbr90d} />
             </div>
           </div>
         )}
@@ -704,7 +708,9 @@ export const Dashboard: React.FC<Props> = ({
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <TrendingUp className="h-5 w-5 text-cyan-400" />
-            <h3 className="text-base font-semibold text-white">Tendencia de Glucosa</h3>
+            <h3 className="text-base font-semibold text-white">
+              {t('Tendencia de Glucosa', 'Glucose Trend')}
+            </h3>
           </div>
           <div className="flex gap-1 rounded-xl bg-slate-950 p-1">
             {([3, 6, 12, 24] as const).map((h) => (
@@ -735,7 +741,12 @@ export const Dashboard: React.FC<Props> = ({
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                 <XAxis dataKey="time" stroke="#64748b" fontSize={11} minTickGap={25} />
-                <YAxis domain={[40, 320]} stroke="#64748b" fontSize={11} />
+                <YAxis
+                  domain={[40, 320]}
+                  stroke="#64748b"
+                  fontSize={11}
+                  tickFormatter={(v) => formatGlucose(v, unit)}
+                />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: '#0f172a',
@@ -743,12 +754,16 @@ export const Dashboard: React.FC<Props> = ({
                     borderRadius: '12px',
                     fontSize: '12px'
                   }}
+                  formatter={(value: unknown, name: unknown) => [
+                    typeof value === 'number' ? `${formatGlucose(value, unit)} ${uLabel}` : String(value ?? ''),
+                    String(name ?? '')
+                  ]}
                 />
                 <ReferenceArea y1={lowThresh} y2={highThresh} fill="#10b981" fillOpacity={0.07} />
                 <Area
                   type="monotone"
                   dataKey="calibrated"
-                  name="Calibrada (mg/dL)"
+                  name={`${t('Calibrada', 'Calibrated')} (${uLabel})`}
                   stroke="#06b6d4"
                   strokeWidth={2.5}
                   fill="url(#calGrad)"
@@ -756,7 +771,7 @@ export const Dashboard: React.FC<Props> = ({
                 <Line
                   type="monotone"
                   dataKey="raw"
-                  name="Sensor Real (mg/dL)"
+                  name={`${t('Sensor Real', 'Raw Sensor')} (${uLabel})`}
                   stroke="#94a3b8"
                   strokeWidth={1.5}
                   strokeDasharray="4 4"
@@ -765,7 +780,7 @@ export const Dashboard: React.FC<Props> = ({
                 <Line
                   type="monotone"
                   dataKey="projected"
-                  name="Proyección 30–60m (mg/dL)"
+                  name={`${t('Proyección 30–60m', 'Projection 30–60m')} (${uLabel})`}
                   stroke="#f59e0b"
                   strokeWidth={2}
                   strokeDasharray="5 4"
@@ -810,7 +825,10 @@ export const Dashboard: React.FC<Props> = ({
             </ResponsiveContainer>
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-slate-500">
-              No hay datos de glucosa en las últimas {hoursWindow} horas.
+              {t(
+                `No hay datos de glucosa en las últimas ${hoursWindow} horas.`,
+                `No glucose data in the last ${hoursWindow} hours.`
+              )}
             </div>
           )}
         </div>
@@ -823,11 +841,14 @@ export const Dashboard: React.FC<Props> = ({
             <div className="flex items-center gap-2">
               <Search className="h-4 w-4 text-cyan-400" />
               <h3 className="text-sm font-semibold text-white">
-                Consultar Glucosa en Fecha y Hora Concreta
+                {t('Consultar Glucosa en Fecha y Hora Concreta', 'Point-in-Time Glucose Lookup')}
               </h3>
             </div>
             <p className="mt-1 text-xs text-slate-400">
-              Elige cualquier día y hora de los últimos 90 días para ver la lectura más cercana y la insulina activa en ese instante.
+              {t(
+                'Elige cualquier día y hora de los últimos 90 días para ver la lectura más cercana y la insulina activa en ese instante.',
+                'Pick any date and time from the last 90 days to see the closest reading and active insulin at that moment.'
+              )}
             </p>
           </div>
 
@@ -842,7 +863,9 @@ export const Dashboard: React.FC<Props> = ({
         {lookupResult ? (
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-3.5">
-              <div className="text-[11px] text-slate-400">Glucosa (Real / Calibrada)</div>
+              <div className="text-[11px] text-slate-400">
+                {t('Glucosa (Real / Calibrada)', 'Glucose (Raw / Calibrated)')}
+              </div>
               <div className="mt-1 text-xl font-bold text-white">
                 {formatGlucose(lookupResult.raw, unit)}{' '}
                 <span className="text-sm font-semibold text-cyan-400">
@@ -853,22 +876,28 @@ export const Dashboard: React.FC<Props> = ({
               <div className="text-[10px] text-slate-500">{uLabel}</div>
             </div>
             <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-3.5">
-              <div className="text-[11px] text-slate-400">Hora exacta de lectura</div>
+              <div className="text-[11px] text-slate-400">
+                {t('Hora exacta de lectura', 'Exact reading time')}
+              </div>
               <div className="mt-1 font-mono text-xs font-semibold text-white">
                 {formatDateTime(lookupResult.closestMs)}
               </div>
               <div className="mt-1 text-[10px] text-slate-500">
-                Diferencia: {lookupResult.diffMins} min
+                {t('Diferencia', 'Difference')}: {lookupResult.diffMins} min
               </div>
             </div>
             <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-3.5">
-              <div className="text-[11px] text-slate-400">IOB Rápida en ese momento</div>
+              <div className="text-[11px] text-slate-400">
+                {t('IOB Rápida en ese momento', 'Rapid IOB at that time')}
+              </div>
               <div className="mt-1 text-xl font-bold text-cyan-300">
                 {lookupResult.rapidAtTime.toFixed(2)} U
               </div>
             </div>
             <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-3.5">
-              <div className="text-[11px] text-slate-400">IOB Lenta en ese momento</div>
+              <div className="text-[11px] text-slate-400">
+                {t('IOB Lenta en ese momento', 'Slow IOB at that time')}
+              </div>
               <div className="mt-1 text-xl font-bold text-violet-300">
                 {lookupResult.slowAtTime.toFixed(2)} U
               </div>
@@ -876,7 +905,7 @@ export const Dashboard: React.FC<Props> = ({
           </div>
         ) : (
           <div className="mt-3 text-xs text-slate-500">
-            No hay lecturas cargadas para consultar.
+            {t('No hay lecturas cargadas para consultar.', 'No readings loaded to query.')}
           </div>
         )}
       </div>
