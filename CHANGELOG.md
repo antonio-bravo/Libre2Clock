@@ -1,5 +1,47 @@
 # Changelog
 
+## f9849eb (Dec 23, 2026 17:00:34)
+mg/dL mmol/L — antonio-bravo
+[detail](#f9849eb-details)
+
+<details id='f9849eb-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/ui/capillary/CapillaryScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardViewModel.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/dashboard/TrendGraph.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/icons/CustomIcons.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/insulin/InsulinScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/report/AgpChartComponent.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/report/ReportViewModel.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsAlertsScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsCalibrationScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsComponents.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsEmergencyScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/util/GlucoseUnitConverter.kt [Modified]
+- app/src/main/res/values-es/strings.xml [Modified]
+- app/src/main/res/values/strings.xml [Modified]
+- docker/frontend/src/App.tsx [Modified]
+- docker/frontend/src/components/SettingsScreen.tsx [Modified]
+</details>
+
+
+---
+## fbda812 (Dec 23, 2026 15:07:06)
+Update changelog — github-actions[bot]
+[detail](#fbda812-details)
+
+<details id='fbda812-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 06bdea5 (Dec 23, 2026 16:06:38)
 docker web mg/dl and mmol — antonio-bravo
 [detail](#06bdea5-details)
@@ -648,32 +690,6 @@ add autoupdate — antonio-bravo
 - app/src/main/res/values/strings.xml [Modified]
 - app/src/main/res/xml/file_paths.xml [Modified]
 - app/src/test/java/com/tonio/libre2clock/util/AppUpdateManagerTest.kt [Deleted]
-</details>
-
-
----
-## 5e5fc17 (Dec 10, 2026 05:04:48)
-Update changelog — github-actions[bot]
-[detail](#5e5fc17-details)
-
-<details id='5e5fc17-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 08f6d49 (Dec 10, 2026 05:04:34)
-Update dependency com.google.firebase:firebase-bom to v35.3.0 (#111)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#08f6d49-details)
-
-<details id='08f6d49-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
 </details>
 
 
