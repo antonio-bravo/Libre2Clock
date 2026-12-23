@@ -192,6 +192,7 @@ fun SettingsEmergencyScreen(
                         HorizontalDivider()
 
                         // Umbral de Glucosa
+                        val emergencyUnit by viewModel.glucoseUnit.collectAsStateWithLifecycle()
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -199,7 +200,7 @@ fun SettingsEmergencyScreen(
                         ) {
                             Text(stringResource(R.string.emergency_threshold_label))
                             Text(
-                                "${emergencyConfig.thresholdMgDl} mg/dL",
+                                "${com.tonio.libre2clock.util.GlucoseUnitConverter.formatValue(emergencyConfig.thresholdMgDl, emergencyUnit)} ${com.tonio.libre2clock.util.GlucoseUnitConverter.unitLabel(emergencyUnit)}",
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.error
                             )

@@ -171,6 +171,9 @@ class ReportViewModel(
 
     private val reportCache = ReportSectionCacheRepository(androidContext)
 
+    val glucoseUnit: StateFlow<com.tonio.libre2clock.data.model.GlucoseUnit> = preferenceManager.glucoseUnit
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), com.tonio.libre2clock.data.model.GlucoseUnit.MG_DL)
+
     private val _startDate = MutableStateFlow(LocalDate.now().minusDays(30))
     val startDate: StateFlow<LocalDate> = _startDate.asStateFlow()
 

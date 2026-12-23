@@ -14,17 +14,22 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.*
 import com.tonio.libre2clock.ui.components.PatientSelectorDropdown
 import com.tonio.libre2clock.ui.components.ShareDialog
+import com.tonio.libre2clock.ui.icons.PictureAsPdf
+import com.tonio.libre2clock.ui.icons.Speed
 import com.tonio.libre2clock.ui.icons.TrendingUp
 import com.tonio.libre2clock.ui.icons.ContentCopy
 import com.tonio.libre2clock.ui.icons.History
 import com.tonio.libre2clock.ui.icons.WaterDrop
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -184,131 +189,216 @@ fun DashboardScreen(
         drawerState = drawerState,
         drawerContent = {
             ModalDrawerSheet {
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(16.dp),
-                    color = MaterialTheme.colorScheme.primary
-                )
-                HorizontalDivider()
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                NavigationDrawerItem(
-                    label = { Text(stringResource(R.string.menu_strategies)) },
-                    selected = false,
-                    onClick = { scope.launch { drawerState.close() }; onNavigateToStrategy() },
-                    icon = { Icon(Icons.Filled.TrendingUp, contentDescription = null) },
-                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                )
-                NavigationDrawerItem(
-                    label = { Text(stringResource(R.string.menu_capillary)) },
-                    selected = false,
-                    onClick = { scope.launch { drawerState.close() }; onNavigateToCapillary() },
-                    icon = { Icon(Icons.Filled.WaterDrop, contentDescription = null) },
-                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                )
-                NavigationDrawerItem(
-                    label = { Text(stringResource(R.string.menu_sensor_logs)) },
-                    selected = false,
-                    onClick = { scope.launch { drawerState.close() }; onNavigateToSensorLogs() },
-                    icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                )
-                NavigationDrawerItem(
-                    label = { Text(stringResource(R.string.menu_insulin_hub)) },
-                    selected = false,
-                    onClick = { scope.launch { drawerState.close() }; onNavigateToInsulinHub() },
-                    icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
-                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                )
-                NavigationDrawerItem(
-                    label = { Text(stringResource(R.string.menu_reports)) },
-                    selected = false,
-                    onClick = { scope.launch { drawerState.close() }; onNavigateToReports() },
-                    icon = { Icon(Icons.Default.Info, contentDescription = null) },
-                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                )
-                NavigationDrawerItem(
-                    label = { Text(stringResource(R.string.event_log_title)) },
-                    selected = false,
-                    onClick = { scope.launch { drawerState.close() }; onNavigateToEventLog() },
-                    icon = { Icon(Icons.Filled.History, contentDescription = null) },
-                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 8.dp)
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Text(
+                                text = stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = if (isFollowerMode) {
+                                    stringResource(R.string.drawer_header_follower)
+                                } else {
+                                    stringResource(R.string.drawer_header_patient)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                com.tonio.libre2clock.data.model.GlucoseUnit.entries.forEach { unit ->
+                                    val isSelected = glucoseUnit == unit
+                                    FilterChip(
+                                        selected = isSelected,
+                                        onClick = { viewModel.updateGlucoseUnit(unit) },
+                                        leadingIcon = if (isSelected) {
+                                            {
+                                                Icon(
+                                                    imageVector = Icons.Default.Check,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(14.dp)
+                                                )
+                                            }
+                                        } else {
+                                            null
+                                        },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
+                                        ),
+                                        label = {
+                                            Text(
+                                                text = com.tonio.libre2clock.util.GlucoseUnitConverter.unitLabel(unit),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                            )
+                                        },
+                                        modifier = Modifier.height(32.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
 
-                // --- SECCIÓN DE COMPARTIR Y CUIDADORES ---
-                NavigationDrawerItem(
-                    label = { Text(stringResource(R.string.share_drawer_menu)) },
-                    selected = false,
-                    onClick = {
-                        scope.launch { drawerState.close() }
-                        showShareDialog = true
-                    },
-                    icon = { Icon(Icons.Default.Share, contentDescription = null) },
-                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
 
-                if (isFollowerMode && followedPatients.isNotEmpty()) {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                     Text(
-                        text = stringResource(R.string.share_followed_patients_header),
+                        text = stringResource(R.string.drawer_section_daily),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                     )
-                    followedPatients.forEach { patient ->
-                        val isSelected = patient.patientUid == activeFollowedPatientUid
-                        NavigationDrawerItem(
-                            label = {
-                                Text(
-                                    text = if (isSelected) "🟢 ${patient.label}" else patient.label,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                                )
-                            },
-                            selected = isSelected,
-                            onClick = {
-                                scope.launch { drawerState.close() }
-                                viewModel.selectActiveFollowedPatient(patient.patientUid)
-                            },
-                            icon = { Icon(Icons.Default.Person, contentDescription = null) },
-                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                        )
-                    }
                     NavigationDrawerItem(
-                        label = { Text(stringResource(R.string.share_add_patient)) },
+                        label = { Text(stringResource(R.string.menu_insulin_hub)) },
+                        selected = false,
+                        onClick = { scope.launch { drawerState.close() }; onNavigateToInsulinHub() },
+                        icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                    )
+                    NavigationDrawerItem(
+                        label = { Text(stringResource(R.string.menu_capillary)) },
+                        selected = false,
+                        onClick = { scope.launch { drawerState.close() }; onNavigateToCapillary() },
+                        icon = { Icon(Icons.Filled.WaterDrop, contentDescription = null) },
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                    )
+                    NavigationDrawerItem(
+                        label = { Text(stringResource(R.string.menu_sensor_logs)) },
+                        selected = false,
+                        onClick = { scope.launch { drawerState.close() }; onNavigateToSensorLogs() },
+                        icon = { Icon(Icons.Filled.Speed, contentDescription = null) },
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                    )
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+
+                    Text(
+                        text = stringResource(R.string.drawer_section_analysis),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
+                    NavigationDrawerItem(
+                        label = { Text(stringResource(R.string.menu_reports)) },
+                        selected = false,
+                        onClick = { scope.launch { drawerState.close() }; onNavigateToReports() },
+                        icon = { Icon(Icons.Filled.PictureAsPdf, contentDescription = null) },
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                    )
+                    NavigationDrawerItem(
+                        label = { Text(stringResource(R.string.menu_strategies)) },
+                        selected = false,
+                        onClick = { scope.launch { drawerState.close() }; onNavigateToStrategy() },
+                        icon = { Icon(Icons.Filled.TrendingUp, contentDescription = null) },
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                    )
+                    NavigationDrawerItem(
+                        label = { Text(stringResource(R.string.event_log_title)) },
+                        selected = false,
+                        onClick = { scope.launch { drawerState.close() }; onNavigateToEventLog() },
+                        icon = { Icon(Icons.Filled.History, contentDescription = null) },
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                    )
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+
+                    Text(
+                        text = stringResource(R.string.drawer_section_sharing),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
+                    NavigationDrawerItem(
+                        label = { Text(stringResource(R.string.share_drawer_menu)) },
                         selected = false,
                         onClick = {
                             scope.launch { drawerState.close() }
                             showShareDialog = true
                         },
-                        icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                        icon = { Icon(Icons.Default.Share, contentDescription = null) },
                         modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                     )
+
+                    if (isFollowerMode && followedPatients.isNotEmpty()) {
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                        Text(
+                            text = stringResource(R.string.share_followed_patients_header),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                        )
+                        followedPatients.forEach { patient ->
+                            val isSelected = patient.patientUid == activeFollowedPatientUid
+                            NavigationDrawerItem(
+                                label = {
+                                    Text(
+                                        text = if (isSelected) "🟢 ${patient.label}" else patient.label,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                },
+                                selected = isSelected,
+                                onClick = {
+                                    scope.launch { drawerState.close() }
+                                    viewModel.selectActiveFollowedPatient(patient.patientUid)
+                                },
+                                icon = { Icon(Icons.Default.Person, contentDescription = null) },
+                                modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                            )
+                        }
+                        NavigationDrawerItem(
+                            label = { Text(stringResource(R.string.share_add_patient)) },
+                            selected = false,
+                            onClick = {
+                                scope.launch { drawerState.close() }
+                                showShareDialog = true
+                            },
+                            icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                        )
+                        NavigationDrawerItem(
+                            label = { Text(stringResource(R.string.share_exit_follower_mode)) },
+                            selected = false,
+                            onClick = {
+                                scope.launch { drawerState.close() }
+                                viewModel.switchRoleToPatient()
+                            },
+                            icon = { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null) },
+                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.weight(1f))
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+
                     NavigationDrawerItem(
-                        label = { Text(stringResource(R.string.share_exit_follower_mode)) },
+                        label = { Text(stringResource(R.string.menu_settings)) },
                         selected = false,
-                        onClick = {
-                            scope.launch { drawerState.close() }
-                            viewModel.switchRoleToPatient()
-                        },
-                        icon = { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null) },
+                        onClick = { scope.launch { drawerState.close() }; onNavigateToSettings() },
+                        icon = { Icon(Icons.Default.Settings, contentDescription = null) },
                         modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                     )
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
-                
-                Spacer(modifier = Modifier.weight(1f))
-                HorizontalDivider()
-                
-                NavigationDrawerItem(
-                    label = { Text(stringResource(R.string.menu_settings)) },
-                    selected = false,
-                    onClick = { scope.launch { drawerState.close() }; onNavigateToSettings() },
-                    icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
             }
         }
     ) {
@@ -343,13 +433,47 @@ fun DashboardScreen(
                         }
                     }
                 )
+            },
+            bottomBar = {
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = true,
+                        onClick = {},
+                        icon = { Icon(Icons.Default.Home, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_dashboard)) }
+                    )
+                    NavigationBarItem(
+                        selected = false,
+                        onClick = onNavigateToInsulinHub,
+                        icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_insulin)) }
+                    )
+                    NavigationBarItem(
+                        selected = false,
+                        onClick = onNavigateToCapillary,
+                        icon = { Icon(Icons.Filled.WaterDrop, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_capillary)) }
+                    )
+                    NavigationBarItem(
+                        selected = false,
+                        onClick = onNavigateToReports,
+                        icon = { Icon(Icons.Filled.PictureAsPdf, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_reports)) }
+                    )
+                }
             }
         ) { innerPadding ->
-            LazyColumn(
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = viewModel::refresh,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .padding(16.dp),
+            ) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -580,6 +704,7 @@ fun DashboardScreen(
                         compressionLows = recentCompressionLows,
                         isRefreshing = isRefreshing,
                         isDemoMode = isDemoMode,
+                        glucoseUnit = glucoseUnit,
                         onRefresh = viewModel::refresh
                     )
                 }
@@ -594,6 +719,7 @@ fun DashboardScreen(
                         icRuleConstant = icRuleConstant,
                         targetGlucose = targetGlucose,
                         currentGlucose = currentGlucose,
+                        glucoseUnit = glucoseUnit,
                         rapidDuration = rapidDuration,
                         slowDuration = slowDuration,
                         deductIobForBolus = deductIobForBolus,
@@ -648,9 +774,11 @@ fun DashboardScreen(
                         predictedPoints = predictedPoints,
                         targetLow = targetGlucoseLow,
                         targetHigh = targetGlucoseHigh,
+                        glucoseUnit = glucoseUnit,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+            }
             }
         }
     }
@@ -669,13 +797,14 @@ fun DashboardScreen(
             onDismissRequest = { showCapillaryDialog = false },
             title = { Text(stringResource(R.string.save_capillary_reading)) },
             text = {
+                val uLabel = com.tonio.libre2clock.util.GlucoseUnitConverter.unitLabel(glucoseUnit)
                 Column {
                     OutlinedTextField(
                         value = capillaryValueText,
                         onValueChange = { capillaryValueText = it },
-                        label = { Text(stringResource(R.string.capillary_value_label)) },
+                        label = { Text("${stringResource(R.string.capillary_value_label)} ($uLabel)") },
                         modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     DateHourMinuteInput(
@@ -691,7 +820,9 @@ fun DashboardScreen(
                     val sensorMeasurement = associatedSensorReading ?: currentGlucose
                     val sensorValue = sensorMeasurement?.value
                     OutlinedTextField(
-                        value = sensorValue?.toString() ?: stringResource(R.string.no_sensor_data),
+                        value = sensorValue?.let {
+                            "${com.tonio.libre2clock.util.GlucoseUnitConverter.formatValue(it, glucoseUnit)} $uLabel"
+                        } ?: stringResource(R.string.no_sensor_data),
                         onValueChange = {},
                         readOnly = true,
                         label = { Text(stringResource(R.string.capillary_current_sensor)) },
@@ -701,7 +832,13 @@ fun DashboardScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    val value = capillaryValueText.toIntOrNull() ?: return@TextButton
+                    val rawNum = capillaryValueText.replace(',', '.').toDoubleOrNull() ?: return@TextButton
+                    val value = if (glucoseUnit == com.tonio.libre2clock.data.model.GlucoseUnit.MMOL_L) {
+                        com.tonio.libre2clock.util.GlucoseUnitConverter.mmolToMgDl(rawNum)
+                    } else {
+                        rawNum.roundToInt()
+                    }
+                    if (value <= 0) return@TextButton
                     val sensorMeasurement = associatedSensorReading ?: currentGlucose
                     val sensorValue = sensorMeasurement?.value
                     val delta = sensorValue?.let { value - it }
@@ -774,7 +911,8 @@ fun InsulinHealthCard(
     onDeductIobChange: ((Boolean) -> Unit)? = null,
     fallbackGlucose: GlucoseMeasurement? = null,
     tdiCalculationDays: Int = 30,
-    bolusTimeProfiles: List<BolusTimeProfile> = emptyList()
+    bolusTimeProfiles: List<BolusTimeProfile> = emptyList(),
+    glucoseUnit: com.tonio.libre2clock.data.model.GlucoseUnit = com.tonio.libre2clock.data.model.GlucoseUnit.MG_DL
 ) {
     val pagerState = rememberPagerState(pageCount = { 3 })
     val today = LocalDate.now()
@@ -808,9 +946,15 @@ fun InsulinHealthCard(
     val effectiveTargetGlucose = resolvedBolusParams.targetGlucose
     val effectiveIcRatioOverride = resolvedBolusParams.icRatio.takeIf { it > 0.0 }
 
-    val formattedIsf = remember(currentIsf) {
+    val formattedIsf = remember(currentIsf, glucoseUnit) {
         if (currentIsf > 0.0) {
-            if (currentIsf % 1.0 == 0.0) String.format(Locale.US, "%.0f", currentIsf) else String.format(Locale.US, "%.1f", currentIsf)
+            if (glucoseUnit == com.tonio.libre2clock.data.model.GlucoseUnit.MMOL_L) {
+                com.tonio.libre2clock.util.GlucoseUnitConverter.formatDouble(currentIsf, glucoseUnit, 1, 0)
+            } else if (currentIsf % 1.0 == 0.0) {
+                String.format(Locale.US, "%.0f", currentIsf)
+            } else {
+                String.format(Locale.US, "%.1f", currentIsf)
+            }
         } else {
             "--"
         }
@@ -834,7 +978,7 @@ fun InsulinHealthCard(
         if (currentIsf > 0.0) currentIsf else 40.0
     }
 
-    val predictedGlucoseText = remember(effectiveGlucose, rapidIOB, effectiveIsf) {
+    val predictedGlucoseText = remember(effectiveGlucose, rapidIOB, effectiveIsf, glucoseUnit) {
         val rawVal = effectiveGlucose?.let {
             if (it.value > 0) it.value
             else if (it.valueInMgPerDl > 0) it.valueInMgPerDl
@@ -847,9 +991,13 @@ fun InsulinHealthCard(
 
         if (rawVal > 0) {
             val drop = rapidIOB * effectiveIsf
-            val predRaw = (rawVal - drop).roundToInt()
-            val predCal = (calVal - drop).roundToInt()
-            GlucoseProcessor.formatPredictedDualValue(predRaw, predCal)
+            val predRaw = maxOf(0, (rawVal - drop).roundToInt())
+            val predCal = maxOf(0, (calVal - drop).roundToInt())
+            if (glucoseUnit == com.tonio.libre2clock.data.model.GlucoseUnit.MMOL_L) {
+                com.tonio.libre2clock.util.GlucoseUnitConverter.formatDualValue(predRaw, predCal, glucoseUnit)
+            } else {
+                GlucoseProcessor.formatPredictedDualValue((rawVal - drop).roundToInt(), (calVal - drop).roundToInt())
+            }
         } else {
             "--"
         }
@@ -1067,6 +1215,7 @@ fun InsulinHealthCard(
             rapidIOB = rapidIOB,
             deductIobForBolus = deductIobForBolus,
             onDeductIobChange = onDeductIobChange,
+            glucoseUnit = glucoseUnit,
             onDismiss = { showAddDialog = false },
             onConfirm = { dose ->
                 try {
@@ -1086,6 +1235,7 @@ fun SensorHealthCard(
     compressionLows: List<CompressionLowEvent> = emptyList(),
     isRefreshing: Boolean,
     isDemoMode: Boolean,
+    glucoseUnit: com.tonio.libre2clock.data.model.GlucoseUnit = com.tonio.libre2clock.data.model.GlucoseUnit.MG_DL,
     onRefresh: () -> Unit
 ) {
     val context = LocalContext.current
@@ -1265,7 +1415,11 @@ fun SensorHealthCard(
                         val latestNadir = compressionLows.last().nadirMgDl
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = stringResource(R.string.sensor_compression_low_alert, compressionLows.size, latestNadir),
+                            text = if (glucoseUnit == com.tonio.libre2clock.data.model.GlucoseUnit.MG_DL) {
+                                stringResource(R.string.sensor_compression_low_alert, compressionLows.size, latestNadir)
+                            } else {
+                                "⚠ ${compressionLows.size} (${com.tonio.libre2clock.util.GlucoseUnitConverter.formatValue(latestNadir, glucoseUnit)} ${com.tonio.libre2clock.util.GlucoseUnitConverter.unitLabel(glucoseUnit)})"
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error,
                             fontWeight = FontWeight.SemiBold

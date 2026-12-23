@@ -887,4 +887,20 @@
     <string name="update_btn_later">Más tarde</string>
     <string name="update_toast_up_to_date">Ya tienes la última versión (%1$s)</string>
     <string name="update_error_install">No se pudo abrir el instalador de paquetes.</string>
+
+    <!-- Mejoras de Drawer y Barra Inferior -->
+    <string name="drawer_section_daily">Registro diario</string>
+    <string name="drawer_section_analysis">Análisis y registros</string>
+    <string name="drawer_section_sharing">Cuidadores y compartir</string>
+    <string name="drawer_header_follower">Modo Seguidor (Solo lectura)</string>
+    <string name="drawer_header_patient">Modo Paciente</string>
+    <string name="nav_dashboard">Inicio</string>
+    <string name="nav_insulin">Insulina</string>
+    <string name="nav_capillary">Capilar</string>
+    <string name="nav_reports">Informes</string>
+    <string name="settings_summary_alerts_on">Activas: &lt;%1$d / &gt;%2$d mg/dL</string>
+    <string name="settings_summary_alerts_off">Alertas desactivadas</string>
+    <string name="settings_summary_calibration">Offset: %1$s mg/dL · Auto: %2$s</string>
+    <string name="settings_summary_cloud_on">Conectado (%1$s)</string>
+    <string name="settings_summary_cloud_off">Sincronización desactivada</string>
 </resources>

@@ -345,6 +345,9 @@ export const SettingsScreen: React.FC<Props> = ({
               onChange={(e) => setForm({ ...form, glucoseOffset: toMgDl(Number(e.target.value), unit) })}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
             />
+            {unit === 'MMOL_L' && (
+              <div className="mt-1 text-[10px] text-slate-500">≈ {form.glucoseOffset ?? 0} mg/dL</div>
+            )}
           </div>
           <div>
             <label className="mb-1 block text-xs text-slate-400">{t('Modo Auto-Offset', 'Auto-Offset Mode')}</label>
@@ -455,6 +458,9 @@ export const SettingsScreen: React.FC<Props> = ({
               onChange={(e) => setForm({ ...form, targetGlucose: toMgDl(Number(e.target.value), unit) })}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
             />
+            {unit === 'MMOL_L' && (
+              <div className="mt-1 text-[10px] text-slate-500">≈ {form.targetGlucose ?? 110} mg/dL</div>
+            )}
           </div>
           <div>
             <label className="mb-1 block text-xs text-slate-400">
@@ -468,6 +474,9 @@ export const SettingsScreen: React.FC<Props> = ({
               onChange={(e) => setForm({ ...form, lowGlucoseThreshold: toMgDl(Number(e.target.value), unit) })}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
             />
+            {unit === 'MMOL_L' && (
+              <div className="mt-1 text-[10px] text-slate-500">≈ {form.lowGlucoseThreshold ?? 70} mg/dL</div>
+            )}
           </div>
           <div>
             <label className="mb-1 block text-xs text-slate-400">
@@ -481,6 +490,9 @@ export const SettingsScreen: React.FC<Props> = ({
               onChange={(e) => setForm({ ...form, highGlucoseThreshold: toMgDl(Number(e.target.value), unit) })}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
             />
+            {unit === 'MMOL_L' && (
+              <div className="mt-1 text-[10px] text-slate-500">≈ {form.highGlucoseThreshold ?? 180} mg/dL</div>
+            )}
           </div>
           <div className="flex items-end pb-2">
             <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
@@ -565,31 +577,32 @@ export const SettingsScreen: React.FC<Props> = ({
                 />
               </div>
               <div>
-                <label className="block text-[10px] text-slate-500">FS / ISF</label>
+                <label className="block text-[10px] text-slate-500">FS / ISF ({uLabel})</label>
                 <input
                   type="number"
-                  step="1"
+                  step={unit === 'MMOL_L' ? '0.1' : '1'}
                   disabled={isReadOnly}
-                  value={p.isfOverride ?? ''}
+                  value={p.isfOverride !== null && p.isfOverride !== undefined ? toDisplayGlucose(p.isfOverride, unit) : ''}
                   placeholder="Auto"
                   onChange={(e) =>
                     updateProfile(p.id, {
-                      isfOverride: e.target.value ? Number(e.target.value) : null
+                      isfOverride: e.target.value !== '' ? toMgDl(Number(e.target.value), unit) : null
                     })
                   }
                   className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
                 />
               </div>
               <div>
-                <label className="block text-[10px] text-slate-500">Objetivo</label>
+                <label className="block text-[10px] text-slate-500">{t('Objetivo', 'Target')} ({uLabel})</label>
                 <input
                   type="number"
+                  step={unit === 'MMOL_L' ? '0.1' : '1'}
                   disabled={isReadOnly}
-                  value={p.targetGlucoseOverride ?? ''}
+                  value={p.targetGlucoseOverride !== null && p.targetGlucoseOverride !== undefined ? toDisplayGlucose(p.targetGlucoseOverride, unit) : ''}
                   placeholder="Auto"
                   onChange={(e) =>
                     updateProfile(p.id, {
-                      targetGlucoseOverride: e.target.value ? Number(e.target.value) : null
+                      targetGlucoseOverride: e.target.value !== '' ? toMgDl(Number(e.target.value), unit) : null
                     })
                   }
                   className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
@@ -813,6 +826,9 @@ export const SettingsScreen: React.FC<Props> = ({
               onChange={(e) => setSos({ ...sos, thresholdMgDl: toMgDl(Number(e.target.value), unit) })}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
             />
+            {unit === 'MMOL_L' && (
+              <div className="mt-1 text-[10px] text-slate-500">≈ {sos.thresholdMgDl} mg/dL</div>
+            )}
           </div>
           <div>
             <label className="mb-1 block text-xs text-slate-400">Cooldown entre alertas (min)</label>

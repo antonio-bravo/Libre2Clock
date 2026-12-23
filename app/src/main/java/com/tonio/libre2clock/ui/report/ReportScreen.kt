@@ -45,7 +45,9 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tonio.libre2clock.R
+import com.tonio.libre2clock.data.model.GlucoseUnit
 import com.tonio.libre2clock.ui.dashboard.InteractiveTrendGraph
+import com.tonio.libre2clock.util.GlucoseUnitConverter
 import com.tonio.libre2clock.util.PdfReportGenerator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -86,6 +88,7 @@ fun ReportScreen(
     val showPdfViewer by viewModel.showPdfViewer.collectAsStateWithLifecycle()
     val selectedLayout by viewModel.selectedLayout.collectAsStateWithLifecycle()
     val compareRawAndCalibrated by viewModel.compareRawAndCalibrated.collectAsStateWithLifecycle()
+    val glucoseUnit by viewModel.glucoseUnit.collectAsStateWithLifecycle()
     
     var showDatePicker by remember { mutableStateOf<DatePickerType?>(null) }
     var activeMetricHelp by remember { mutableStateOf<ReportMetricHelp?>(null) }
@@ -270,6 +273,7 @@ fun ReportScreen(
                         compareMetrics = compareMetrics,
                         compareRawAndCalibrated = compareRawAndCalibrated,
                         useOffset = useOffset,
+                        glucoseUnit = glucoseUnit,
                         onMetricHelpClick = { activeMetricHelp = it },
                         onOpenLegendClick = { showFullLegend = true }
                     )
@@ -289,9 +293,10 @@ fun ReportScreen(
                     AgpChartComponent(
                         agpData = activeAgp,
                         rawAgpData = compareAgp,
-                        compareRawAndCalibrated = compareRawAndCalibrated
+                        compareRawAndCalibrated = compareRawAndCalibrated,
+                        glucoseUnit = glucoseUnit
                     )
-                    HourlyBlocksSummary(agpPoints = activeAgp)
+                    HourlyBlocksSummary(agpPoints = activeAgp, glucoseUnit = glucoseUnit)
                 }
 
                 FilledTonalButton(
@@ -321,6 +326,7 @@ fun ReportScreen(
                     DetailedDailyLogSection(
                         dailySummaries = dailySummaries,
                         useOffset = useOffset,
+                        glucoseUnit = glucoseUnit,
                         onDayClick = { summary ->
                             scope.launch {
                                 selectedDayDetail = viewModel.getDailyDetailData(summary, useOffset)
@@ -395,6 +401,7 @@ fun ReportScreen(
             selectedDayDetail?.let { detail ->
                 DayDetailAnalysisDialog(
                     detail = detail,
+                    glucoseUnit = glucoseUnit,
                     onDismiss = { selectedDayDetail = null }
                 )
             }
@@ -500,6 +507,7 @@ private fun GlucoseStatsSection(
     compareMetrics: ReportMetrics? = null,
     compareRawAndCalibrated: Boolean = false,
     useOffset: Boolean = true,
+    glucoseUnit: GlucoseUnit = GlucoseUnit.MG_DL,
     onMetricHelpClick: (ReportMetricHelp) -> Unit,
     onOpenLegendClick: () -> Unit
 ) {
@@ -542,11 +550,15 @@ private fun GlucoseStatsSection(
             
             val comp = if (compareRawAndCalibrated) compareMetrics else null
             val rawTag = if (useOffset) "raw" else "cal"
+            val uLabel = GlucoseUnitConverter.unitLabel(glucoseUnit)
 
             MetricRow(
                 label = stringResource(R.string.report_avg_glucose),
-                value = if (comp != null) "%.0f mg/dL (%.0f %s)".format(metrics.avgGlucose, comp.avgGlucose, rawTag)
-                else "%.0f mg/dL".format(metrics.avgGlucose),
+                value = if (comp != null) {
+                    "${GlucoseUnitConverter.formatDouble(metrics.avgGlucose, glucoseUnit, 1, 0)} $uLabel (${GlucoseUnitConverter.formatDouble(comp.avgGlucose, glucoseUnit, 1, 0)} $rawTag)"
+                } else {
+                    "${GlucoseUnitConverter.formatDouble(metrics.avgGlucose, glucoseUnit, 1, 0)} $uLabel"
+                },
                 onInfoClick = { onMetricHelpClick(ReportMetricHelp.AVG_GLUCOSE) }
             )
             MetricRow(
@@ -569,8 +581,11 @@ private fun GlucoseStatsSection(
             )
             MetricRow(
                 label = stringResource(R.string.report_std_dev),
-                value = if (comp != null) "%.1f (%.1f) mg/dL".format(metrics.stdDev, comp.stdDev)
-                else "%.1f mg/dL".format(metrics.stdDev),
+                value = if (comp != null) {
+                    "${GlucoseUnitConverter.formatDouble(metrics.stdDev, glucoseUnit, 2, 1)} (${GlucoseUnitConverter.formatDouble(comp.stdDev, glucoseUnit, 2, 1)}) $uLabel"
+                } else {
+                    "${GlucoseUnitConverter.formatDouble(metrics.stdDev, glucoseUnit, 2, 1)} $uLabel"
+                },
                 onInfoClick = { onMetricHelpClick(ReportMetricHelp.SD) }
             )
             MetricRow(
@@ -764,7 +779,7 @@ private fun InsulinStatsSection(
 }
 
 @Composable
-private fun HourlyBlocksSummary(agpPoints: List<AgpPoint>) {
+private fun HourlyBlocksSummary(agpPoints: List<AgpPoint>, glucoseUnit: GlucoseUnit = GlucoseUnit.MG_DL) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -803,7 +818,7 @@ private fun HourlyBlocksSummary(agpPoints: List<AgpPoint>) {
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = if (avgG > 0) "%.0f mg/dL".format(avgG) else "--",
+                        text = if (avgG > 0) "${GlucoseUnitConverter.formatDouble(avgG, glucoseUnit, 1, 0)} ${GlucoseUnitConverter.unitLabel(glucoseUnit)}" else "--",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
@@ -1334,6 +1349,7 @@ private fun FullMetricsLegendDialog(
 private fun DetailedDailyLogSection(
     dailySummaries: List<DailySummary>,
     useOffset: Boolean,
+    glucoseUnit: GlucoseUnit = GlucoseUnit.MG_DL,
     onDayClick: (DailySummary) -> Unit
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -1365,6 +1381,7 @@ private fun DetailedDailyLogSection(
                     DailySummaryRowCard(
                         summary = summary,
                         useOffset = useOffset,
+                        glucoseUnit = glucoseUnit,
                         onClick = { onDayClick(summary) }
                     )
                 }
@@ -1377,6 +1394,7 @@ private fun DetailedDailyLogSection(
 private fun DailySummaryRowCard(
     summary: DailySummary,
     useOffset: Boolean,
+    glucoseUnit: GlucoseUnit = GlucoseUnit.MG_DL,
     onClick: () -> Unit
 ) {
     val values = remember(summary, useOffset) {
@@ -1439,7 +1457,9 @@ private fun DailySummaryRowCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (count > 0) "%.0f mg/dL  (%d–%d)".format(avg, minG, maxG) else "--",
+                    text = if (count > 0) {
+                        "${GlucoseUnitConverter.formatDouble(avg, glucoseUnit, 1, 0)} ${GlucoseUnitConverter.unitLabel(glucoseUnit)}  (${GlucoseUnitConverter.formatValue(minG, glucoseUnit)}–${GlucoseUnitConverter.formatValue(maxG, glucoseUnit)})"
+                    } else "--",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -1494,6 +1514,7 @@ private fun DailySummaryRowCard(
 @Composable
 private fun DayDetailAnalysisDialog(
     detail: DailyDetailData,
+    glucoseUnit: GlucoseUnit = GlucoseUnit.MG_DL,
     onDismiss: () -> Unit
 ) {
     Dialog(
@@ -1543,7 +1564,7 @@ private fun DayDetailAnalysisDialog(
                 ) {
                     DayDetailKpiCard(
                         label = stringResource(R.string.report_day_detail_avg_glucose),
-                        value = "%.0f mg/dL".format(detail.avgGlucose),
+                        value = "${GlucoseUnitConverter.formatDouble(detail.avgGlucose, glucoseUnit, 1, 0)} ${GlucoseUnitConverter.unitLabel(glucoseUnit)}",
                         valueColor = Color(0xFFFFA000),
                         modifier = Modifier.weight(1f)
                     )
@@ -1573,7 +1594,7 @@ private fun DayDetailAnalysisDialog(
                     )
                 }
 
-                DayDetailHourlyChart(hourlyPoints = detail.hourlyPoints)
+                DayDetailHourlyChart(hourlyPoints = detail.hourlyPoints, glucoseUnit = glucoseUnit)
             }
         }
     }
@@ -1615,7 +1636,7 @@ private fun DayDetailKpiCard(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DayDetailHourlyChart(hourlyPoints: List<DailyHourlyPoint>) {
+private fun DayDetailHourlyChart(hourlyPoints: List<DailyHourlyPoint>, glucoseUnit: GlucoseUnit = GlucoseUnit.MG_DL) {
     val density = LocalDensity.current
     var selectedHour by remember { mutableStateOf<Int?>(null) }
 
@@ -1679,7 +1700,7 @@ private fun DayDetailHourlyChart(hourlyPoints: List<DailyHourlyPoint>) {
                         )
                         pt.avgGlucose?.let { g ->
                             Text(
-                                text = "%.0f mg/dL".format(g),
+                                text = "${GlucoseUnitConverter.formatDouble(g, glucoseUnit, 1, 0)} ${GlucoseUnitConverter.unitLabel(glucoseUnit)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Bold,
                                 color = glucoseColor
@@ -1854,7 +1875,14 @@ private fun DayDetailHourlyChart(hourlyPoints: List<DailyHourlyPoint>) {
             horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            DayChartLegendItem(color = glucoseColor, label = stringResource(R.string.report_day_detail_legend_glucose))
+            DayChartLegendItem(
+                color = glucoseColor,
+                label = if (glucoseUnit == GlucoseUnit.MG_DL) {
+                    stringResource(R.string.report_day_detail_legend_glucose)
+                } else {
+                    "${stringResource(R.string.report_day_detail_legend_glucose).substringBefore(" (")} (${GlucoseUnitConverter.unitLabel(glucoseUnit)})"
+                }
+            )
             DayChartLegendItem(color = iobColor, label = stringResource(R.string.report_day_detail_legend_iob))
             DayChartLegendItem(color = rapidColor, label = stringResource(R.string.report_day_detail_legend_rapid))
         }

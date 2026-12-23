@@ -25,7 +25,9 @@ import com.tonio.libre2clock.R
 import com.tonio.libre2clock.data.model.AlarmSchedule
 import com.tonio.libre2clock.data.model.AutoRangeOffsetMode
 import com.tonio.libre2clock.data.model.GlucoseOffsetRange
+import com.tonio.libre2clock.data.model.GlucoseUnit
 import com.tonio.libre2clock.data.model.RangeOffsetInsight
+import com.tonio.libre2clock.util.GlucoseUnitConverter
 import com.tonio.libre2clock.util.SectionPerfTelemetry
 import java.time.Instant
 import java.time.ZoneId
@@ -325,9 +327,11 @@ fun RangeItem(
     range: GlucoseOffsetRange,
     insight: RangeOffsetInsight?,
     autoRangeMode: AutoRangeOffsetMode = AutoRangeOffsetMode.OFF,
+    glucoseUnit: GlucoseUnit = GlucoseUnit.MG_DL,
     onDelete: () -> Unit,
     onEdit: () -> Unit
 ) {
+    val uLabel = GlucoseUnitConverter.unitLabel(glucoseUnit)
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -339,9 +343,14 @@ fun RangeItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                val maxText = range.max?.toString() ?: "∞"
+                val minDisplay = if (range.min == 0) "0" else GlucoseUnitConverter.formatValue(range.min, glucoseUnit)
+                val maxDisplay = range.max?.let { GlucoseUnitConverter.formatValue(it, glucoseUnit) } ?: "∞"
                 Text(
-                    text = stringResource(R.string.settings_range_label, range.min, maxText),
+                    text = if (glucoseUnit == GlucoseUnit.MG_DL) {
+                        stringResource(R.string.settings_range_label, range.min, range.max?.toString() ?: "∞")
+                    } else {
+                        "$minDisplay – $maxDisplay $uLabel"
+                    },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -352,13 +361,17 @@ fun RangeItem(
                     val pctStr = String.format(Locale.US, "%.1f", insight.suggestedPercentage)
                     
                     val textToShow = if (insight.suggestedOffset != 0) {
-                        stringResource(
-                            R.string.settings_range_dynamic_applied_with_offset,
-                            dynamicPctSign,
-                            pctStr,
-                            dynamicOffsetSign,
-                            insight.suggestedOffset
-                        )
+                        if (glucoseUnit == GlucoseUnit.MG_DL) {
+                            stringResource(
+                                R.string.settings_range_dynamic_applied_with_offset,
+                                dynamicPctSign,
+                                pctStr,
+                                dynamicOffsetSign,
+                                insight.suggestedOffset
+                            )
+                        } else {
+                            "$dynamicPctSign$pctStr% (${GlucoseUnitConverter.formatSignedDelta(insight.suggestedOffset, glucoseUnit)} $uLabel)"
+                        }
                     } else {
                         stringResource(
                             R.string.settings_range_dynamic_applied,
@@ -375,7 +388,11 @@ fun RangeItem(
                     )
                 } else {
                     Text(
-                        text = stringResource(R.string.settings_range_fixed_offset, if (range.offset >= 0) "+" else "", range.offset),
+                        text = if (glucoseUnit == GlucoseUnit.MG_DL) {
+                            stringResource(R.string.settings_range_fixed_offset, if (range.offset >= 0) "+" else "", range.offset)
+                        } else {
+                            "${stringResource(R.string.settings_range_fixed_offset, "", 0).substringBefore(": ")}: ${GlucoseUnitConverter.formatSignedDelta(range.offset, glucoseUnit)} $uLabel"
+                        },
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
@@ -439,13 +456,33 @@ fun RangeItem(
 @Composable
 fun RangeDialog(
     initialRange: GlucoseOffsetRange? = null,
+    glucoseUnit: GlucoseUnit = GlucoseUnit.MG_DL,
     onDismiss: () -> Unit,
     onConfirm: (GlucoseOffsetRange) -> Unit
 ) {
+    val uLabel = GlucoseUnitConverter.unitLabel(glucoseUnit)
+    val isMmol = glucoseUnit == GlucoseUnit.MMOL_L
     // OPTIMIZACIÓN: Los estados se reinician si cambia initialRange
-    var minText by remember(initialRange) { mutableStateOf(initialRange?.min?.toString() ?: "") }
-    var maxText by remember(initialRange) { mutableStateOf(initialRange?.max?.toString() ?: "") }
-    var offsetText by remember(initialRange) { mutableStateOf(initialRange?.offset?.toString() ?: "") }
+    var minText by remember(initialRange, glucoseUnit) {
+        mutableStateOf(
+            initialRange?.min?.let {
+                if (it == 0) "0" else GlucoseUnitConverter.formatValue(it, glucoseUnit)
+            } ?: ""
+        )
+    }
+    var maxText by remember(initialRange, glucoseUnit) {
+        mutableStateOf(
+            initialRange?.max?.let { GlucoseUnitConverter.formatValue(it, glucoseUnit) } ?: ""
+        )
+    }
+    var offsetText by remember(initialRange, glucoseUnit) {
+        mutableStateOf(
+            initialRange?.offset?.let {
+                if (isMmol) String.format(Locale.US, "%.1f", GlucoseUnitConverter.mgDlToMmol(it))
+                else it.toString()
+            } ?: ""
+        )
+    }
     var percentageText by remember(initialRange) { mutableStateOf(initialRange?.percentage?.toString() ?: "") }
 
     AlertDialog(
@@ -455,24 +492,29 @@ fun RangeDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = minText,
-                    onValueChange = { minText = it.filter { c -> c.isDigit() || c == '-' } },
-                    label = { Text(stringResource(R.string.settings_min_glucose)) },
+                    onValueChange = { minText = it.filter { c -> c.isDigit() || c == '-' || (isMmol && (c == '.' || c == ',')) } },
+                    label = { Text("${stringResource(R.string.settings_min_glucose)} ($uLabel)") },
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    keyboardOptions = KeyboardOptions(keyboardType = if (isMmol) KeyboardType.Decimal else KeyboardType.Number)
                 )
                 OutlinedTextField(
                     value = maxText,
-                    onValueChange = { maxText = it.filter { c -> c.isDigit() || c == '-' } },
-                    label = { Text(stringResource(R.string.settings_max_glucose_label)) },
+                    onValueChange = { maxText = it.filter { c -> c.isDigit() || c == '-' || (isMmol && (c == '.' || c == ',')) } },
+                    label = { Text("${stringResource(R.string.settings_max_glucose_label)} ($uLabel)") },
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    keyboardOptions = KeyboardOptions(keyboardType = if (isMmol) KeyboardType.Decimal else KeyboardType.Number)
                 )
                 OutlinedTextField(
                     value = offsetText,
-                    onValueChange = { offsetText = it.filter { c -> c.isDigit() || c == '-' } },
-                    label = { Text(stringResource(R.string.settings_fixed_offset_label)) },
+                    onValueChange = { offsetText = it.filter { c -> c.isDigit() || c == '-' || (isMmol && (c == '.' || c == ',')) } },
+                    label = {
+                        Text(
+                            if (glucoseUnit == GlucoseUnit.MG_DL) stringResource(R.string.settings_fixed_offset_label)
+                            else "${stringResource(R.string.settings_fixed_offset_label).substringBefore(" (")} ($uLabel)"
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    keyboardOptions = KeyboardOptions(keyboardType = if (isMmol) KeyboardType.Decimal else KeyboardType.Number)
                 )
                 OutlinedTextField(
                     value = percentageText,
@@ -485,9 +527,12 @@ fun RangeDialog(
         },
         confirmButton = {
             TextButton(onClick = {
-                val min = minText.toIntOrNull() ?: 0
-                val max = maxText.toIntOrNull()
-                val offset = offsetText.toIntOrNull() ?: 0
+                val minVal = minText.replace(',', '.').toDoubleOrNull() ?: 0.0
+                val maxVal = maxText.replace(',', '.').toDoubleOrNull()
+                val offVal = offsetText.replace(',', '.').toDoubleOrNull() ?: 0.0
+                val min = if (isMmol) GlucoseUnitConverter.mmolToMgDl(minVal) else minVal.toInt()
+                val max = maxVal?.let { if (isMmol) GlucoseUnitConverter.mmolToMgDl(it) else it.toInt() }
+                val offset = if (isMmol) GlucoseUnitConverter.mmolToMgDl(offVal) else offVal.toInt()
                 val percentage = percentageText.toIntOrNull() ?: 0
                 onConfirm(GlucoseOffsetRange(min, max, offset, percentage))
             }) { Text(stringResource(R.string.settings_confirm)) }

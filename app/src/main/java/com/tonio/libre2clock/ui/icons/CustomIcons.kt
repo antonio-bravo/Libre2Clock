@@ -508,3 +508,57 @@ val Icons.Filled.Fullscreen: ImageVector
     }
 private var _fullscreen: ImageVector? = null
 
+val Icons.Filled.Syringe: ImageVector
+    get() {
+        if (_syringe != null) return _syringe!!
+        _syringe = materialIcon(name = "Filled.Syringe") {
+            materialPath {
+                // Material syringe / vaccines icon (24x24)
+                moveTo(11f, 5.5f)
+                horizontalLineTo(12.5f)
+                verticalLineTo(4f)
+                horizontalLineTo(9.5f)
+                verticalLineTo(5.5f)
+                horizontalLineTo(11f)
+                close()
+                moveTo(18f, 3f)
+                lineTo(16.59f, 4.41f)
+                lineTo(17.17f, 5f)
+                lineTo(15.76f, 6.41f)
+                lineTo(13.64f, 4.29f)
+                lineTo(12.22f, 5.71f)
+                lineTo(13.28f, 6.77f)
+                lineTo(5.5f, 14.55f)
+                verticalLineTo(17.09f)
+                lineTo(3f, 19.59f)
+                lineTo(4.41f, 21f)
+                lineTo(6.91f, 18.5f)
+                horizontalLineTo(9.45f)
+                lineTo(17.23f, 10.72f)
+                lineTo(18.29f, 11.78f)
+                lineTo(19.71f, 10.36f)
+                lineTo(17.59f, 8.24f)
+                lineTo(19f, 6.83f)
+                lineTo(19.59f, 7.41f)
+                lineTo(21f, 6f)
+                lineTo(18f, 3f)
+                close()
+                moveTo(8.62f, 16.5f)
+                horizontalLineTo(7.5f)
+                verticalLineTo(15.38f)
+                lineTo(10.5f, 12.38f)
+                lineTo(11.62f, 13.5f)
+                lineTo(8.62f, 16.5f)
+                close()
+                moveTo(12.68f, 12.44f)
+                lineTo(11.56f, 11.32f)
+                lineTo(14.34f, 8.54f)
+                lineTo(15.46f, 9.66f)
+                lineTo(12.68f, 12.44f)
+                close()
+            }
+        }
+        return _syringe!!
+    }
+private var _syringe: ImageVector? = null
+

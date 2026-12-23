@@ -37,7 +37,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tonio.libre2clock.R
 import com.tonio.libre2clock.data.model.GlucoseMeasurement
+import com.tonio.libre2clock.data.model.GlucoseUnit
 import com.tonio.libre2clock.data.repository.GlucoseProcessor
+import com.tonio.libre2clock.util.GlucoseUnitConverter
 import com.tonio.libre2clock.ui.report.AgpPoint
 import com.tonio.libre2clock.util.TimestampParser
 import java.time.Instant
@@ -86,6 +88,7 @@ fun InteractiveTrendGraph(
     predictedPoints: List<Pair<Instant, Int>> = emptyList(),
     targetLow: Int = 70,
     targetHigh: Int = 180,
+    glucoseUnit: GlucoseUnit = GlucoseUnit.MG_DL,
     isFullScreen: Boolean = false,
     onCloseFullScreen: (() -> Unit)? = null
 ) {
@@ -403,11 +406,16 @@ fun InteractiveTrendGraph(
 
             selectedMeasurement?.let { selected ->
                 Spacer(modifier = Modifier.height(8.dp))
-                val dualValue = GlucoseProcessor.formatDualValue(selected.value, selected.calibratedValue)
+                val dualValue = GlucoseUnitConverter.formatDualValue(selected.value, selected.calibratedValue, glucoseUnit)
+                val uLabel = GlucoseUnitConverter.unitLabel(glucoseUnit)
                 val formattedTimestamp = remember(selected) { formatSelectedTimestamp(selected) }
                 val statusText = when {
-                    selected.calibratedValue < targetLow -> stringResource(R.string.graph_status_low, targetLow)
-                    selected.calibratedValue > targetHigh -> stringResource(R.string.graph_status_high, targetHigh)
+                    selected.calibratedValue < targetLow ->
+                        if (glucoseUnit == GlucoseUnit.MG_DL) stringResource(R.string.graph_status_low, targetLow)
+                        else "🔴 < ${GlucoseUnitConverter.formatValue(targetLow, glucoseUnit)} $uLabel"
+                    selected.calibratedValue > targetHigh ->
+                        if (glucoseUnit == GlucoseUnit.MG_DL) stringResource(R.string.graph_status_high, targetHigh)
+                        else "🟧 > ${GlucoseUnitConverter.formatValue(targetHigh, glucoseUnit)} $uLabel"
                     else -> stringResource(R.string.graph_status_in_range)
                 }
 
@@ -415,14 +423,14 @@ fun InteractiveTrendGraph(
                     graphData.normalizedPoints.indexOfFirst { it.measurement == selected }
                 }
 
-                val deltaText = remember(selectedIndex, graphData.normalizedPoints) {
+                val deltaText = remember(selectedIndex, graphData.normalizedPoints, glucoseUnit) {
                     if (selectedIndex > 0) {
                         val prevVal = graphData.normalizedPoints[selectedIndex - 1].measurement.calibratedValue
                         val currVal = selected.calibratedValue
                         val diff = currVal - prevVal
                         when {
-                            diff > 0 -> "▲ +$diff"
-                            diff < 0 -> "▼ $diff"
+                            diff > 0 -> "▲ ${GlucoseUnitConverter.formatSignedDelta(diff, glucoseUnit)}"
+                            diff < 0 -> "▼ ${GlucoseUnitConverter.formatSignedDelta(diff, glucoseUnit)}"
                             else -> "► 0"
                         }
                     } else null
@@ -443,7 +451,7 @@ fun InteractiveTrendGraph(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "$formattedTimestamp  •  $dualValue mg/dL ${deltaText?.let { " ($it)" } ?: ""}",
+                            text = "$formattedTimestamp  •  $dualValue $uLabel ${deltaText?.let { " ($it)" } ?: ""}",
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -784,7 +792,7 @@ fun InteractiveTrendGraph(
                         }
 
                         drawContext.canvas.nativeCanvas.drawText(
-                            value.toString(),
+                            GlucoseUnitConverter.formatValue(value, glucoseUnit),
                             4.dp.toPx(),
                             y + 3.dp.toPx(),
                             paintToUse
@@ -844,6 +852,7 @@ fun InteractiveTrendGraph(
                         predictedPoints = predictedPoints,
                         targetLow = targetLow,
                         targetHigh = targetHigh,
+                        glucoseUnit = glucoseUnit,
                         isFullScreen = true,
                         onCloseFullScreen = { showFullScreenDialog = false },
                         modifier = Modifier.fillMaxSize()

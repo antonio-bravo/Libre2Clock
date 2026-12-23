@@ -880,4 +880,20 @@
     <string name="update_btn_later">Later</string>
     <string name="update_toast_up_to_date">You are already on the latest version (%1$s)</string>
     <string name="update_error_install">Could not open the package installer.</string>
+
+    <!-- Drawer & Bottom Navigation Improvements -->
+    <string name="drawer_section_daily">Daily Tracking</string>
+    <string name="drawer_section_analysis">Analysis &amp; Logs</string>
+    <string name="drawer_section_sharing">Caregivers &amp; Sharing</string>
+    <string name="drawer_header_follower">Follower Mode (Read-only)</string>
+    <string name="drawer_header_patient">Patient Mode</string>
+    <string name="nav_dashboard">Home</string>
+    <string name="nav_insulin">Insulin</string>
+    <string name="nav_capillary">Capillary</string>
+    <string name="nav_reports">Reports</string>
+    <string name="settings_summary_alerts_on">Active: &lt;%1$d / &gt;%2$d mg/dL</string>
+    <string name="settings_summary_alerts_off">Alarms disabled</string>
+    <string name="settings_summary_calibration">Offset: %1$s mg/dL · Auto: %2$s</string>
+    <string name="settings_summary_cloud_on">Connected (%1$s)</string>
+    <string name="settings_summary_cloud_off">Cloud sync disabled</string>
 </resources>

@@ -20,6 +20,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tonio.libre2clock.R
 import com.tonio.libre2clock.data.model.CapillaryMeasurement
 import com.tonio.libre2clock.data.model.GlucoseMeasurement
+import com.tonio.libre2clock.data.model.GlucoseUnit
+import com.tonio.libre2clock.util.GlucoseUnitConverter
 import com.tonio.libre2clock.ui.components.DateHourMinuteInput
 import com.tonio.libre2clock.ui.settings.SettingsViewModel
 import com.tonio.libre2clock.util.SectionPerfTelemetry
@@ -43,6 +45,7 @@ fun CapillaryScreen(
     val capillaryReadings by viewModel.capillaryReadings.collectAsStateWithLifecycle()
     val currentGlucose by viewModel.currentGlucose.collectAsStateWithLifecycle()
     val isFollowerMode by viewModel.isFollowerMode.collectAsStateWithLifecycle()
+    val glucoseUnit by viewModel.glucoseUnit.collectAsStateWithLifecycle()
 
     LaunchedEffect(capillaryReadings, currentGlucose) {
         if (!enterTimingRecorded) {
@@ -157,6 +160,7 @@ fun CapillaryScreen(
                 ) { reading ->
                     CapillaryItem(
                         reading = reading,
+                        glucoseUnit = glucoseUnit,
                         onDelete = { viewModel.removeCapillaryReading(reading) }
                     )
                 }
@@ -184,13 +188,14 @@ fun CapillaryScreen(
             onDismissRequest = { showCapillaryDialog = false },
             title = { Text(stringResource(R.string.save_capillary_reading)) },
             text = {
+                val uLabel = GlucoseUnitConverter.unitLabel(glucoseUnit)
                 Column {
                     OutlinedTextField(
                         value = capillaryValueText,
                         onValueChange = { capillaryValueText = it },
-                        label = { Text(stringResource(R.string.capillary_value_label)) },
+                        label = { Text("${stringResource(R.string.capillary_value_label)} ($uLabel)") },
                         modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     DateHourMinuteInput(
@@ -205,7 +210,8 @@ fun CapillaryScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     val sensorValue = associatedSensorReading?.value
                     OutlinedTextField(
-                        value = sensorValue?.toString() ?: stringResource(R.string.no_sensor_data),
+                        value = sensorValue?.let { "${GlucoseUnitConverter.formatValue(it, glucoseUnit)} $uLabel" }
+                            ?: stringResource(R.string.no_sensor_data),
                         onValueChange = {},
                         readOnly = true,
                         label = { Text(stringResource(R.string.capillary_current_sensor)) },
@@ -215,7 +221,13 @@ fun CapillaryScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    val value = capillaryValueText.toIntOrNull() ?: return@TextButton
+                    val rawNum = capillaryValueText.replace(',', '.').toDoubleOrNull() ?: return@TextButton
+                    val value = if (glucoseUnit == GlucoseUnit.MMOL_L) {
+                        GlucoseUnitConverter.mmolToMgDl(rawNum)
+                    } else {
+                        kotlin.math.round(rawNum).toInt()
+                    }
+                    if (value <= 0) return@TextButton
                     val sensorValue = associatedSensorReading?.value
                     val delta = sensorValue?.let { value - it }
                     val hour = capillaryHour.toIntOrNull() ?: 0
@@ -252,6 +264,7 @@ fun CapillaryScreen(
 @Composable
 private fun CapillaryItem(
     reading: CapillaryMeasurement,
+    glucoseUnit: GlucoseUnit = GlucoseUnit.MG_DL,
     onDelete: () -> Unit
 ) {
     // OPTIMIZACIÓN: Pre-calcular la desviación una sola vez por item
@@ -277,8 +290,9 @@ private fun CapillaryItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
+                val uLabel = GlucoseUnitConverter.unitLabel(glucoseUnit)
                 Text(
-                    text = "${reading.value} mg/dL",
+                    text = "${GlucoseUnitConverter.formatValue(reading.value, glucoseUnit)} $uLabel",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -290,7 +304,11 @@ private fun CapillaryItem(
                 reading.sensorValue?.let { sensor ->
                     if (sensor != 0) {
                         Text(
-                            text = stringResource(R.string.capillary_sensor_value, sensor),
+                            text = if (glucoseUnit == GlucoseUnit.MG_DL) {
+                                stringResource(R.string.capillary_sensor_value, sensor)
+                            } else {
+                                "Sensor: ${GlucoseUnitConverter.formatValue(sensor, glucoseUnit)} $uLabel"
+                            },
                             style = MaterialTheme.typography.bodySmall
                         )
                         if (deviation != null) {
@@ -305,9 +323,13 @@ private fun CapillaryItem(
                 }
                 
                 reading.delta?.let {
-                    val deltaText = if (it >= 0) "+$it" else "$it"
+                    val deltaText = "${GlucoseUnitConverter.formatSignedDelta(it, glucoseUnit)} $uLabel"
                     Text(
-                        text = stringResource(R.string.capillary_delta, deltaText),
+                        text = if (glucoseUnit == GlucoseUnit.MG_DL) {
+                            stringResource(R.string.capillary_delta, if (it >= 0) "+$it" else "$it")
+                        } else {
+                            "Δ $deltaText"
+                        },
                         style = MaterialTheme.typography.bodySmall
                     )
                 }

@@ -53,6 +53,7 @@ fun SettingsAlertsScreen(
     val customGlucoseOnlyOnCrossing by viewModel.customGlucoseOnlyOnCrossing.collectAsStateWithLifecycle()
     val useCalibratedForAlarms by viewModel.useCalibratedForAlarms.collectAsStateWithLifecycle()
     val predictiveAlarmsEnabled by viewModel.predictiveAlarmsEnabled.collectAsStateWithLifecycle()
+    val glucoseUnit by viewModel.glucoseUnit.collectAsStateWithLifecycle()
 
     var editingWatchSchedule by remember { mutableStateOf<AlarmSchedule?>(null) }
     var editingAlarmSchedule by remember { mutableStateOf<AlarmSchedule?>(null) }
@@ -155,6 +156,7 @@ fun SettingsAlertsScreen(
                             highThreshold = highGlucoseThreshold,
                             useCalibrated = useCalibratedForAlarms,
                             predictiveEnabled = predictiveAlarmsEnabled,
+                            glucoseUnit = glucoseUnit,
                             onLowChange = viewModel::updateLowGlucoseAlarmEnabled,
                             onHighChange = viewModel::updateHighGlucoseAlarmEnabled,
                             onLowThresholdChange = viewModel::updateLowGlucoseThreshold,
@@ -171,6 +173,7 @@ fun SettingsAlertsScreen(
                             direction = customGlucoseAlarmDirection,
                             valueType = customGlucoseValueType,
                             onlyOnCrossing = customGlucoseOnlyOnCrossing,
+                            glucoseUnit = glucoseUnit,
                             onEnabledChange = viewModel::updateCustomGlucoseAlarmEnabled,
                             onThresholdChange = viewModel::updateCustomGlucoseThreshold,
                             onDirectionChange = viewModel::updateCustomGlucoseAlarmDirection,
@@ -351,6 +354,7 @@ private fun GlucoseAlarmsCard(
     highThreshold: Int,
     useCalibrated: Boolean,
     predictiveEnabled: Boolean,
+    glucoseUnit: com.tonio.libre2clock.data.model.GlucoseUnit = com.tonio.libre2clock.data.model.GlucoseUnit.MG_DL,
     onLowChange: (Boolean) -> Unit,
     onHighChange: (Boolean) -> Unit,
     onLowThresholdChange: (Int) -> Unit,
@@ -374,7 +378,8 @@ private fun GlucoseAlarmsCard(
                 onValueChange = onLowThresholdChange,
                 label = stringResource(R.string.settings_low_threshold_label),
                 min = 40,
-                max = 120
+                max = 120,
+                glucoseUnit = glucoseUnit
             )
         }
 
@@ -388,7 +393,8 @@ private fun GlucoseAlarmsCard(
                 onValueChange = onHighThresholdChange,
                 label = stringResource(R.string.settings_high_threshold_label),
                 min = 120,
-                max = 400
+                max = 400,
+                glucoseUnit = glucoseUnit
             )
         }
 
@@ -414,6 +420,7 @@ private fun CustomAlarmCard(
     direction: String,
     valueType: String,
     onlyOnCrossing: Boolean,
+    glucoseUnit: com.tonio.libre2clock.data.model.GlucoseUnit = com.tonio.libre2clock.data.model.GlucoseUnit.MG_DL,
     onEnabledChange: (Boolean) -> Unit,
     onThresholdChange: (Int) -> Unit,
     onDirectionChange: (String) -> Unit,
@@ -438,7 +445,8 @@ private fun CustomAlarmCard(
                 onValueChange = onThresholdChange,
                 label = stringResource(R.string.settings_custom_threshold_label),
                 min = 40,
-                max = 400
+                max = 400,
+                glucoseUnit = glucoseUnit
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -549,7 +557,8 @@ private fun NumericSettingField(
     onValueChange: (Int) -> Unit,
     label: String,
     min: Int,
-    max: Int
+    max: Int,
+    glucoseUnit: com.tonio.libre2clock.data.model.GlucoseUnit = com.tonio.libre2clock.data.model.GlucoseUnit.MG_DL
 ) {
     var textValue by remember { mutableStateOf(value.toString()) }
 
@@ -558,6 +567,9 @@ private fun NumericSettingField(
             textValue = value.toString()
         }
     }
+
+    val parsedInt = textValue.toIntOrNull()
+    val showMmolHint = glucoseUnit == com.tonio.libre2clock.data.model.GlucoseUnit.MMOL_L && parsedInt != null
 
     OutlinedTextField(
         value = textValue,
@@ -571,6 +583,9 @@ private fun NumericSettingField(
             }
         },
         label = { Text(label) },
+        supportingText = if (showMmolHint) {
+            { Text("≈ ${com.tonio.libre2clock.util.GlucoseUnitConverter.formatValue(parsedInt, glucoseUnit)} ${com.tonio.libre2clock.util.GlucoseUnitConverter.unitLabel(glucoseUnit)}") }
+        } else null,
         modifier = Modifier.fillMaxWidth(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         isError = textValue.toIntOrNull()?.let { it < min || it > max } == true && textValue.isNotEmpty()

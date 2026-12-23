@@ -14,12 +14,14 @@ import {
   FileBarChart,
   LogIn,
   LogOut,
+  Menu,
   RefreshCw,
   Settings,
   Sliders,
   Syringe,
   Trash2,
-  UserPlus
+  UserPlus,
+  X
 } from 'lucide-react';
 import { getFirebaseServices, isFirebaseConfigured } from './lib/firebase';
 import { useCloudSync } from './hooks/useCloudSync';
@@ -95,6 +97,7 @@ export function App() {
     loadDirectSourceSession()
   );
   const [showDirectModal, setShowDirectModal] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [confirmWipeCache, setConfirmWipeCache] = useState(false);
   const [wipingCache, setWipingCache] = useState(false);
   const [localUnitOverride, setLocalUnitOverride] = useState<GlucoseUnit | null>(() => {
@@ -488,30 +491,6 @@ export function App() {
               <>
                 <button
                   onClick={() => {
-                    void forceResyncHistory();
-                  }}
-                  disabled={syncStatus === 'syncing'}
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800 disabled:opacity-50"
-                  title={t('Descargar solo las lecturas que falten desde Firestore', 'Download only missing readings from Firestore')}
-                  aria-label={t('Descargar lecturas que falten desde Firestore', 'Download missing readings from Firestore')}
-                >
-                  <RefreshCw
-                    className={`h-3.5 w-3.5 text-cyan-400 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`}
-                  />
-                  <span className="hidden sm:inline">{t('Refrescar', 'Refresh')}</span>
-                </button>
-                <button
-                  onClick={() => setConfirmWipeCache(true)}
-                  disabled={syncStatus === 'syncing'}
-                  className="flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-200 transition hover:bg-amber-500/20 disabled:opacity-50"
-                  title={t('Borrar base de datos IndexedDB del navegador y descargar todo de nuevo', 'Wipe browser IndexedDB cache and re-download all history')}
-                  aria-label={t('Borrar caché IndexedDB y descargar todo de nuevo', 'Wipe IndexedDB cache and re-download all')}
-                >
-                  <Trash2 className="h-3.5 w-3.5 text-amber-400" />
-                  <span className="hidden md:inline">{t('Borrar caché', 'Wipe cache')}</span>
-                </button>
-                <button
-                  onClick={() => {
                     const nextUnit: GlucoseUnit = effectiveUnit === 'MG_DL' ? 'MMOL_L' : 'MG_DL';
                     setLocalUnitOverride(nextUnit);
                     localStorage.setItem('libre2clock_unit_override', nextUnit);
@@ -528,8 +507,32 @@ export function App() {
                   {effectiveUnit === 'MG_DL' ? 'mg/dL' : 'mmol/L'}
                 </button>
                 <button
+                  onClick={() => {
+                    void forceResyncHistory();
+                  }}
+                  disabled={syncStatus === 'syncing'}
+                  className="hidden sm:flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800 disabled:opacity-50"
+                  title={t('Descargar solo las lecturas que falten desde Firestore', 'Download only missing readings from Firestore')}
+                  aria-label={t('Descargar lecturas que falten desde Firestore', 'Download missing readings from Firestore')}
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 text-cyan-400 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`}
+                  />
+                  <span>{t('Refrescar', 'Refresh')}</span>
+                </button>
+                <button
+                  onClick={() => setConfirmWipeCache(true)}
+                  disabled={syncStatus === 'syncing'}
+                  className="hidden md:flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-200 transition hover:bg-amber-500/20 disabled:opacity-50"
+                  title={t('Borrar base de datos IndexedDB del navegador y descargar todo de nuevo', 'Wipe browser IndexedDB cache and re-download all history')}
+                  aria-label={t('Borrar caché IndexedDB y descargar todo de nuevo', 'Wipe IndexedDB cache and re-download all')}
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-amber-400" />
+                  <span>{t('Borrar caché', 'Wipe cache')}</span>
+                </button>
+                <button
                   onClick={() => setShowDirectModal(true)}
-                  className="hidden items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800 sm:flex"
+                  className="hidden items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800 md:flex"
                   title={t('Conectar LibreLinkUp / Dexcom directo', 'Connect LibreLinkUp / Dexcom direct')}
                 >
                   <RefreshCw className="h-3.5 w-3.5 text-cyan-400" />
@@ -537,7 +540,7 @@ export function App() {
                 </button>
                 <button
                   onClick={handleSignOut}
-                  className="flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
+                  className="hidden md:flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
                   title={`${t('Cerrar sesión', 'Sign out')} (${user.email || 'Google'})`}
                 >
                   <LogOut className="h-3.5 w-3.5" />
@@ -547,10 +550,17 @@ export function App() {
             )}
             <button
               onClick={() => setShowFbModal(true)}
-              className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-400 hover:bg-slate-800 hover:text-white"
+              className="hidden md:flex rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-400 hover:bg-slate-800 hover:text-white"
               title={t('Configuración Firebase', 'Firebase Settings')}
             >
               <Settings className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => setMobileMenuOpen(true)}
+              className="flex md:hidden rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-200 hover:bg-slate-800"
+              aria-label={t('Abrir menú', 'Open menu')}
+            >
+              <Menu className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -805,6 +815,120 @@ export function App() {
           </div>
         )}
       </main>
+
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/80 backdrop-blur-sm md:hidden">
+          <div className="flex h-full w-72 flex-col border-l border-slate-800 bg-slate-900 p-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2">
+                <Activity className="h-5 w-5 text-cyan-400" />
+                <span className="font-bold text-white">Libre2Clock</span>
+              </div>
+              <button
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {user && (
+              <div className="mt-4 space-y-1.5">
+                <div className="px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  {t('Navegación', 'Navigation')}
+                </div>
+                {[
+                  { id: 'dashboard', label: t('Dashboard', 'Dashboard'), icon: Activity },
+                  { id: 'insulin', label: t('Insulina & Bolo', 'Insulin & Bolus'), icon: Syringe },
+                  { id: 'capillary', label: t('Capilares', 'Capillaries'), icon: Droplet },
+                  { id: 'agp', label: t('Informes', 'Reports'), icon: FileBarChart },
+                  { id: 'sensors', label: t('Sensores', 'Sensors'), icon: Cpu },
+                  { id: 'settings', label: t('Ajustes & SOS', 'Settings & SOS'), icon: Sliders }
+                ].map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        setActiveTab(item.id as Tab);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
+                        active
+                          ? 'bg-cyan-500 text-slate-950'
+                          : 'text-slate-300 hover:bg-slate-800'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="mt-auto space-y-2 border-t border-slate-800 pt-4">
+              {user && (
+                <>
+                  <button
+                    onClick={() => {
+                      void forceResyncHistory();
+                      setMobileMenuOpen(false);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-200"
+                  >
+                    <RefreshCw className="h-4 w-4 text-cyan-400" />
+                    {t('Refrescar historial', 'Refresh history')}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setConfirmWipeCache(true);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200"
+                  >
+                    <Trash2 className="h-4 w-4 text-amber-400" />
+                    {t('Borrar caché', 'Wipe cache')}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setShowDirectModal(true);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-200"
+                  >
+                    <RefreshCw className="h-4 w-4 text-cyan-400" />
+                    {t('Fuente Directa', 'Direct Source')}
+                  </button>
+                </>
+              )}
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setShowFbModal(true);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-200"
+              >
+                <Settings className="h-4 w-4 text-slate-400" />
+                {t('Configuración Firebase', 'Firebase Settings')}
+              </button>
+              {user && (
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    void handleSignOut();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300"
+                >
+                  <LogOut className="h-4 w-4" />
+                  {t('Cerrar sesión', 'Sign out')}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {confirmWipeCache && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">

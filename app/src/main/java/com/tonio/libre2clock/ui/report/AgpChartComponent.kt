@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tonio.libre2clock.R
+import com.tonio.libre2clock.data.model.GlucoseUnit
+import com.tonio.libre2clock.util.GlucoseUnitConverter
 import com.tonio.libre2clock.ui.icons.Fullscreen
 import kotlin.math.roundToInt
 
@@ -54,6 +56,7 @@ fun AgpChartComponent(
     modifier: Modifier = Modifier,
     rawAgpData: List<AgpPoint>? = null,
     compareRawAndCalibrated: Boolean = false,
+    glucoseUnit: GlucoseUnit = GlucoseUnit.MG_DL,
     isFullScreen: Boolean = false
 ) {
     val density = LocalDensity.current
@@ -134,8 +137,9 @@ fun AgpChartComponent(
                                     )
                                 }
                                 if (pt.p75 > 0) {
+                                    val uLabel = GlucoseUnitConverter.unitLabel(glucoseUnit)
                                     Text(
-                                        text = "P25–P75: ${pt.p25.roundToInt()}–${pt.p75.roundToInt()} mg/dL",
+                                        text = "P25–P75: ${GlucoseUnitConverter.formatValue(pt.p25.roundToInt(), glucoseUnit)}–${GlucoseUnitConverter.formatValue(pt.p75.roundToInt(), glucoseUnit)} $uLabel",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -157,16 +161,17 @@ fun AgpChartComponent(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
+                            val uLabel = GlucoseUnitConverter.unitLabel(glucoseUnit)
                             AgpInspectChip(
                                 dotColor = ColorCalibratedBlue,
                                 label = "Mediana",
-                                value = "${pt.median.roundToInt()} mg/dL"
+                                value = "${GlucoseUnitConverter.formatValue(pt.median.roundToInt(), glucoseUnit)} $uLabel"
                             )
                             if (compareRawAndCalibrated && rawPt != null) {
                                 AgpInspectChip(
                                     dotColor = ColorRawOrange,
                                     label = "Raw",
-                                    value = "${rawPt.median.roundToInt()} mg/dL"
+                                    value = "${GlucoseUnitConverter.formatValue(rawPt.median.roundToInt(), glucoseUnit)} $uLabel"
                                 )
                             }
                             if (pt.avgRapidU > 0) {

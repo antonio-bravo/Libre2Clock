@@ -421,6 +421,10 @@ class DashboardViewModel(
         viewModelScope.launch { preferenceManager.saveDeductIobForBolus(enabled) }
     }
 
+    fun updateGlucoseUnit(unit: com.tonio.libre2clock.data.model.GlucoseUnit) {
+        viewModelScope.launch { preferenceManager.saveGlucoseUnit(unit) }
+    }
+
     val isFollowerMode: StateFlow<Boolean> = preferenceManager.isFollowerMode
         .stateIn(viewModelScope, subscribedSharing, false)
 

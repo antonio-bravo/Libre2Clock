@@ -38,6 +38,7 @@ fun SettingsCalibrationScreen(
     val targetGlucoseHigh by viewModel.targetGlucoseHigh.collectAsStateWithLifecycle()
     val rangeInsights by viewModel.rangeOffsetInsights.collectAsStateWithLifecycle()
     val sectionPerfStats by viewModel.sectionPerfStats.collectAsStateWithLifecycle()
+    val glucoseUnit by viewModel.glucoseUnit.collectAsStateWithLifecycle()
 
     val calibrationStats = remember(sectionPerfStats) {
         sectionPerfStats.find { it.section == "settings_range_insights_v1" }
@@ -82,6 +83,7 @@ fun SettingsCalibrationScreen(
                 HealthyTargetRangeSection(
                     targetLow = targetGlucoseLow,
                     targetHigh = targetGlucoseHigh,
+                    glucoseUnit = glucoseUnit,
                     onLowChange = viewModel::updateTargetGlucoseLow,
                     onHighChange = viewModel::updateTargetGlucoseHigh
                 )
@@ -115,6 +117,7 @@ fun SettingsCalibrationScreen(
                         range = range,
                         insight = insight,
                         autoRangeMode = autoRangeOffsetMode,
+                        glucoseUnit = glucoseUnit,
                         onDelete = { viewModel.removeRange(range) },
                         onEdit = { editingRange = range }
                     )
@@ -159,6 +162,7 @@ fun SettingsCalibrationScreen(
                     GlobalOffsetSection(
                         offset = offset,
                         autoAdjustEnabled = autoAdjustEnabled,
+                        glucoseUnit = glucoseUnit,
                         onOffsetChange = viewModel::updateOffset,
                         onAutoAdjustChange = viewModel::updateAutoAdjustEnabled
                     )
@@ -205,6 +209,7 @@ fun SettingsCalibrationScreen(
     editingRange?.let { range ->
         RangeDialog(
             initialRange = range,
+            glucoseUnit = glucoseUnit,
             onDismiss = { editingRange = null },
             onConfirm = {
                 viewModel.updateRange(range, it)
@@ -300,6 +305,7 @@ private fun MinSensorSamplesSection(
 private fun GlobalOffsetSection(
     offset: Int,
     autoAdjustEnabled: Boolean,
+    glucoseUnit: com.tonio.libre2clock.data.model.GlucoseUnit = com.tonio.libre2clock.data.model.GlucoseUnit.MG_DL,
     onOffsetChange: (Int) -> Unit,
     onAutoAdjustChange: (Boolean) -> Unit
 ) {
@@ -315,7 +321,9 @@ private fun GlobalOffsetSection(
         DebouncedOffsetField(
             initialValue = offset,
             onValueChange = onOffsetChange,
-            label = stringResource(R.string.settings_manual_offset_label)
+            label = stringResource(R.string.settings_manual_offset_label),
+            glucoseUnit = glucoseUnit,
+            isSignedOffset = true
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -350,7 +358,9 @@ private fun GlobalOffsetSection(
 private fun DebouncedOffsetField(
     initialValue: Int,
     onValueChange: (Int) -> Unit,
-    label: String
+    label: String,
+    glucoseUnit: com.tonio.libre2clock.data.model.GlucoseUnit = com.tonio.libre2clock.data.model.GlucoseUnit.MG_DL,
+    isSignedOffset: Boolean = false
 ) {
     var textValue by remember { mutableStateOf(initialValue.toString()) }
 
@@ -367,6 +377,9 @@ private fun DebouncedOffsetField(
         textValue.toIntOrNull()?.let { onValueChange(it) }
     }
 
+    val parsedInt = textValue.toIntOrNull()
+    val showMmolHint = glucoseUnit == com.tonio.libre2clock.data.model.GlucoseUnit.MMOL_L && parsedInt != null
+
     OutlinedTextField(
         value = textValue,
         onValueChange = { newText ->
@@ -375,6 +388,16 @@ private fun DebouncedOffsetField(
             textValue = filtered
         },
         label = { Text(label) },
+        supportingText = if (showMmolHint) {
+            {
+                val mmolText = if (isSignedOffset) {
+                    com.tonio.libre2clock.util.GlucoseUnitConverter.formatSignedDelta(parsedInt, glucoseUnit)
+                } else {
+                    com.tonio.libre2clock.util.GlucoseUnitConverter.formatValue(parsedInt, glucoseUnit)
+                }
+                Text("≈ $mmolText ${com.tonio.libre2clock.util.GlucoseUnitConverter.unitLabel(glucoseUnit)}")
+            }
+        } else null,
         modifier = Modifier.fillMaxWidth(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
     )
@@ -384,6 +407,7 @@ private fun DebouncedOffsetField(
 private fun HealthyTargetRangeSection(
     targetLow: Int,
     targetHigh: Int,
+    glucoseUnit: com.tonio.libre2clock.data.model.GlucoseUnit = com.tonio.libre2clock.data.model.GlucoseUnit.MG_DL,
     onLowChange: (Int) -> Unit,
     onHighChange: (Int) -> Unit
 ) {
@@ -403,14 +427,16 @@ private fun HealthyTargetRangeSection(
                 DebouncedOffsetField(
                     initialValue = targetLow,
                     onValueChange = onLowChange,
-                    label = stringResource(R.string.settings_target_low_label)
+                    label = stringResource(R.string.settings_target_low_label),
+                    glucoseUnit = glucoseUnit
                 )
             }
             Box(modifier = Modifier.weight(1f)) {
                 DebouncedOffsetField(
                     initialValue = targetHigh,
                     onValueChange = onHighChange,
-                    label = stringResource(R.string.settings_target_high_label)
+                    label = stringResource(R.string.settings_target_high_label),
+                    glucoseUnit = glucoseUnit
                 )
             }
         }

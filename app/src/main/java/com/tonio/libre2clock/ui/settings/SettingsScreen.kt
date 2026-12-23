@@ -39,6 +39,15 @@ fun SettingsScreen(
     val libreLinkUpEmail by viewModel.libreLinkUpEmail.collectAsStateWithLifecycle()
     val isRefreshingToken by viewModel.isRefreshingToken.collectAsStateWithLifecycle()
     val appUpdateState by viewModel.appUpdateState.collectAsStateWithLifecycle()
+    val lowAlarmEnabled by viewModel.lowGlucoseAlarmEnabled.collectAsStateWithLifecycle()
+    val highAlarmEnabled by viewModel.highGlucoseAlarmEnabled.collectAsStateWithLifecycle()
+    val lowThresh by viewModel.lowGlucoseThreshold.collectAsStateWithLifecycle()
+    val highThresh by viewModel.highGlucoseThreshold.collectAsStateWithLifecycle()
+    val glucoseOffset by viewModel.glucoseOffset.collectAsStateWithLifecycle()
+    val autoRangeOffsetMode by viewModel.autoRangeOffsetMode.collectAsStateWithLifecycle()
+    val isCloudSyncEnabled by viewModel.isCloudSyncEnabled.collectAsStateWithLifecycle()
+    val firebaseUser by viewModel.firebaseUser.collectAsStateWithLifecycle()
+    val glucoseUnit by viewModel.glucoseUnit.collectAsStateWithLifecycle()
 
     var showLogoutConfirmDialog by remember { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
@@ -111,9 +120,19 @@ fun SettingsScreen(
             }
 
             item(key = "alerts") {
+                val uLabel = com.tonio.libre2clock.util.GlucoseUnitConverter.unitLabel(glucoseUnit)
+                val alertsSummary = if (lowAlarmEnabled || highAlarmEnabled) {
+                    if (glucoseUnit == com.tonio.libre2clock.data.model.GlucoseUnit.MG_DL) {
+                        stringResource(R.string.settings_summary_alerts_on, lowThresh, highThresh)
+                    } else {
+                        "<${com.tonio.libre2clock.util.GlucoseUnitConverter.formatValue(lowThresh, glucoseUnit)} / >${com.tonio.libre2clock.util.GlucoseUnitConverter.formatValue(highThresh, glucoseUnit)} $uLabel"
+                    }
+                } else {
+                    stringResource(R.string.settings_summary_alerts_off)
+                }
                 SettingsCategoryItem(
                     title = stringResource(R.string.settings_watch_notifications),
-                    description = stringResource(R.string.settings_watch_notifications_desc),
+                    description = "${stringResource(R.string.settings_watch_notifications_desc)} · $alertsSummary",
                     icon = Icons.Default.Notifications,
                     onClick = onNavigateToAlerts
                 )
@@ -129,9 +148,16 @@ fun SettingsScreen(
             }
 
             item(key = "calibration") {
+                val uLabel = com.tonio.libre2clock.util.GlucoseUnitConverter.unitLabel(glucoseUnit)
+                val offsetStr = com.tonio.libre2clock.util.GlucoseUnitConverter.formatSignedDelta(glucoseOffset, glucoseUnit)
+                val calSummary = if (glucoseUnit == com.tonio.libre2clock.data.model.GlucoseUnit.MG_DL) {
+                    stringResource(R.string.settings_summary_calibration, offsetStr, autoRangeOffsetMode.name)
+                } else {
+                    "Offset: $offsetStr $uLabel · Auto: ${autoRangeOffsetMode.name}"
+                }
                 SettingsCategoryItem(
                     title = stringResource(R.string.settings_range_based_offsets),
-                    description = stringResource(R.string.settings_range_based_offsets_desc),
+                    description = calSummary,
                     icon = Icons.Default.Settings,
                     perfStats = calibrationStats,
                     onClick = onNavigateToCalibration
@@ -194,9 +220,17 @@ fun SettingsScreen(
             }
 
             item(key = "cloud") {
+                val cloudSummary = if (isCloudSyncEnabled && firebaseUser != null) {
+                    stringResource(
+                        R.string.settings_summary_cloud_on,
+                        firebaseUser?.email ?: firebaseUser?.uid?.take(8) ?: "OK"
+                    )
+                } else {
+                    stringResource(R.string.settings_summary_cloud_off)
+                }
                 SettingsCategoryItem(
                     title = stringResource(R.string.settings_cloud_sync_title),
-                    description = stringResource(R.string.settings_cloud_sync_desc),
+                    description = cloudSummary,
                     icon = Icons.Default.Email,
                     onClick = onNavigateToCloud
                 )

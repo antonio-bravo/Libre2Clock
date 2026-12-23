@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tonio.libre2clock.R
 import com.tonio.libre2clock.data.model.BolusTimeProfile
 import com.tonio.libre2clock.data.model.GlucoseMeasurement
+import com.tonio.libre2clock.data.model.GlucoseUnit
 import com.tonio.libre2clock.data.model.InsulinDose
 import com.tonio.libre2clock.data.model.InsulinType
 import com.tonio.libre2clock.data.repository.GlucoseProcessor
@@ -38,6 +39,7 @@ import com.tonio.libre2clock.data.repository.InsulinProcessor
 import kotlin.math.roundToInt
 import com.tonio.libre2clock.ui.components.DateHourMinuteInput
 import com.tonio.libre2clock.ui.settings.SettingsViewModel
+import com.tonio.libre2clock.util.GlucoseUnitConverter
 import com.tonio.libre2clock.util.SectionPerfTelemetry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -69,6 +71,7 @@ fun InsulinHubScreen(
     val deductIobForBolus by viewModel.deductIobForBolus.collectAsStateWithLifecycle()
     val isFollowerMode by viewModel.isFollowerMode.collectAsStateWithLifecycle()
     val bolusTimeProfiles by viewModel.bolusTimeProfiles.collectAsStateWithLifecycle()
+    val glucoseUnit by viewModel.glucoseUnit.collectAsStateWithLifecycle()
 
     var showAddDialog by remember { mutableStateOf(false) }
 
@@ -195,7 +198,8 @@ fun InsulinHubScreen(
                     calculatedIsf = calculatedIsf,
                     todayTotal = todayTotal,
                     isManualTdi = manualTdi != null,
-                    tdiCalculationDays = tdiCalculationDays
+                    tdiCalculationDays = tdiCalculationDays,
+                    glucoseUnit = glucoseUnit
                 )
             }
             item {
@@ -207,7 +211,8 @@ fun InsulinHubScreen(
                     icRatio = icRatio,
                     todayTotal = todayTotal,
                     isManualTdi = manualTdi != null,
-                    isManualIsf = manualIsf != null
+                    isManualIsf = manualIsf != null,
+                    glucoseUnit = glucoseUnit
                 )
             }
             item {
@@ -230,7 +235,8 @@ fun InsulinHubScreen(
                     isBasalExpiringSoon = isBasalExpiringSoon,
                     useCalibratedForAlarms = useCalibratedForAlarms,
                     icRatioOverride = icRatioOverride,
-                    activeProfileName = resolvedParams.activeProfileName
+                    activeProfileName = resolvedParams.activeProfileName,
+                    glucoseUnit = glucoseUnit
                 )
             }
             item { TodayStatsCard(todayRapid, todaySlow) }
@@ -278,6 +284,7 @@ fun InsulinHubScreen(
             rapidIOB = rapidIOB,
             deductIobForBolus = deductIobForBolus,
             onDeductIobChange = viewModel::updateDeductIobForBolus,
+            glucoseUnit = glucoseUnit,
             onDismiss = { showAddDialog = false },
             onConfirm = {
                 viewModel.addInsulinDose(it)
@@ -290,7 +297,8 @@ fun InsulinHubScreen(
 @Composable
 fun InsulinSummaryCard(
     tdi: Double, calculatedTdi: Double, isf: Double, calculatedIsf: Double,
-    icRatio: Double, todayTotal: Double, isManualTdi: Boolean, isManualIsf: Boolean
+    icRatio: Double, todayTotal: Double, isManualTdi: Boolean, isManualIsf: Boolean,
+    glucoseUnit: GlucoseUnit = GlucoseUnit.MG_DL
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -306,7 +314,7 @@ fun InsulinSummaryCard(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = stringResource(R.string.insulin_isf_full), style = MaterialTheme.typography.labelSmall)
-                    Text(text = String.format(Locale.US, "%.1f", isf), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(text = GlucoseUnitConverter.formatDouble(isf, glucoseUnit, 1, 1), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(text = if (isManualIsf) stringResource(R.string.insulin_manual) else stringResource(R.string.insulin_calculated), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f))
                 }
             }
@@ -322,7 +330,15 @@ fun InsulinSummaryCard(
                     Text(text = stringResource(R.string.insulin_tdi_calc_short, calculatedTdi), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f))
                 }
             }
-            Text(text = stringResource(R.string.insulin_isf_calc_val, calculatedIsf), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.75f))
+            Text(
+                text = if (glucoseUnit == GlucoseUnit.MG_DL) {
+                    stringResource(R.string.insulin_isf_calc_val, calculatedIsf)
+                } else {
+                    "ISF: ${GlucoseUnitConverter.formatDouble(calculatedIsf, glucoseUnit, 1, 1)} ${GlucoseUnitConverter.unitLabel(glucoseUnit)}/U"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.75f)
+            )
         }
     }
 }
@@ -331,7 +347,8 @@ fun InsulinSummaryCard(
 fun ActiveInsulinCard(
     total: Double, rapid: Double, slow: Double, fs: Double, activeThreads: Int,
     isManualFs: Boolean, calculatedTdi: Double, calculatedIsf: Double, todayTotal: Double, isManualTdi: Boolean,
-    tdiCalculationDays: Int = 30
+    tdiCalculationDays: Int = 30,
+    glucoseUnit: GlucoseUnit = GlucoseUnit.MG_DL
 ) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
@@ -347,7 +364,9 @@ fun ActiveInsulinCard(
             Surface(color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.1f), shape = MaterialTheme.shapes.small) {
                 Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     val formattedFs = if (fs > 0.0) {
-                        if (fs % 1.0 == 0.0) String.format(Locale.US, "%.0f", fs) else String.format(Locale.US, "%.1f", fs)
+                        if (glucoseUnit == GlucoseUnit.MMOL_L) {
+                            GlucoseUnitConverter.formatDouble(fs, glucoseUnit, 1, 0)
+                        } else if (fs % 1.0 == 0.0) String.format(Locale.US, "%.0f", fs) else String.format(Locale.US, "%.1f", fs)
                     } else {
                         "--"
                     }
@@ -357,7 +376,15 @@ fun ActiveInsulinCard(
                 }
             }
             Text(text = "TDI (${tdiCalculationDays}d): ${String.format(Locale.US, "%.1f", calculatedTdi)} U ${if (isManualTdi) "(${stringResource(R.string.insulin_manual)})" else ""}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
-            Text(text = stringResource(R.string.insulin_isf_auto_from_tdi, calculatedIsf), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
+            Text(
+                text = if (glucoseUnit == GlucoseUnit.MG_DL) {
+                    stringResource(R.string.insulin_isf_auto_from_tdi, calculatedIsf)
+                } else {
+                    "Auto ISF: ${GlucoseUnitConverter.formatDouble(calculatedIsf, glucoseUnit, 1, 1)} ${GlucoseUnitConverter.unitLabel(glucoseUnit)}/U"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+            )
         }
     }
 }
@@ -370,7 +397,8 @@ fun BolusCalculatorCard(
     targetGlucose: Int, currentGlucose: GlucoseMeasurement?, doses: List<InsulinDose>,
     rapidIOB: Double, deductIobForBolus: Boolean,
     viewModel: SettingsViewModel, isBasalExpiringSoon: Boolean, useCalibratedForAlarms: Boolean,
-    icRatioOverride: Double? = null, activeProfileName: String? = null
+    icRatioOverride: Double? = null, activeProfileName: String? = null,
+    glucoseUnit: GlucoseUnit = GlucoseUnit.MG_DL
 ) {
     var carbsText by remember { mutableStateOf("") }
     
@@ -443,7 +471,12 @@ fun BolusCalculatorCard(
                 OutlinedTextField(
                     value = glucoseText,
                     onValueChange = { glucoseText = it.filter { char -> char.isDigit() || char == '(' || char == ')' } },
-                    label = { Text(stringResource(R.string.calc_glucose_label)) },
+                    label = {
+                        Text(
+                            if (glucoseUnit == GlucoseUnit.MG_DL) stringResource(R.string.calc_glucose_label)
+                            else "${stringResource(R.string.calc_glucose_label).substringBefore(" (")} (${GlucoseUnitConverter.unitLabel(glucoseUnit)})"
+                        )
+                    },
                     modifier = Modifier.weight(1f),
                     placeholder = { Text(stringResource(R.string.insulin_placeholder_real_offset)) }
                 )
@@ -453,7 +486,12 @@ fun BolusCalculatorCard(
                 Spacer(modifier = Modifier.height(4.dp))
                 AssistChip(
                     onClick = { glucoseText = cap.value.toString() },
-                    label = { Text(stringResource(R.string.calc_latest_capillary_chip, cap.value)) },
+                    label = {
+                        Text(
+                            if (glucoseUnit == GlucoseUnit.MG_DL) stringResource(R.string.calc_latest_capillary_chip, cap.value)
+                            else "🩸 ${GlucoseUnitConverter.formatValue(cap.value, glucoseUnit)} ${GlucoseUnitConverter.unitLabel(glucoseUnit)}"
+                        )
+                    },
                     leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp)) }
                 )
             }
@@ -642,8 +680,15 @@ fun BolusCalculatorCard(
                             text = stringResource(R.string.calc_breakdown_carbs_detail, icRatio, activeBreakdown.carbDose),
                             style = MaterialTheme.typography.bodySmall
                         )
+                        val corrG = if (useCalibratedForAlarms && isDual) calG else realG
+                        val corrText = if (glucoseUnit == GlucoseUnit.MG_DL) {
+                            stringResource(R.string.calc_breakdown_corr_detail, corrG, targetGlucose, isf, activeBreakdown.correctionDose)
+                        } else {
+                            val uLabel = GlucoseUnitConverter.unitLabel(glucoseUnit)
+                            "🎯 ${GlucoseUnitConverter.formatValue(corrG, glucoseUnit)} -> ${GlucoseUnitConverter.formatValue(targetGlucose, glucoseUnit)} $uLabel | FS ${GlucoseUnitConverter.formatDouble(isf, glucoseUnit, 1, 1)}: ${String.format(Locale.US, "%.2f", activeBreakdown.correctionDose)} U"
+                        }
                         Text(
-                            text = stringResource(R.string.calc_breakdown_corr_detail, if (useCalibratedForAlarms && isDual) calG else realG, targetGlucose, isf, activeBreakdown.correctionDose),
+                            text = corrText,
                             style = MaterialTheme.typography.bodySmall
                         )
                         if (applyBasalBoost) {
@@ -1118,6 +1163,7 @@ fun InsulinDoseDialog(
     deductIobForBolus: Boolean = false,
     onDeductIobChange: ((Boolean) -> Unit)? = null,
     icRatioOverride: Double? = null,
+    glucoseUnit: GlucoseUnit = GlucoseUnit.MG_DL,
     onDismiss: () -> Unit,
     onConfirm: (InsulinDose) -> Unit
 ) {
@@ -1134,10 +1180,10 @@ fun InsulinDoseDialog(
     val latestCapillary = remember(capillaryReadings) { capillaryReadings.firstOrNull() }
     
     // Texto formateado de glucosa sensor original (Dual: raw y calibrada con offset si difieren)
-    val sensorGlucoseDisplay = remember(currentGlucose) {
+    val sensorGlucoseDisplay = remember(currentGlucose, glucoseUnit) {
         val raw = currentGlucose?.value ?: 0
         val cal = currentGlucose?.calibratedValue ?: raw
-        if (raw > 0) GlucoseProcessor.formatDualValue(raw, cal) else "--"
+        if (raw > 0) GlucoseUnitConverter.formatDualValue(raw, cal, glucoseUnit) else "--"
     }
 
     val initialGlucoseStr = remember(currentGlucose) {
@@ -1205,9 +1251,13 @@ fun InsulinDoseDialog(
 
         if (gRaw > 0) {
             val totalDrop = totalRapidUnits * effectiveIsf
-            val predRaw = (gRaw - totalDrop).roundToInt()
-            val predCal = (gCal - totalDrop).roundToInt()
-            GlucoseProcessor.formatPredictedDualValue(predRaw, predCal)
+            val predRaw = maxOf(0, (gRaw - totalDrop).roundToInt())
+            val predCal = maxOf(0, (gCal - totalDrop).roundToInt())
+            if (glucoseUnit == GlucoseUnit.MMOL_L) {
+                GlucoseUnitConverter.formatDualValue(predRaw, predCal, glucoseUnit)
+            } else {
+                GlucoseProcessor.formatPredictedDualValue((gRaw - totalDrop).roundToInt(), (gCal - totalDrop).roundToInt())
+            }
         } else {
             null
         }
@@ -1362,7 +1412,12 @@ fun InsulinDoseDialog(
                                         OutlinedTextField(
                                             value = customGlucoseText,
                                             onValueChange = { customGlucoseText = it.filter { char -> char.isDigit() || char == '(' || char == ')' } },
-                                            label = { Text(stringResource(R.string.calc_glucose_label)) },
+                                            label = {
+                                                Text(
+                                                    if (glucoseUnit == GlucoseUnit.MG_DL) stringResource(R.string.calc_glucose_label)
+                                                    else "${stringResource(R.string.calc_glucose_label).substringBefore(" (")} (${GlucoseUnitConverter.unitLabel(glucoseUnit)})"
+                                                )
+                                            },
                                             modifier = Modifier.fillMaxWidth(),
                                             placeholder = { Text(stringResource(R.string.insulin_placeholder_real_offset)) },
                                             singleLine = true,
@@ -1379,7 +1434,12 @@ fun InsulinDoseDialog(
                                                     customGlucoseText = cap.value.toString()
                                                     isEditingGlucose = false
                                                 },
-                                                label = { Text(stringResource(R.string.calc_latest_capillary_chip, cap.value)) },
+                                                label = {
+                                                    Text(
+                                                        if (glucoseUnit == GlucoseUnit.MG_DL) stringResource(R.string.calc_latest_capillary_chip, cap.value)
+                                                        else "🩸 ${GlucoseUnitConverter.formatValue(cap.value, glucoseUnit)} ${GlucoseUnitConverter.unitLabel(glucoseUnit)}"
+                                                    )
+                                                },
                                                 leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp)) }
                                             )
                                         }
