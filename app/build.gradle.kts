@@ -16,8 +16,7 @@ kotlin {
         // Optimizaciones del compilador de Kotlin para mejor rendimiento
         freeCompilerArgs.addAll(
             "-opt-in=kotlin.RequiresOptIn",
-            "-jvm-default=no-compatibility",
-            "-Xbackend-threads=0"
+            "-jvm-default=no-compatibility"
         )
     }
 }
