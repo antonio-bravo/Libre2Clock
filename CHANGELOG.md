@@ -1,5 +1,31 @@
 # Changelog
 
+## 05d8925 (Dec 23, 2026 01:29:54)
+Update dependency lucide-react to v1.95.0 (#125)
+
+Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
+[detail](#05d8925-details)
+
+<details id='05d8925-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## b0bb30c (Dec 22, 2026 00:14:36)
+Update changelog — github-actions[bot]
+[detail](#b0bb30c-details)
+
+<details id='b0bb30c-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## df02698 (Dec 22, 2026 00:14:18)
 Update dependency vite to v8.4.5 (#124)
 
@@ -636,30 +662,6 @@ fix widget sync — antonio-bravo
 
 - app/src/main/java/com/tonio/libre2clock/service/GlucoseForegroundService.kt [Modified]
 - app/src/main/java/com/tonio/libre2clock/widget/GlucoseWidgetProvider.kt [Modified]
-</details>
-
-
----
-## 98214b8 (Dec 08, 2026 19:43:28)
-Update changelog — github-actions[bot]
-[detail](#98214b8-details)
-
-<details id='98214b8-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 757ecc0 (Dec 08, 2026 20:43:11)
-fix sync — antonio-bravo
-[detail](#757ecc0-details)
-
-<details id='757ecc0-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/hooks/useCloudSync.ts [Modified]
 </details>
 
 
