@@ -1,5 +1,29 @@
 # Changelog
 
+## 00c2d37 (Dec 23, 2026 18:44:30)
+fix -Xbackend-threads=0 — antonio-bravo
+[detail](#00c2d37-details)
+
+<details id='00c2d37-details'>
+<summary>Changed files</summary>
+
+- app/build.gradle.kts [Modified]
+</details>
+
+
+---
+## a2c929a (Dec 23, 2026 17:26:59)
+Update changelog — github-actions[bot]
+[detail](#a2c929a-details)
+
+<details id='a2c929a-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 16a3710 (Dec 23, 2026 18:26:37)
 Merge pull request #126 from antonio-bravo/renovate/vitejs-plugin-react-6.x-lockfile
 
@@ -650,32 +674,6 @@ Update changelog — github-actions[bot]
 [detail](#bea3b82-details)
 
 <details id='bea3b82-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 9979761 (Dec 12, 2026 12:33:32)
-Update dependency lucide-react to v1.91.0 (#114)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#9979761-details)
-
-<details id='9979761-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-</details>
-
-
----
-## f069d12 (Dec 12, 2026 00:44:15)
-Update changelog — github-actions[bot]
-[detail](#f069d12-details)
-
-<details id='f069d12-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
