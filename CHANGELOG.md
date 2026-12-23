@@ -1,5 +1,29 @@
 # Changelog
 
+## e760f39 (Dec 23, 2026 19:46:44)
+fix badge — antonio-bravo
+[detail](#e760f39-details)
+
+<details id='e760f39-details'>
+<summary>Changed files</summary>
+
+- README.md [Modified]
+</details>
+
+
+---
+## ff2d534 (Dec 23, 2026 18:45:32)
+Update changelog — github-actions[bot]
+[detail](#ff2d534-details)
+
+<details id='ff2d534-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 2ac2598 (Dec 23, 2026 19:44:57)
 add badge — antonio-bravo
 [detail](#2ac2598-details)
@@ -646,32 +670,6 @@ Update changelog — github-actions[bot]
 [detail](#0d77f14-details)
 
 <details id='0d77f14-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 9e75658 (Dec 15, 2026 04:58:24)
-Update dependency @types/react to v19.3.4 (#116)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#9e75658-details)
-
-<details id='9e75658-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-</details>
-
-
----
-## b19d2f4 (Dec 15, 2026 00:09:46)
-Update changelog — github-actions[bot]
-[detail](#b19d2f4-details)
-
-<details id='b19d2f4-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
