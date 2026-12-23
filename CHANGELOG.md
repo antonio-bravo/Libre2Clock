@@ -1,5 +1,42 @@
 # Changelog
 
+## 06bdea5 (Dec 23, 2026 16:06:38)
+docker web mg/dl and mmol — antonio-bravo
+[detail](#06bdea5-details)
+
+<details id='06bdea5-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/App.tsx [Modified]
+- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
+- docker/frontend/src/components/CapillaryScreen.tsx [Modified]
+- docker/frontend/src/components/Dashboard.tsx [Modified]
+- docker/frontend/src/components/InsulinHub.tsx [Modified]
+- docker/frontend/src/components/SensorLogsScreen.tsx [Modified]
+- docker/frontend/src/components/SettingsScreen.tsx [Modified]
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+- docker/frontend/src/lib/__tests__/clinicalLogic.test.ts [Modified]
+- docker/frontend/src/lib/dateFormat.ts [Modified]
+- docker/frontend/src/lib/i18n.tsx [Deleted]
+- docker/frontend/src/lib/unitConverter.ts [Modified]
+- docker/frontend/src/main.tsx [Modified]
+- docker/frontend/tsconfig.tsbuildinfo [Modified]
+</details>
+
+
+---
+## 4725fd0 (Dec 23, 2026 01:30:12)
+Update changelog — github-actions[bot]
+[detail](#4725fd0-details)
+
+<details id='4725fd0-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 05d8925 (Dec 23, 2026 01:29:54)
 Update dependency lucide-react to v1.95.0 (#125)
 
@@ -637,31 +674,6 @@ Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> 
 <summary>Changed files</summary>
 
 - gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## bcef802 (Dec 09, 2026 18:15:26)
-Update changelog — github-actions[bot]
-[detail](#bcef802-details)
-
-<details id='bcef802-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 6942d18 (Dec 09, 2026 19:14:52)
-fix widget sync — antonio-bravo
-[detail](#6942d18-details)
-
-<details id='6942d18-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/service/GlucoseForegroundService.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/widget/GlucoseWidgetProvider.kt [Modified]
 </details>
 
 
