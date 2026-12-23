@@ -1,5 +1,29 @@
 # Changelog
 
+## 0ce2705 (Dec 23, 2026 20:02:49)
+update README.md — antonio-bravo
+[detail](#0ce2705-details)
+
+<details id='0ce2705-details'>
+<summary>Changed files</summary>
+
+- README.md [Modified]
+</details>
+
+
+---
+## 8e41705 (Dec 23, 2026 18:59:48)
+Update changelog — github-actions[bot]
+[detail](#8e41705-details)
+
+<details id='8e41705-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 4ed3403 (Dec 23, 2026 19:59:30)
 add gitingest — antonio-bravo
 [detail](#4ed3403-details)
@@ -642,32 +666,6 @@ Update changelog — github-actions[bot]
 [detail](#eecca0b-details)
 
 <details id='eecca0b-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## f58dc45 (Dec 16, 2026 18:58:48)
-Update dependency vite to v8.4.4 (#118)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#f58dc45-details)
-
-<details id='f58dc45-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-</details>
-
-
----
-## fc7d974 (Dec 16, 2026 00:50:58)
-Update changelog — github-actions[bot]
-[detail](#fc7d974-details)
-
-<details id='fc7d974-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
