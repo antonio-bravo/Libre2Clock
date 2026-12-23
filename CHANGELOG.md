@@ -1,5 +1,29 @@
 # Changelog
 
+## 4ed3403 (Dec 23, 2026 19:59:30)
+add gitingest — antonio-bravo
+[detail](#4ed3403-details)
+
+<details id='4ed3403-details'>
+<summary>Changed files</summary>
+
+- README.md [Modified]
+</details>
+
+
+---
+## 2e4af3d (Dec 23, 2026 18:47:01)
+Update changelog — github-actions[bot]
+[detail](#2e4af3d-details)
+
+<details id='2e4af3d-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## e760f39 (Dec 23, 2026 19:46:44)
 fix badge — antonio-bravo
 [detail](#e760f39-details)
@@ -644,32 +668,6 @@ Update changelog — github-actions[bot]
 [detail](#fc7d974-details)
 
 <details id='fc7d974-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 15a5f84 (Dec 16, 2026 00:50:48)
-Update dependency firebase to v13.5.1 (#117)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#15a5f84-details)
-
-<details id='15a5f84-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-</details>
-
-
----
-## 0d77f14 (Dec 15, 2026 04:58:35)
-Update changelog — github-actions[bot]
-[detail](#0d77f14-details)
-
-<details id='0d77f14-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
