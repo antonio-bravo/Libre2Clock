@@ -135,4 +135,6 @@ This software is not a medical device and does not replace professional medical 
 
 ## License
 
-No license file is currently included. Contact the author for permissions.
+**Copyright © 2025–2026 Antonio Bravo. All Rights Reserved.**
+
+Libre2Clock is free for personal, non-commercial use. Reproduction, modification, redistribution, or any commercial use without prior written permission from the author is strictly prohibited. See [LICENSE](LICENSE) for full terms.
