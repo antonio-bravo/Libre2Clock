@@ -1,5 +1,29 @@
 # Changelog
 
+## 2ac2598 (Dec 23, 2026 19:44:57)
+add badge — antonio-bravo
+[detail](#2ac2598-details)
+
+<details id='2ac2598-details'>
+<summary>Changed files</summary>
+
+- README.md [Modified]
+</details>
+
+
+---
+## 9f82537 (Dec 23, 2026 17:45:08)
+Update changelog — github-actions[bot]
+[detail](#9f82537-details)
+
+<details id='9f82537-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 00c2d37 (Dec 23, 2026 18:44:30)
 fix -Xbackend-threads=0 — antonio-bravo
 [detail](#00c2d37-details)
@@ -648,32 +672,6 @@ Update changelog — github-actions[bot]
 [detail](#b19d2f4-details)
 
 <details id='b19d2f4-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## a41f68d (Dec 15, 2026 00:09:35)
-Update dependency vite to v8.4.3 (#115)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#a41f68d-details)
-
-<details id='a41f68d-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-</details>
-
-
----
-## bea3b82 (Dec 12, 2026 12:33:53)
-Update changelog — github-actions[bot]
-[detail](#bea3b82-details)
-
-<details id='bea3b82-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
