@@ -1,5 +1,29 @@
 # Changelog
 
+## f3e0912 (Dec 24, 2026 11:22:05)
+fix web sync — antonio-bravo
+[detail](#f3e0912-details)
+
+<details id='f3e0912-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+</details>
+
+
+---
+## 11ad517 (Dec 24, 2026 10:15:14)
+Update changelog — github-actions[bot]
+[detail](#11ad517-details)
+
+<details id='11ad517-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 61d5179 (Dec 24, 2026 11:14:40)
 fix — antonio-bravo
 [detail](#61d5179-details)
@@ -628,33 +652,6 @@ Update changelog — github-actions[bot]
 [detail](#0382260-details)
 
 <details id='0382260-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## f41d810 (Dec 19, 2026 14:51:37)
-fix docker — antonio-bravo
-[detail](#f41d810-details)
-
-<details id='f41d810-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/App.tsx [Modified]
-- docker/frontend/src/components/Dashboard.tsx [Modified]
-- docker/frontend/src/lib/__tests__/clinicalLogic.test.ts [Modified]
-- docker/frontend/src/lib/glucoseProcessor.ts [Modified]
-</details>
-
-
----
-## fa1ed0a (Dec 19, 2026 13:18:59)
-Update changelog — github-actions[bot]
-[detail](#fa1ed0a-details)
-
-<details id='fa1ed0a-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
