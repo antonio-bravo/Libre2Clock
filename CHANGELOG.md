@@ -1,5 +1,31 @@
 # Changelog
 
+## 17d630e (Dec 24, 2026 10:33:20)
+Merge pull request #128 from antonio-bravo/renovate/vite-8.x-lockfile
+
+Update dependency vite to v8.4.6 — antonio-bravo
+[detail](#17d630e-details)
+
+<details id='17d630e-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## 5ebd4bd (Dec 24, 2026 09:32:14)
+Update changelog — github-actions[bot]
+[detail](#5ebd4bd-details)
+
+<details id='5ebd4bd-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 2da80bd (Dec 24, 2026 10:31:56)
 fix server.js — antonio-bravo
 [detail](#2da80bd-details)
@@ -8,6 +34,18 @@ fix server.js — antonio-bravo
 <summary>Changed files</summary>
 
 - docker/backend/server.js [Modified]
+</details>
+
+
+---
+## 1c57a2c (Dec 24, 2026 09:07:34)
+Update dependency vite to v8.4.6 — renovate[bot]
+[detail](#1c57a2c-details)
+
+<details id='1c57a2c-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
 </details>
 
 
@@ -627,42 +665,6 @@ Update dependency lucide-react to v1.94.0 — antonio-bravo
 <summary>Changed files</summary>
 
 - docker/frontend/package-lock.json [Modified]
-</details>
-
-
----
-## 4db3af7 (Dec 17, 2026 18:41:44)
-Update dependency lucide-react to v1.94.0 — renovate[bot]
-[detail](#4db3af7-details)
-
-<details id='4db3af7-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-</details>
-
-
----
-## bb5427a (Dec 17, 2026 18:41:19)
-Update dependency com.google.devtools.ksp to v2.3.16 — renovate[bot]
-[detail](#bb5427a-details)
-
-<details id='bb5427a-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## f3a57ef (Dec 17, 2026 18:40:48)
-Update changelog — github-actions[bot]
-[detail](#f3a57ef-details)
-
-<details id='f3a57ef-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
 </details>
 
 
