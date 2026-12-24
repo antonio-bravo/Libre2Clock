@@ -1,5 +1,30 @@
 # Changelog
 
+## 0f2df21 (Dec 24, 2026 11:59:23)
+app increase syncCloud — antonio-bravo
+[detail](#0f2df21-details)
+
+<details id='0f2df21-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/data/sync/CloudSyncManager.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/service/GlucoseForegroundService.kt [Modified]
+</details>
+
+
+---
+## 5817da6 (Dec 24, 2026 10:44:18)
+Update changelog — github-actions[bot]
+[detail](#5817da6-details)
+
+<details id='5817da6-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## a453932 (Dec 24, 2026 11:43:58)
 cloud sync — antonio-bravo
 [detail](#a453932-details)
@@ -620,36 +645,6 @@ Update changelog — github-actions[bot]
 [detail](#43f4273-details)
 
 <details id='43f4273-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 3545c58 (Dec 19, 2026 15:17:51)
-buckets mensuales binarios con delta-encoding + ZigZag varint + GZIP en Firestore — antonio-bravo
-[detail](#3545c58-details)
-
-<details id='3545c58-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/data/sync/CloudSyncManager.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/data/sync/GlucoseBinaryCodec.kt [Deleted]
-- app/src/test/java/com/tonio/libre2clock/GlucoseAndInsulinProcessorTest.kt [Modified]
-- docker/frontend/src/hooks/useCloudSync.ts [Modified]
-- docker/frontend/src/lib/__tests__/clinicalLogic.test.ts [Modified]
-- docker/frontend/src/lib/glucoseBinaryCodec.ts [Deleted]
-- docker/frontend/tsconfig.tsbuildinfo [Modified]
-</details>
-
-
----
-## 04ed31c (Dec 19, 2026 14:02:14)
-Update changelog — github-actions[bot]
-[detail](#04ed31c-details)
-
-<details id='04ed31c-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
