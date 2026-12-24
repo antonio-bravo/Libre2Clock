@@ -1,5 +1,30 @@
 # Changelog
 
+## e36a4f6 (Dec 24, 2026 10:44:20)
+optimize cache and Sync — antonio-bravo
+[detail](#e36a4f6-details)
+
+<details id='e36a4f6-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+- docker/frontend/src/lib/historyCache.ts [Modified]
+</details>
+
+
+---
+## f0ad2e7 (Dec 24, 2026 09:33:36)
+Update changelog — github-actions[bot]
+[detail](#f0ad2e7-details)
+
+<details id='f0ad2e7-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 17d630e (Dec 24, 2026 10:33:20)
 Merge pull request #128 from antonio-bravo/renovate/vite-8.x-lockfile
 
@@ -639,32 +664,6 @@ Update dependency com.google.devtools.ksp to v2.3.16 — antonio-bravo
 <summary>Changed files</summary>
 
 - gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## ff379fe (Dec 17, 2026 18:43:03)
-Update changelog — github-actions[bot]
-[detail](#ff379fe-details)
-
-<details id='ff379fe-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 6eb7909 (Dec 17, 2026 19:42:47)
-Merge pull request #119 from antonio-bravo/renovate/lucide-monorepo
-
-Update dependency lucide-react to v1.94.0 — antonio-bravo
-[detail](#6eb7909-details)
-
-<details id='6eb7909-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
 </details>
 
 
