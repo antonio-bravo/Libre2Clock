@@ -7,7 +7,9 @@ import {
   doc,
   documentId,
   getDoc,
+  getDocFromServer,
   getDocs,
+  getDocsFromServer,
   limit,
   onSnapshot,
   orderBy,
@@ -351,7 +353,12 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
             : Math.min(90, Math.ceil((nowMs - newestCachedMs) / 86_400_000) + 1);
         const monthKeys = recentMonthKeysUtc(nowMs, daysToFetch);
         const bucketSnaps = await Promise.all(
-          monthKeys.map((key) => getDoc(doc(bucketsColl, key)).catch(() => null))
+          monthKeys.map((key) => {
+            const ref = doc(bucketsColl, key);
+            return (syncMode === 'cache' ? getDoc(ref) : getDocFromServer(ref).catch(() => getDoc(ref))).catch(
+              () => null
+            );
+          })
         );
         for (const snap of bucketSnaps) {
           if (cancelled) break;
@@ -395,7 +402,10 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
               where(documentId(), '<', '2000000000'),
               limit(1000)
             );
-        const snap = await getDocs(q);
+        const snap =
+          syncMode === 'cache'
+            ? await getDocs(q)
+            : await getDocsFromServer(q).catch(() => getDocs(q));
         if (cancelled || snap.empty) break;
         const items = snap.docs.map((d) => ({
           id: d.id,
@@ -416,10 +426,16 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         await new Promise((resolve) => setTimeout(resolve, 0));
       }
 
-      // 3. Safety net: if still no recent reading (e.g. sensor offline >6h), fetch the single latest doc
-      if (!cancelled && accumulated.length === 0 && newestCachedMs === 0) {
-        const latestSnap = await getDocs(
-          query(historyColl, where(documentId(), '<', '2000000000'), orderBy(documentId(), 'desc'), limit(1))
+      // 3. Safety net: if no readings were returned in tail (e.g. sensor offline >6h or clock skew), fetch the single latest doc
+      if (!cancelled && accumulated.length === 0) {
+        const latestQ = query(
+          historyColl,
+          where(documentId(), '<', '2000000000'),
+          orderBy(documentId(), 'desc'),
+          limit(1)
+        );
+        const latestSnap = await (
+          syncMode === 'cache' ? getDocs(latestQ) : getDocsFromServer(latestQ).catch(() => getDocs(latestQ))
         ).catch(() => null);
         if (latestSnap && !latestSnap.empty) {
           const latestItems = latestSnap.docs.map((d) => ({
