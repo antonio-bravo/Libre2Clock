@@ -1,5 +1,34 @@
 # Changelog
 
+## 9f9e4c1 (Dec 24, 2026 10:06:12)
+docker front — antonio-bravo
+[detail](#9f9e4c1-details)
+
+<details id='9f9e4c1-details'>
+<summary>Changed files</summary>
+
+- docker/backend/server.js [Modified]
+- docker/frontend/index.html [Modified]
+- docker/frontend/src/components/Dashboard.tsx [Modified]
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+- docker/frontend/src/lib/__tests__/clinicalLogic.test.ts [Modified]
+- docker/frontend/src/lib/glucoseProcessor.ts [Modified]
+</details>
+
+
+---
+## 03bf559 (Dec 23, 2026 19:06:06)
+Update changelog — github-actions[bot]
+[detail](#03bf559-details)
+
+<details id='03bf559-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 753bbd0 (Dec 23, 2026 20:05:47)
 license — antonio-bravo
 [detail](#753bbd0-details)
@@ -634,37 +663,6 @@ Update changelog — github-actions[bot]
 [detail](#5e52431-details)
 
 <details id='5e52431-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 09965fd (Dec 17, 2026 19:29:23)
-add increase 20% when is almost to finish + IA.md — antonio-bravo
-[detail](#09965fd-details)
-
-<details id='09965fd-details'>
-<summary>Changed files</summary>
-
-- .agent/skills/compose-ui-design/SKILL.md [Deleted]
-- .agent/skills/insulin-bolus-safety/SKILL.md [Deleted]
-- .agent/skills/libre2clock-dev/SKILL.md [Deleted]
-- AGENTS.md [Deleted]
-- DESIGN.md [Deleted]
-- app/src/main/java/com/tonio/libre2clock/ui/insulin/InsulinScreen.kt [Modified]
-- app/src/main/res/values-es/strings.xml [Modified]
-- app/src/main/res/values/strings.xml [Modified]
-</details>
-
-
----
-## 1933217 (Dec 17, 2026 10:57:51)
-Update changelog — github-actions[bot]
-[detail](#1933217-details)
-
-<details id='1933217-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
