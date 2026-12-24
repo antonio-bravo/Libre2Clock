@@ -206,12 +206,14 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       prune90d = false
     ) => {
       const map = glucoseMapRef.current;
-      const cutoff90dMs = Date.now() - 90 * 86_400_000;
+      const nowMs = Date.now();
+      const cutoff90dMs = nowMs - 90 * 86_400_000;
+      const maxValidFutureMs = nowMs + 2 * 60_000;
       let changed = false;
 
       for (const item of incoming) {
         const { key, ms, raw, norm } = normalizeGlucoseItem(item);
-        if (ms > 0 && ms < cutoff90dMs) continue;
+        if (ms > 0 && (ms < cutoff90dMs || ms > maxValidFutureMs)) continue;
         const existing = map.get(key);
         if (
           !existing ||
@@ -227,7 +229,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       if (prune90d) {
         for (const [k, v] of map.entries()) {
           const ms = v.sort_epoch_ms ?? 0;
-          if (ms > 0 && ms < cutoff90dMs) {
+          if (ms > 0 && (ms < cutoff90dMs || ms > maxValidFutureMs)) {
             map.delete(k);
             changed = true;
           }
@@ -384,6 +386,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
           ? Math.floor(Math.max(stopAtMs, newestBucketMs - 300_000) / 1000)
           : startSec;
 
+      const maxValidFutureSec = Math.floor(maxValidFutureMs / 1000);
       let lastDoc: QueryDocumentSnapshot | null = null;
       let tailCount = 0;
       for (let page = 0; page < 200; page++) {
@@ -392,6 +395,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
           ? query(
               historyColl,
               where('sort_epoch_ms', '>=', tailStartSec),
+              where('sort_epoch_ms', '<=', maxValidFutureSec),
               orderBy('sort_epoch_ms', 'desc'),
               startAfter(lastDoc),
               limit(1000)
@@ -399,6 +403,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
           : query(
               historyColl,
               where('sort_epoch_ms', '>=', tailStartSec),
+              where('sort_epoch_ms', '<=', maxValidFutureSec),
               orderBy('sort_epoch_ms', 'desc'),
               limit(1000)
             );
@@ -413,7 +418,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         }));
         const inWindow = items.filter((item) => {
           const ms = getMeasurementEpochMs(item);
-          return ms === 0 || ms >= cutoff90dMs;
+          return ms === 0 || (ms >= cutoff90dMs && ms <= maxValidFutureMs);
         });
         accumulated.push(...inWindow);
         fetchedAny = true;
@@ -427,10 +432,11 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         await new Promise((resolve) => setTimeout(resolve, 0));
       }
 
-      // 3. Safety net: if no readings were returned in tail (e.g. sensor offline >6h or clock skew), fetch the single latest doc
+      // 3. Safety net: if no readings were returned in tail (e.g. sensor offline >6h or clock skew), fetch the single latest valid doc
       if (!cancelled && tailCount === 0) {
         const latestQ = query(
           historyColl,
+          where('sort_epoch_ms', '<=', maxValidFutureSec),
           orderBy('sort_epoch_ms', 'desc'),
           limit(1)
         );
