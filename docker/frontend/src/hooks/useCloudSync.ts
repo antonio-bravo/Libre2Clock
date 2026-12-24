@@ -287,8 +287,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
 
       const liveHistoryQuery = query(
         historyColl,
-        where(documentId(), '>=', String(liveStartSec)),
-        where(documentId(), '<', '2000000000')
+        where('sort_epoch_ms', '>=', liveStartSec)
       );
 
       let initialLiveHandled = false;
@@ -386,20 +385,21 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
           : startSec;
 
       let lastDoc: QueryDocumentSnapshot | null = null;
+      let tailCount = 0;
       for (let page = 0; page < 200; page++) {
         if (cancelled) break;
         const q: Query = lastDoc
           ? query(
               historyColl,
-              where(documentId(), '>=', String(tailStartSec)),
-              where(documentId(), '<', '2000000000'),
+              where('sort_epoch_ms', '>=', tailStartSec),
+              orderBy('sort_epoch_ms', 'desc'),
               startAfter(lastDoc),
               limit(1000)
             )
           : query(
               historyColl,
-              where(documentId(), '>=', String(tailStartSec)),
-              where(documentId(), '<', '2000000000'),
+              where('sort_epoch_ms', '>=', tailStartSec),
+              orderBy('sort_epoch_ms', 'desc'),
               limit(1000)
             );
         const snap =
@@ -417,6 +417,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         });
         accumulated.push(...inWindow);
         fetchedAny = true;
+        tailCount += inWindow.length;
         totalLoaded += inWindow.length;
         if (page % 3 === 0 || snap.docs.length < 1000) {
           setSyncLoadedCount(totalLoaded);
@@ -427,11 +428,10 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       }
 
       // 3. Safety net: if no readings were returned in tail (e.g. sensor offline >6h or clock skew), fetch the single latest doc
-      if (!cancelled && accumulated.length === 0) {
+      if (!cancelled && tailCount === 0) {
         const latestQ = query(
           historyColl,
-          where(documentId(), '<', '2000000000'),
-          orderBy(documentId(), 'desc'),
+          orderBy('sort_epoch_ms', 'desc'),
           limit(1)
         );
         const latestSnap = await (
