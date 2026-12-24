@@ -139,7 +139,10 @@ export const Dashboard: React.FC<Props> = ({
   });
 
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const latestIdx = useMemo(() => getLatestValidGlucoseIndex(glucose, nowMs), [glucose, nowMs]);
+  const latestIdx = useMemo(
+    () => getLatestValidGlucoseIndex(glucose, Math.max(nowMs, Date.now())),
+    [glucose, nowMs]
+  );
   const latest = glucose[latestIdx];
   const prev = glucose[latestIdx + 1];
   const latestRaw = latest ? getRawGlucoseValue(latest) : 0;
@@ -253,7 +256,11 @@ export const Dashboard: React.FC<Props> = ({
   );
 
   useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 60000);
+    setNowMs(Date.now());
+  }, [glucose]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 30000);
     return () => window.clearInterval(id);
   }, []);
 

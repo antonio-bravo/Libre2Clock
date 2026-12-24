@@ -139,6 +139,12 @@ describe('DashboardMetrics, ReportCalculator & SensorAudit', () => {
       { sort_epoch_ms: now - 7 * 60_000, value: 115, calibratedValue: 144 }
     ];
     expect(getLatestValidGlucoseIndex(readings, now)).toBe(1);
+
+    const withZero: GlucoseMeasurement[] = [
+      { sort_epoch_ms: now - 30_000, Value: 0, ValueInMgPerDl: 0 },
+      { sort_epoch_ms: now - 60_000, Value: 122 }
+    ];
+    expect(getLatestValidGlucoseIndex(withZero, now)).toBe(1);
   });
 
   it('encodes and decodes monthly binary GZIP glucose buckets losslessly', async () => {

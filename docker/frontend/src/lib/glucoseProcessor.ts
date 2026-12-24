@@ -250,6 +250,8 @@ export function getLatestValidGlucoseIndex(
 ): number {
   if (glucose.length === 0) return 0;
   const cutoff = nowMs + maxFutureToleranceMs;
-  const idx = glucose.findIndex((m) => getMeasurementEpochMs(m) <= cutoff);
+  const idx = glucose.findIndex(
+    (m) => getRawGlucoseValue(m) > 0 && getMeasurementEpochMs(m) <= cutoff
+  );
   return idx >= 0 ? idx : 0;
 }
