@@ -1,5 +1,29 @@
 # Changelog
 
+## 10f704e (Dec 24, 2026 11:31:50)
+fix sync — antonio-bravo
+[detail](#10f704e-details)
+
+<details id='10f704e-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+</details>
+
+
+---
+## 166e7ab (Dec 24, 2026 10:22:26)
+Update changelog — github-actions[bot]
+[detail](#166e7ab-details)
+
+<details id='166e7ab-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## f3e0912 (Dec 24, 2026 11:22:05)
 fix web sync — antonio-bravo
 [detail](#f3e0912-details)
@@ -628,30 +652,6 @@ Update changelog — github-actions[bot]
 [detail](#f3b5abc-details)
 
 <details id='f3b5abc-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 8bd769d (Dec 19, 2026 15:00:48)
-fix docker dashboard — antonio-bravo
-[detail](#8bd769d-details)
-
-<details id='8bd769d-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/components/Dashboard.tsx [Modified]
-</details>
-
-
----
-## 0382260 (Dec 19, 2026 13:51:58)
-Update changelog — github-actions[bot]
-[detail](#0382260-details)
-
-<details id='0382260-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
