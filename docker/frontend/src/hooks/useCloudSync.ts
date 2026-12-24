@@ -158,6 +158,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
 
     let historySyncReady = false;
     let hasFull90d = false;
+    let liveCount = 0;
     let unsubGlucoseFn: (() => void) | null = null;
     let persistTimer: number | null = null;
     let pendingPersist = false;
@@ -305,6 +306,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
             : snap.docs;
           initialLiveHandled = true;
           if (docsToProcess.length > 0) {
+            liveCount += docsToProcess.length;
             const items = docsToProcess.map((d) => ({
               id: d.id,
               ...(d.data() as GlucoseMeasurement)
@@ -342,6 +344,8 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
           : cutoff90dMs;
 
       const accumulated: GlucoseMeasurement[] = [];
+      const bucketDebug: string[] = [];
+      const gapWindows: Array<{ startSec: number; endSec: number }> = [];
       let fetchedAny = false;
       let totalLoaded = 0;
       let newestBucketMs = 0;
@@ -364,31 +368,85 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
             );
           })
         );
-        for (const snap of bucketSnaps) {
+        for (let idx = 0; idx < monthKeys.length; idx++) {
           if (cancelled) break;
-          if (!snap || !snap.exists()) continue;
+          const key = monthKeys[idx];
+          const snap = bucketSnaps[idx];
+          const [yy, mm] = key.split('-').map(Number);
+          const monthStartMs = Date.UTC(yy, (mm || 1) - 1, 1);
+          const monthEndMs = Math.min(nowMs, Date.UTC(yy, mm || 1, 1) - 1);
+          const expectedStartMs = Math.max(cutoff90dMs, monthStartMs);
+
+          if (!snap || !snap.exists()) {
+            bucketDebug.push(`${key}:missing`);
+            if (needsFullBuckets && monthEndMs > expectedStartMs) {
+              gapWindows.push({
+                startSec: Math.floor(expectedStartMs / 1000),
+                endSec: Math.floor(monthEndMs / 1000) + 1
+              });
+            }
+            continue;
+          }
           const payload = snap.data()?.payload as Bytes | undefined;
-          if (!payload || typeof payload.toUint8Array !== 'function') continue;
+          if (!payload || typeof payload.toUint8Array !== 'function') {
+            bucketDebug.push(`${key}:nopayload`);
+            if (needsFullBuckets && monthEndMs > expectedStartMs) {
+              gapWindows.push({
+                startSec: Math.floor(expectedStartMs / 1000),
+                endSec: Math.floor(monthEndMs / 1000) + 1
+              });
+            }
+            continue;
+          }
           const decoded = await decodeGlucoseBucket(payload.toUint8Array());
+          bucketDebug.push(`${key}:${decoded.length}`);
           if (decoded.length > 0) {
             accumulated.push(...decoded);
             fetchedAny = true;
             totalLoaded += decoded.length;
-            const rawMax = Number(snap.data()?.maxEpochSec || 0);
-            const decodedLastMs = getMeasurementEpochMs(decoded[decoded.length - 1]);
-            let maxMs = rawMax > 1e12 ? rawMax : rawMax > 0 ? rawMax * 1000 : decodedLastMs;
-            // Guard against future/corrupt maxEpochSec so the tail query range is never empty
-            if (maxMs > maxValidFutureMs) {
-              maxMs = 0;
-              for (let i = decoded.length - 1; i >= 0; i--) {
-                const ms = getMeasurementEpochMs(decoded[i]);
-                if (ms > 0 && ms <= maxValidFutureMs) {
-                  maxMs = ms;
-                  break;
-                }
+
+            // Find valid min/max bounds inside decoded bucket to detect truncated/partial buckets
+            let minMs = Number.MAX_SAFE_INTEGER;
+            let maxMs = 0;
+            for (const dItem of decoded) {
+              const ms = getMeasurementEpochMs(dItem);
+              if (ms > 0 && ms <= maxValidFutureMs) {
+                if (ms < minMs) minMs = ms;
+                if (ms > maxMs) maxMs = ms;
               }
             }
-            if (maxMs > newestBucketMs) newestBucketMs = maxMs;
+            if (minMs === Number.MAX_SAFE_INTEGER) minMs = 0;
+
+            const rawMax = Number(snap.data()?.maxEpochSec || 0);
+            const declaredMaxMs = rawMax > 1e12 ? rawMax : rawMax > 0 ? rawMax * 1000 : 0;
+            const effectiveMaxMs =
+              declaredMaxMs > 0 && declaredMaxMs <= maxValidFutureMs
+                ? Math.max(maxMs, declaredMaxMs)
+                : maxMs;
+            if (effectiveMaxMs > newestBucketMs) newestBucketMs = effectiveMaxMs;
+
+            // If full 90d load and bucket does not cover the start of the month (e.g. capped at 5000 docs on upload),
+            // backfill the missing earlier window directly from glucose_history.
+            if (needsFullBuckets) {
+              const toleranceMs = 24 * 3600_000;
+              if (minMs === 0 || minMs > expectedStartMs + toleranceMs) {
+                gapWindows.push({
+                  startSec: Math.floor(expectedStartMs / 1000),
+                  endSec: Math.floor(((minMs > 0 ? minMs : monthEndMs) + 300_000) / 1000)
+                });
+              }
+              if (maxMs > 0 && monthEndMs > maxMs + toleranceMs) {
+                gapWindows.push({
+                  startSec: Math.floor(Math.max(expectedStartMs, maxMs - 300_000) / 1000),
+                  endSec: Math.floor(monthEndMs / 1000) + 1
+                });
+              }
+            }
+          } else if (needsFullBuckets && monthEndMs > expectedStartMs) {
+            gapWindows.push({
+              startSec: Math.floor(expectedStartMs / 1000),
+              endSec: Math.floor(monthEndMs / 1000) + 1
+            });
           }
         }
         if (totalLoaded > 0) {
@@ -407,47 +465,67 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       // Exclusive upper bound so "<epochSec>-<val>" at exact maxValidFutureSec is included
       const upperBoundDocId = String(maxValidFutureSec + 1);
 
-      let lastDoc: QueryDocumentSnapshot | null = null;
-      let tailCount = 0;
-      for (let page = 0; page < 200; page++) {
-        if (cancelled) break;
-        const q: Query = lastDoc
-          ? query(
-              historyColl,
-              where(documentId(), '>=', String(tailStartSec)),
-              where(documentId(), '<', upperBoundDocId),
-              startAfter(lastDoc),
-              limit(1000)
-            )
-          : query(
-              historyColl,
-              where(documentId(), '>=', String(tailStartSec)),
-              where(documentId(), '<', upperBoundDocId),
-              limit(1000)
-            );
-        const snap =
-          syncMode === 'cache'
-            ? await getDocs(q)
-            : await getDocsFromServer(q).catch(() => getDocs(q));
-        if (cancelled || snap.empty) break;
-        const items = snap.docs.map((d) => ({
-          id: d.id,
-          ...(d.data() as GlucoseMeasurement)
-        }));
-        const inWindow = items.filter((item) => {
-          const ms = getMeasurementEpochMs(item);
-          return ms > 0 && ms >= cutoff90dMs && ms <= maxValidFutureMs;
-        });
-        accumulated.push(...inWindow);
-        fetchedAny = true;
-        tailCount += inWindow.length;
-        totalLoaded += inWindow.length;
-        if (page % 3 === 0 || snap.docs.length < 1000) {
-          setSyncLoadedCount(totalLoaded);
+      // Merge any bucket-gap windows with the live tail window into non-overlapping ranges
+      const rawWindows = [
+        ...gapWindows,
+        { startSec: tailStartSec, endSec: maxValidFutureSec + 1 }
+      ].sort((a, b) => a.startSec - b.startSec);
+      const mergedWindows: Array<{ startSec: number; endSec: number }> = [];
+      for (const w of rawWindows) {
+        if (w.endSec <= w.startSec) continue;
+        const prev = mergedWindows[mergedWindows.length - 1];
+        if (prev && w.startSec <= prev.endSec + 300) {
+          prev.endSec = Math.max(prev.endSec, w.endSec);
+        } else {
+          mergedWindows.push({ ...w });
         }
-        lastDoc = snap.docs[snap.docs.length - 1];
-        if (snap.docs.length < 1000) break;
-        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+
+      let tailCount = 0;
+      for (const win of mergedWindows) {
+        if (cancelled) break;
+        let lastDoc: QueryDocumentSnapshot | null = null;
+        const winEndDocId = String(Math.min(win.endSec, maxValidFutureSec + 1));
+        for (let page = 0; page < 200; page++) {
+          if (cancelled) break;
+          const q: Query = lastDoc
+            ? query(
+                historyColl,
+                where(documentId(), '>=', String(win.startSec)),
+                where(documentId(), '<', winEndDocId),
+                startAfter(lastDoc),
+                limit(1000)
+              )
+            : query(
+                historyColl,
+                where(documentId(), '>=', String(win.startSec)),
+                where(documentId(), '<', winEndDocId),
+                limit(1000)
+              );
+          const snap =
+            syncMode === 'cache'
+              ? await getDocs(q)
+              : await getDocsFromServer(q).catch(() => getDocs(q));
+          if (cancelled || snap.empty) break;
+          const items = snap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as GlucoseMeasurement)
+          }));
+          const inWindow = items.filter((item) => {
+            const ms = getMeasurementEpochMs(item);
+            return ms > 0 && ms >= cutoff90dMs && ms <= maxValidFutureMs;
+          });
+          accumulated.push(...inWindow);
+          fetchedAny = true;
+          tailCount += inWindow.length;
+          totalLoaded += inWindow.length;
+          if (page % 3 === 0 || snap.docs.length < 1000) {
+            setSyncLoadedCount(totalLoaded);
+          }
+          lastDoc = snap.docs[snap.docs.length - 1];
+          if (snap.docs.length < 1000) break;
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        }
       }
 
       // 3. Safety net: if tail returned 0 valid docs (e.g. sensor offline >6h or clock skew), fetch latest valid doc
@@ -499,19 +577,21 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
           mergeGlucoseDocs(accumulated, 'immediate', true, true);
         }
         const totalInMap = glucoseMapRef.current.size;
+        let oldestInMapMs = Number.MAX_SAFE_INTEGER;
         let newestInMapMs = 0;
         let newestInMapRaw = 0;
         for (const v of glucoseMapRef.current.values()) {
           const ms = v.sort_epoch_ms ?? 0;
+          if (ms > 0 && ms < oldestInMapMs) oldestInMapMs = ms;
           if (ms > newestInMapMs) {
             newestInMapMs = ms;
             newestInMapRaw = getRawGlucoseValue(v);
           }
         }
         console.info(
-          `[Libre2Clock Sync] mode=${syncMode} loaded=${totalLoaded} tail=${tailCount} total=${totalInMap} newest=${
-            newestInMapMs ? new Date(newestInMapMs).toISOString() : 'none'
-          } raw=${newestInMapRaw}`
+          `[Libre2Clock Sync] mode=${syncMode} buckets=[${bucketDebug.join(',')}] tail=${tailCount} live=${liveCount} total=${totalInMap} oldest=${
+            oldestInMapMs < Number.MAX_SAFE_INTEGER ? new Date(oldestInMapMs).toISOString() : 'none'
+          } newest=${newestInMapMs ? new Date(newestInMapMs).toISOString() : 'none'} raw=${newestInMapRaw}`
         );
         setSyncStatus('connected');
       }
