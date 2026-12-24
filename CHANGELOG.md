@@ -1,5 +1,29 @@
 # Changelog
 
+## 87a8917 (Dec 24, 2026 10:54:50)
+fix sync — antonio-bravo
+[detail](#87a8917-details)
+
+<details id='87a8917-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+</details>
+
+
+---
+## f57b528 (Dec 24, 2026 09:49:00)
+Update changelog — github-actions[bot]
+[detail](#f57b528-details)
+
+<details id='f57b528-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 926ad26 (Dec 24, 2026 10:48:40)
 actual — antonio-bravo
 [detail](#926ad26-details)
@@ -635,33 +659,6 @@ update insulin screen high — antonio-bravo
 - .agent/skills/compose-ui-design/SKILL.md [Modified]
 - DESIGN.md [Modified]
 - app/src/main/java/com/tonio/libre2clock/ui/insulin/InsulinScreen.kt [Modified]
-</details>
-
-
----
-## 7f490cc (Dec 18, 2026 11:04:17)
-Update changelog — github-actions[bot]
-[detail](#7f490cc-details)
-
-<details id='7f490cc-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 9933818 (Dec 18, 2026 11:04:04)
-Update dependency typescript to ~7.1.0 (#122)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#9933818-details)
-
-<details id='9933818-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-- docker/frontend/package.json [Modified]
 </details>
 
 
