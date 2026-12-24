@@ -498,6 +498,21 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         if (accumulated.length > 0 || fetchedAny) {
           mergeGlucoseDocs(accumulated, 'immediate', true, true);
         }
+        const totalInMap = glucoseMapRef.current.size;
+        let newestInMapMs = 0;
+        let newestInMapRaw = 0;
+        for (const v of glucoseMapRef.current.values()) {
+          const ms = v.sort_epoch_ms ?? 0;
+          if (ms > newestInMapMs) {
+            newestInMapMs = ms;
+            newestInMapRaw = getRawGlucoseValue(v);
+          }
+        }
+        console.info(
+          `[Libre2Clock Sync] mode=${syncMode} loaded=${totalLoaded} tail=${tailCount} total=${totalInMap} newest=${
+            newestInMapMs ? new Date(newestInMapMs).toISOString() : 'none'
+          } raw=${newestInMapRaw}`
+        );
         setSyncStatus('connected');
       }
     })().catch((err) => {
@@ -720,7 +735,10 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     );
   };
 
-  const pushGlucoseReadings = async (readings: GlucoseMeasurement[]) => {
+  const pushGlucoseReadings = async (
+    readings: GlucoseMeasurement[],
+    updateBuckets: boolean = false
+  ) => {
     const services = getFirebaseServices();
     if (!services || !user || !patientId || ownerUidOverride || readings.length === 0) return;
 
@@ -728,38 +746,60 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     const coll = collection(basePatient, 'glucose_history');
     const bucketsColl = collection(basePatient, 'glucose_buckets');
 
-    // Group by UTC month and upload compressed binary buckets
-    const byMonth = new Map<string, GlucoseMeasurement[]>();
-    for (const m of readings) {
-      const ms = getMeasurementEpochMs(m);
-      const val = getRawGlucoseValue(m);
-      if (!ms || !val) continue;
-      const key = monthKeyUtc(ms);
-      const list = byMonth.get(key);
-      if (list) list.push(m);
-      else byMonth.set(key, [m]);
+    // Only write monthly buckets for full/backup uploads (never overwrite a full month with a 12h/24h poll!)
+    if (updateBuckets) {
+      const byMonth = new Map<string, GlucoseMeasurement[]>();
+      for (const m of readings) {
+        const ms = getMeasurementEpochMs(m);
+        const val = getRawGlucoseValue(m);
+        if (!ms || !val) continue;
+        const key = monthKeyUtc(ms);
+        const list = byMonth.get(key);
+        if (list) list.push(m);
+        else byMonth.set(key, [m]);
+      }
+      await Promise.all(
+        Array.from(byMonth.entries()).map(async ([monthKey, items]) => {
+          // Merge with existing bucket readings in Firestore so we never drop historical days
+          const mergedMap = new Map<string, GlucoseMeasurement>();
+          const existingSnap = await getDoc(doc(bucketsColl, monthKey)).catch(() => null);
+          const existingPayload = existingSnap?.data()?.payload as Bytes | undefined;
+          if (existingPayload && typeof existingPayload.toUint8Array === 'function') {
+            const existingDecoded = await decodeGlucoseBucket(existingPayload.toUint8Array()).catch(() => []);
+            for (const ex of existingDecoded) {
+              const exMs = getMeasurementEpochMs(ex);
+              const exVal = getRawGlucoseValue(ex);
+              if (exMs > 0 && exVal > 0) mergedMap.set(`${Math.floor(exMs / 1000)}`, ex);
+            }
+          }
+          for (const it of items) {
+            const itMs = getMeasurementEpochMs(it);
+            const itVal = getRawGlucoseValue(it);
+            if (itMs > 0 && itVal > 0) mergedMap.set(`${Math.floor(itMs / 1000)}`, it);
+          }
+          const mergedItems = Array.from(mergedMap.values());
+          if (mergedItems.length === 0) return;
+
+          const encoded = await encodeGlucoseBucket(mergedItems);
+          let minSec = Number.MAX_SAFE_INTEGER;
+          let maxSec = 0;
+          for (const it of mergedItems) {
+            const sec = Math.floor(getMeasurementEpochMs(it) / 1000);
+            if (sec < minSec) minSec = sec;
+            if (sec > maxSec) maxSec = sec;
+          }
+          await setDoc(doc(bucketsColl, monthKey), {
+            format: 'L2C1_GZIP',
+            month: monthKey,
+            count: mergedItems.length,
+            minEpochSec: minSec === Number.MAX_SAFE_INTEGER ? 0 : minSec,
+            maxEpochSec: maxSec,
+            updatedAtMs: Date.now(),
+            payload: Bytes.fromUint8Array(encoded)
+          });
+        })
+      );
     }
-    await Promise.all(
-      Array.from(byMonth.entries()).map(async ([monthKey, items]) => {
-        const encoded = await encodeGlucoseBucket(items);
-        let minSec = Number.MAX_SAFE_INTEGER;
-        let maxSec = 0;
-        for (const it of items) {
-          const sec = Math.floor(getMeasurementEpochMs(it) / 1000);
-          if (sec < minSec) minSec = sec;
-          if (sec > maxSec) maxSec = sec;
-        }
-        await setDoc(doc(bucketsColl, monthKey), {
-          format: 'L2C1_GZIP',
-          month: monthKey,
-          count: items.length,
-          minEpochSec: minSec === Number.MAX_SAFE_INTEGER ? 0 : minSec,
-          maxEpochSec: maxSec,
-          updatedAtMs: Date.now(),
-          payload: Bytes.fromUint8Array(encoded)
-        });
-      })
-    );
 
     // Also push recent 24h to glucose_history for real-time listeners
     const liveCutoffMs = Date.now() - 86_400_000;
@@ -969,7 +1009,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
 
     // 5. Glucose archive
     if (Array.isArray(payload.historicalGlucoseArchive)) {
-      await pushGlucoseReadings(payload.historicalGlucoseArchive as GlucoseMeasurement[]);
+      await pushGlucoseReadings(payload.historicalGlucoseArchive as GlucoseMeasurement[], true);
     }
   };
 
