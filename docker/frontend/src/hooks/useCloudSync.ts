@@ -40,14 +40,33 @@ import {
   buildCalibrationContext,
   getCalibratedValue,
   getMeasurementEpochMs,
-  getRawGlucoseValue
+  getRawGlucoseValue,
+  getTrendArrowNumber
 } from '../lib/glucoseProcessor';
 import {
-  clearCachedGlucose,
   loadCachedGlucose,
   saveCachedGlucose,
   wipeHistoryCacheDatabase
 } from '../lib/historyCache';
+
+function normalizeGlucoseItem(item: GlucoseMeasurement): { key: string; ms: number; raw: number; norm: GlucoseMeasurement } {
+  const ms = getMeasurementEpochMs(item);
+  const raw = getRawGlucoseValue(item);
+  const key = ms > 0 && raw > 0 ? `${Math.floor(ms / 1000)}-${raw}` : (item.id || `${ms}-${raw}`);
+  const norm: GlucoseMeasurement =
+    typeof item.sort_epoch_ms === 'number' &&
+    item.sort_epoch_ms > 1e12 &&
+    item.ValueInMgPerDl === raw &&
+    item.Value === raw
+      ? item
+      : {
+          ...item,
+          sort_epoch_ms: ms,
+          ValueInMgPerDl: raw,
+          Value: raw
+        };
+  return { key, ms, raw, norm };
+}
 
 export function useCloudSync(user: User | null, patientId: string, ownerUidOverride?: string) {
   const [settings, setSettings] = useState<CloudSettings>({});
@@ -65,6 +84,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
   const [syncNonce, setSyncNonce] = useState(0);
   const syncModeRef = useRef<'cache' | 'incremental' | 'full'>('cache');
   const prevTargetRef = useRef<string>('');
+  const glucoseMapRef = useRef<Map<string, GlucoseMeasurement>>(new Map());
 
   const effectiveUid = ownerUidOverride || user?.uid || '';
 
@@ -124,6 +144,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     setSyncLoadedCount(0);
     const targetKey = `${effectiveUid}_${patientId}`;
     if (prevTargetRef.current && prevTargetRef.current !== targetKey) {
+      glucoseMapRef.current = new Map();
       setRawGlucose([]);
     }
     prevTargetRef.current = targetKey;
@@ -134,7 +155,10 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     const basePath = ['users', effectiveUid, 'patients', patientId] as const;
 
     let historySyncReady = false;
+    let hasFull90d = false;
     let unsubGlucoseFn: (() => void) | null = null;
+    let persistTimer: number | null = null;
+    let pendingPersist = false;
 
     const unsubSettings = onSnapshot(
       doc(db, ...basePath, 'config', 'settings'),
@@ -155,38 +179,79 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     const historyColl = collection(db, ...basePath, 'glucose_history');
     const bucketsColl = collection(db, ...basePath, 'glucose_buckets');
 
-    const getDocKey = (item: GlucoseMeasurement) => {
-      const ms = getMeasurementEpochMs(item);
-      const raw = getRawGlucoseValue(item);
-      if (ms > 0 && raw > 0) return `${Math.floor(ms / 1000)}-${raw}`;
-      return item.id || `${ms}-${raw}`;
+    const flushCacheNow = (markFull90d: boolean) => {
+      if (persistTimer !== null) {
+        window.clearTimeout(persistTimer);
+        persistTimer = null;
+      }
+      pendingPersist = false;
+      const docs = Array.from(glucoseMapRef.current.values());
+      void saveCachedGlucose(effectiveUid, patientId, docs, Date.now(), markFull90d);
+    };
+
+    const scheduleCacheFlush = (markFull90d: boolean) => {
+      pendingPersist = true;
+      if (persistTimer !== null) window.clearTimeout(persistTimer);
+      persistTimer = window.setTimeout(() => {
+        flushCacheNow(markFull90d);
+      }, 2500);
     };
 
     const mergeGlucoseDocs = (
       incoming: GlucoseMeasurement[],
-      persistToCache = false,
-      markFull90d = false
+      persistMode: 'none' | 'debounced' | 'immediate' = 'none',
+      markFull90d = false,
+      prune90d = false
     ) => {
-      if (incoming.length === 0 && !persistToCache) return;
-      setRawGlucose((prev) => {
-        const cutoff90dMs = Date.now() - 90 * 86_400_000;
-        const map = new Map<string, GlucoseMeasurement>();
-        for (const item of prev) {
-          map.set(getDocKey(item), item);
+      const map = glucoseMapRef.current;
+      const cutoff90dMs = Date.now() - 90 * 86_400_000;
+      let changed = false;
+
+      for (const item of incoming) {
+        const { key, ms, raw, norm } = normalizeGlucoseItem(item);
+        if (ms > 0 && ms < cutoff90dMs) continue;
+        const existing = map.get(key);
+        if (
+          !existing ||
+          getRawGlucoseValue(existing) !== raw ||
+          getTrendArrowNumber(existing) !== getTrendArrowNumber(norm) ||
+          existing.calibratedValue !== norm.calibratedValue
+        ) {
+          map.set(key, norm);
+          changed = true;
         }
-        for (const item of incoming) {
-          map.set(getDocKey(item), item);
+      }
+
+      if (prune90d) {
+        for (const [k, v] of map.entries()) {
+          const ms = v.sort_epoch_ms ?? 0;
+          if (ms > 0 && ms < cutoff90dMs) {
+            map.delete(k);
+            changed = true;
+          }
         }
-        const merged = Array.from(map.values()).filter((item) => {
-          const ms = getMeasurementEpochMs(item);
-          return ms === 0 || ms >= cutoff90dMs;
-        });
-        if (persistToCache) {
-          saveCachedGlucose(effectiveUid, patientId, merged, Date.now(), markFull90d || historySyncReady);
+      }
+
+      if (changed) {
+        setRawGlucose(Array.from(map.values()));
+      }
+
+      if ((changed || persistMode === 'immediate') && persistMode !== 'none') {
+        if (persistMode === 'immediate') {
+          flushCacheNow(markFull90d);
+        } else {
+          scheduleCacheFlush(markFull90d);
         }
-        return merged;
-      });
+      }
     };
+
+    const handleVisibilityOrHide = () => {
+      if (pendingPersist && (document.visibilityState === 'hidden' || !document.hasFocus())) {
+        flushCacheNow(hasFull90d);
+      }
+    };
+    window.addEventListener('pagehide', handleVisibilityOrHide);
+    document.addEventListener('visibilitychange', handleVisibilityOrHide);
 
     // Load from IndexedDB first (<10ms), then attach minimal real-time listener + delta gap-fill
     let cancelled = false;
@@ -202,7 +267,8 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
 
       let newestCachedMs = 0;
       if (cached && cached.docs.length > 0) {
-        mergeGlucoseDocs(cached.docs, false);
+        hasFull90d = Boolean(cached.full90dSynced);
+        mergeGlucoseDocs(cached.docs, 'none', false, true);
         for (const docItem of cached.docs) {
           const ms = getMeasurementEpochMs(docItem);
           if (ms > newestCachedMs && ms <= maxValidFutureMs && getRawGlucoseValue(docItem) > 0) {
@@ -223,15 +289,20 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         where(documentId(), '<', '2000000000')
       );
 
+      let initialLiveHandled = false;
       unsubGlucoseFn = onSnapshot(
         liveHistoryQuery,
         (snap) => {
-          const items = snap.docs.map((d) => ({
-            id: d.id,
-            ...(d.data() as GlucoseMeasurement)
-          }));
-          if (items.length > 0) {
-            mergeGlucoseDocs(items, historySyncReady, historySyncReady);
+          const docsToProcess = initialLiveHandled
+            ? snap.docChanges().filter((c) => c.type !== 'removed').map((c) => c.doc)
+            : snap.docs;
+          initialLiveHandled = true;
+          if (docsToProcess.length > 0) {
+            const items = docsToProcess.map((d) => ({
+              id: d.id,
+              ...(d.data() as GlucoseMeasurement)
+            }));
+            mergeGlucoseDocs(items, historySyncReady ? 'debounced' : 'none', hasFull90d);
           }
           if (historySyncReady && !snap.metadata.fromCache) {
             setSyncStatus('connected');
@@ -243,15 +314,23 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         }
       );
 
-      // If cache is already fresh (within 6h) and user didn't click Refresh/Wipe, we're done with 0 extra reads!
-      if (syncMode === 'cache' && cached && cached.docs.length > 0 && newestCachedMs >= cutoff6hMs) {
+      // If 90d cache is complete and fresh (within 6h) and user didn't click Refresh/Wipe, 0 extra reads!
+      const cacheAgeMs = cached?.syncedAtMs ? nowMs - cached.syncedAtMs : Number.MAX_SAFE_INTEGER;
+      if (
+        syncMode === 'cache' &&
+        cached &&
+        cached.docs.length > 0 &&
+        hasFull90d &&
+        newestCachedMs >= cutoff6hMs &&
+        cacheAgeMs < 6 * 3600_000
+      ) {
         historySyncReady = true;
         setSyncStatus('connected');
         return;
       }
 
       const stopAtMs =
-        cached && cached.docs.length > 0 && newestCachedMs > cutoff90dMs && syncMode !== 'full'
+        cached && cached.docs.length > 0 && hasFull90d && newestCachedMs > cutoff90dMs && syncMode !== 'full'
           ? Math.max(cutoff90dMs, newestCachedMs - 300_000)
           : cutoff90dMs;
       const startSec = Math.floor(stopAtMs / 1000);
@@ -261,13 +340,15 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       let totalLoaded = 0;
       let newestBucketMs = 0;
 
-      // 1. Fast path: fetch compressed monthly binary buckets in parallel (3-4 docs for 90d, or only missed months)
-      const needsFullBuckets = syncMode === 'full' || !cached || cached.docs.length === 0;
-      const hasMultiDayGap = newestCachedMs > 0 && nowMs - newestCachedMs > 86_400_000;
-      if (needsFullBuckets || hasMultiDayGap) {
+      // 1. Fast path: fetch compressed monthly binary buckets in parallel (3-4 docs for 90d, or recent bucket on incremental/gap)
+      const needsFullBuckets = syncMode === 'full' || !cached || cached.docs.length === 0 || !hasFull90d;
+      const hasMultiDayGap = newestCachedMs > 0 && nowMs - newestCachedMs > 20 * 3600_000;
+      if (needsFullBuckets || hasMultiDayGap || syncMode === 'incremental') {
         const daysToFetch = needsFullBuckets
           ? 90
-          : Math.min(90, Math.ceil((nowMs - newestCachedMs) / 86_400_000) + 1);
+          : syncMode === 'incremental' && !hasMultiDayGap
+            ? 2
+            : Math.min(90, Math.ceil((nowMs - newestCachedMs) / 86_400_000) + 1);
         const monthKeys = recentMonthKeysUtc(nowMs, daysToFetch);
         const bucketSnaps = await Promise.all(
           monthKeys.map((key) => getDoc(doc(bucketsColl, key)).catch(() => null))
@@ -354,8 +435,9 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       if (!cancelled) {
         setSyncLoadedCount(totalLoaded);
         historySyncReady = true;
+        hasFull90d = true;
         if (accumulated.length > 0 || fetchedAny) {
-          mergeGlucoseDocs(accumulated, true, true);
+          mergeGlucoseDocs(accumulated, 'immediate', true, true);
         }
         setSyncStatus('connected');
       }
@@ -431,6 +513,13 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
 
     return () => {
       cancelled = true;
+      if (pendingPersist) {
+        flushCacheNow(hasFull90d);
+      } else if (persistTimer !== null) {
+        window.clearTimeout(persistTimer);
+      }
+      window.removeEventListener('pagehide', handleVisibilityOrHide);
+      document.removeEventListener('visibilitychange', handleVisibilityOrHide);
       unsubSettings();
       unsubGlucoseFn?.();
       unsubDoses();
@@ -862,6 +951,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     wipeIndexedDbAndResync: async () => {
       syncModeRef.current = 'full';
       await wipeHistoryCacheDatabase();
+      glucoseMapRef.current = new Map();
       setRawGlucose([]);
       setSyncNonce((n) => n + 1);
     }
