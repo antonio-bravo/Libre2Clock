@@ -1,5 +1,31 @@
 # Changelog
 
+## 61d5179 (Dec 24, 2026 11:14:40)
+fix — antonio-bravo
+[detail](#61d5179-details)
+
+<details id='61d5179-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+- docker/frontend/src/lib/__tests__/clinicalLogic.test.ts [Modified]
+- docker/frontend/src/lib/glucoseProcessor.ts [Modified]
+</details>
+
+
+---
+## b8b1d6b (Dec 24, 2026 10:00:41)
+Update changelog — github-actions[bot]
+[detail](#b8b1d6b-details)
+
+<details id='b8b1d6b-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 819df75 (Dec 24, 2026 11:00:22)
 fix web — antonio-bravo
 [detail](#819df75-details)
@@ -632,32 +658,6 @@ Update changelog — github-actions[bot]
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
-</details>
-
-
----
-## ac8379e (Dec 19, 2026 14:18:24)
-alibración histórica por sensor con respaldo al promedio global — antonio-bravo
-[detail](#ac8379e-details)
-
-<details id='ac8379e-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/data/repository/GlucoseProcessor.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/report/ReportViewModel.kt [Modified]
-- app/src/test/java/com/tonio/libre2clock/GlucoseAndInsulinProcessorTest.kt [Modified]
-</details>
-
-
----
-## e6507ea (Dec 18, 2026 22:52:47)
-Update dependency androidx.activity:activity-compose to v1.13.1 — renovate[bot]
-[detail](#e6507ea-details)
-
-<details id='e6507ea-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
 </details>
 
 
