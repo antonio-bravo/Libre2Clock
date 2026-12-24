@@ -1,5 +1,29 @@
 # Changelog
 
+## a453932 (Dec 24, 2026 11:43:58)
+cloud sync — antonio-bravo
+[detail](#a453932-details)
+
+<details id='a453932-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+</details>
+
+
+---
+## 8f08292 (Dec 24, 2026 10:32:10)
+Update changelog — github-actions[bot]
+[detail](#8f08292-details)
+
+<details id='8f08292-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 10f704e (Dec 24, 2026 11:31:50)
 fix sync — antonio-bravo
 [detail](#10f704e-details)
@@ -626,32 +650,6 @@ Update changelog — github-actions[bot]
 [detail](#04ed31c-details)
 
 <details id='04ed31c-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 3af235a (Dec 19, 2026 15:01:58)
-Merge pull request #123 from antonio-bravo/renovate/jetpack-compose-and-androidx-ui
-
-Update dependency androidx.activity:activity-compose to v1.13.1 — antonio-bravo
-[detail](#3af235a-details)
-
-<details id='3af235a-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## f3b5abc (Dec 19, 2026 14:01:06)
-Update changelog — github-actions[bot]
-[detail](#f3b5abc-details)
-
-<details id='f3b5abc-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
