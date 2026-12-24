@@ -15,16 +15,17 @@ export function getMeasurementEpochMs(m: GlucoseMeasurement): number {
   if (typeof m.epochSeconds === 'number' && m.epochSeconds > 0) {
     return m.epochSeconds > 1e12 ? m.epochSeconds : m.epochSeconds * 1000;
   }
-  const localTs = m.Timestamp || m.timestamp;
-  const parsedLocal = parseFlexibleTimestamp(localTs);
-  if (parsedLocal) return parsedLocal;
-
+  // Match Android TimestampParser.kt: prioritize strict UTC FactoryTimestamp over local Timestamp
   const factoryTs = m.FactoryTimestamp || m.factoryTimestamp;
   if (factoryTs) {
     const hasTz = /[Zz]|[+-]\d{2}:?\d{2}$/.test(factoryTs.trim());
     const parsedUtc = parseFlexibleTimestamp(hasTz ? factoryTs : `${factoryTs.trim()} UTC`);
     if (parsedUtc) return parsedUtc;
   }
+
+  const localTs = m.Timestamp || m.timestamp;
+  const parsedLocal = parseFlexibleTimestamp(localTs);
+  if (parsedLocal) return parsedLocal;
   if (m.id) {
     const match = /^(\d{9,13})-/.exec(m.id);
     if (match) {

@@ -213,7 +213,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
 
       for (const item of incoming) {
         const { key, ms, raw, norm } = normalizeGlucoseItem(item);
-        if (ms > 0 && (ms < cutoff90dMs || ms > maxValidFutureMs)) continue;
+        if (ms <= 0 || raw <= 0 || ms < cutoff90dMs || ms > maxValidFutureMs) continue;
         const existing = map.get(key);
         if (
           !existing ||
@@ -229,7 +229,8 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       if (prune90d) {
         for (const [k, v] of map.entries()) {
           const ms = v.sort_epoch_ms ?? 0;
-          if (ms > 0 && (ms < cutoff90dMs || ms > maxValidFutureMs)) {
+          const raw = getRawGlucoseValue(v);
+          if (ms <= 0 || raw <= 0 || ms < cutoff90dMs || ms > maxValidFutureMs) {
             map.delete(k);
             changed = true;
           }
@@ -287,9 +288,12 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
           ? Math.max(cutoff6hSec, Math.floor(newestCachedMs / 1000) - 300)
           : Math.floor(cutoff6hSec / 900) * 900;
 
+      // Use documentId() ("<epochSec>-<value>") because Android writes @PropertyName("sort_epoch_ms")
+      // without @get:, so Firestore docs from Android may store the field as epochSeconds instead of sort_epoch_ms.
       const liveHistoryQuery = query(
         historyColl,
-        where('sort_epoch_ms', '>=', liveStartSec)
+        where(documentId(), '>=', String(liveStartSec)),
+        where(documentId(), '<', '2000000000')
       );
 
       let initialLiveHandled = false;
@@ -336,7 +340,6 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         cached && cached.docs.length > 0 && hasFull90d && newestCachedMs > cutoff90dMs && syncMode !== 'full'
           ? Math.max(cutoff90dMs, newestCachedMs - 300_000)
           : cutoff90dMs;
-      const startSec = Math.floor(stopAtMs / 1000);
 
       const accumulated: GlucoseMeasurement[] = [];
       let fetchedAny = false;
@@ -371,8 +374,20 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
             accumulated.push(...decoded);
             fetchedAny = true;
             totalLoaded += decoded.length;
-            const maxSec = Number(snap.data()?.maxEpochSec || 0);
-            const maxMs = maxSec > 0 ? maxSec * 1000 : getMeasurementEpochMs(decoded[decoded.length - 1]);
+            const rawMax = Number(snap.data()?.maxEpochSec || 0);
+            const decodedLastMs = getMeasurementEpochMs(decoded[decoded.length - 1]);
+            let maxMs = rawMax > 1e12 ? rawMax : rawMax > 0 ? rawMax * 1000 : decodedLastMs;
+            // Guard against future/corrupt maxEpochSec so the tail query range is never empty
+            if (maxMs > maxValidFutureMs) {
+              maxMs = 0;
+              for (let i = decoded.length - 1; i >= 0; i--) {
+                const ms = getMeasurementEpochMs(decoded[i]);
+                if (ms > 0 && ms <= maxValidFutureMs) {
+                  maxMs = ms;
+                  break;
+                }
+              }
+            }
             if (maxMs > newestBucketMs) newestBucketMs = maxMs;
           }
         }
@@ -381,12 +396,17 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         }
       }
 
-      const tailStartSec =
-        newestBucketMs > 0
-          ? Math.floor(Math.max(stopAtMs, newestBucketMs - 300_000) / 1000)
-          : startSec;
-
+      const tailStartMs =
+        syncMode === 'incremental' && hasFull90d && newestCachedMs > cutoff90dMs
+          ? Math.max(cutoff90dMs, Math.min(newestCachedMs, newestBucketMs || newestCachedMs) - 300_000)
+          : newestBucketMs > 0
+            ? Math.max(stopAtMs, newestBucketMs - 300_000)
+            : stopAtMs;
+      const tailStartSec = Math.floor(Math.min(tailStartMs, nowMs - 300_000) / 1000);
       const maxValidFutureSec = Math.floor(maxValidFutureMs / 1000);
+      // Exclusive upper bound so "<epochSec>-<val>" at exact maxValidFutureSec is included
+      const upperBoundDocId = String(maxValidFutureSec + 1);
+
       let lastDoc: QueryDocumentSnapshot | null = null;
       let tailCount = 0;
       for (let page = 0; page < 200; page++) {
@@ -394,17 +414,15 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         const q: Query = lastDoc
           ? query(
               historyColl,
-              where('sort_epoch_ms', '>=', tailStartSec),
-              where('sort_epoch_ms', '<=', maxValidFutureSec),
-              orderBy('sort_epoch_ms', 'desc'),
+              where(documentId(), '>=', String(tailStartSec)),
+              where(documentId(), '<', upperBoundDocId),
               startAfter(lastDoc),
               limit(1000)
             )
           : query(
               historyColl,
-              where('sort_epoch_ms', '>=', tailStartSec),
-              where('sort_epoch_ms', '<=', maxValidFutureSec),
-              orderBy('sort_epoch_ms', 'desc'),
+              where(documentId(), '>=', String(tailStartSec)),
+              where(documentId(), '<', upperBoundDocId),
               limit(1000)
             );
         const snap =
@@ -418,7 +436,7 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         }));
         const inWindow = items.filter((item) => {
           const ms = getMeasurementEpochMs(item);
-          return ms === 0 || (ms >= cutoff90dMs && ms <= maxValidFutureMs);
+          return ms > 0 && ms >= cutoff90dMs && ms <= maxValidFutureMs;
         });
         accumulated.push(...inWindow);
         fetchedAny = true;
@@ -432,25 +450,44 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         await new Promise((resolve) => setTimeout(resolve, 0));
       }
 
-      // 3. Safety net: if no readings were returned in tail (e.g. sensor offline >6h or clock skew), fetch the single latest valid doc
+      // 3. Safety net: if tail returned 0 valid docs (e.g. sensor offline >6h or clock skew), fetch latest valid doc
       if (!cancelled && tailCount === 0) {
-        const latestQ = query(
-          historyColl,
-          where('sort_epoch_ms', '<=', maxValidFutureSec),
-          orderBy('sort_epoch_ms', 'desc'),
-          limit(1)
+        const readLatest = async (q: Query) =>
+          (syncMode === 'cache' ? getDocs(q) : getDocsFromServer(q).catch(() => getDocs(q))).catch(
+            () => null
+          );
+
+        let latestSnap = await readLatest(
+          query(
+            historyColl,
+            where(documentId(), '<', upperBoundDocId),
+            orderBy(documentId(), 'desc'),
+            limit(5)
+          )
         );
-        const latestSnap = await (
-          syncMode === 'cache' ? getDocs(latestQ) : getDocsFromServer(latestQ).catch(() => getDocs(latestQ))
-        ).catch(() => null);
+        // Fallback if docs don't use "<epochSec>-<value>" IDs
+        if (!latestSnap || latestSnap.empty) {
+          latestSnap = await readLatest(
+            query(
+              historyColl,
+              where('sort_epoch_ms', '<=', maxValidFutureSec),
+              orderBy('sort_epoch_ms', 'desc'),
+              limit(5)
+            )
+          );
+        }
         if (latestSnap && !latestSnap.empty) {
-          const latestItems = latestSnap.docs.map((d) => ({
-            id: d.id,
-            ...(d.data() as GlucoseMeasurement)
-          }));
-          accumulated.push(...latestItems);
-          fetchedAny = true;
-          totalLoaded += latestItems.length;
+          const latestItems = latestSnap.docs
+            .map((d) => ({ id: d.id, ...(d.data() as GlucoseMeasurement) }))
+            .filter((item) => {
+              const ms = getMeasurementEpochMs(item);
+              return ms > 0 && getRawGlucoseValue(item) > 0 && ms <= maxValidFutureMs;
+            });
+          if (latestItems.length > 0) {
+            accumulated.push(...latestItems);
+            fetchedAny = true;
+            totalLoaded += latestItems.length;
+          }
         }
       }
 

@@ -79,6 +79,12 @@ describe('GlucoseProcessor (Epoch seconds/ms & Raw extraction)', () => {
     expect(getMeasurementEpochMs(mSec)).toBe(1796412953000);
     expect(getMeasurementEpochMs(mMs)).toBe(1796412953000);
     expect(getMeasurementEpochMs(mId)).toBe(1796412953000);
+    expect(
+      getMeasurementEpochMs({
+        FactoryTimestamp: '12/24/2026 09:05:00 AM',
+        Timestamp: '12/24/2026 10:05:00 AM'
+      })
+    ).toBe(Date.parse('2026-12-24T09:05:00Z'));
   });
 
   it('skips zero fields when extracting raw glucose value', () => {
