@@ -1,5 +1,29 @@
 # Changelog
 
+## 926ad26 (Dec 24, 2026 10:48:40)
+actual — antonio-bravo
+[detail](#926ad26-details)
+
+<details id='926ad26-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+</details>
+
+
+---
+## 2ae8163 (Dec 24, 2026 09:44:36)
+Update changelog — github-actions[bot]
+[detail](#2ae8163-details)
+
+<details id='2ae8163-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## e36a4f6 (Dec 24, 2026 10:44:20)
 optimize cache and Sync — antonio-bravo
 [detail](#e36a4f6-details)
@@ -638,32 +662,6 @@ Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> 
 
 - docker/frontend/package-lock.json [Modified]
 - docker/frontend/package.json [Modified]
-</details>
-
-
----
-## 46dd607 (Dec 17, 2026 18:43:54)
-Update changelog — github-actions[bot]
-[detail](#46dd607-details)
-
-<details id='46dd607-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 5295b3f (Dec 17, 2026 19:43:15)
-Merge pull request #121 from antonio-bravo/renovate/ksp-monorepo
-
-Update dependency com.google.devtools.ksp to v2.3.16 — antonio-bravo
-[detail](#5295b3f-details)
-
-<details id='5295b3f-details'>
-<summary>Changed files</summary>
-
-- gradle/libs.versions.toml [Modified]
 </details>
 
 
