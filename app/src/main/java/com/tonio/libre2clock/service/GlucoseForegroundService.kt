@@ -400,6 +400,7 @@ class GlucoseForegroundService : Service() {
                 maybeVoiceAnnounce(processed, config)
                 maybeSyncNightscout(processed)
                 maybeSyncHealthConnect(processed)
+                maybeSyncCloudLive(processed)
                 maybeBroadcastXdrip(processed)
             } else {
                 fetchResult.exceptionOrNull()?.let { error ->
@@ -647,6 +648,17 @@ class GlucoseForegroundService : Service() {
                 )
             } catch (e: Exception) {
                 eventLogger.log(LogLevel.WARNING, "HealthConnectSync", "Sync failed: ${e.message}")
+            }
+        }
+    }
+
+    private fun maybeSyncCloudLive(measurement: GlucoseMeasurement) {
+        serviceScope.launch {
+            try {
+                AppContainer.provideCloudSyncManager(applicationContext)
+                    .pushLatestGlucoseIfDue(measurement)
+            } catch (e: Exception) {
+                eventLogger.log(LogLevel.WARNING, "CloudLiveSync", "Live upload skipped: ${e.message}")
             }
         }
     }

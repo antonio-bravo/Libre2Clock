@@ -61,6 +61,8 @@ class CloudSyncManager(
 
     private var isListening = false
     private val syncMutex = Mutex()
+    @Volatile private var lastLivePushAtMs: Long = 0L
+    @Volatile private var lastLivePushDocId: String? = null
 
     // Para evitar fugas de memoria con los listeners
     private val listenerRegistrations = mutableListOf<ListenerRegistration>()
@@ -186,6 +188,56 @@ class CloudSyncManager(
             val user = authManager.user.value
             val patientId = preferenceManager.patientId.first()
             if (user != null && patientId != null) startSync(user.uid, patientId)
+        }
+    }
+
+    /**
+     * Lightweight real-time upload: writes at most ONE document to glucose_history
+     * every [minIntervalMs] (default 5 min = max 288 writes/day, ~1.4% of Spark quota).
+     * Never touches glucose_buckets or triggers full/delta syncHistory().
+     */
+    suspend fun pushLatestGlucoseIfDue(
+        measurement: GlucoseMeasurement,
+        minIntervalMs: Long = 5L * 60_000L
+    ) {
+        try {
+            val user = authManager.user.value ?: return
+            if (!preferenceManager.isCloudSyncEnabled.first()) return
+            val patientId = preferenceManager.patientId.first()?.takeIf { it.isNotBlank() } ?: return
+            if (!isNetworkAvailable()) return
+
+            val rawVal = if (measurement.value > 0) measurement.value else measurement.valueInMgPerDl
+            if (rawVal <= 0) return
+            val epochSec = GlucoseBinaryCodec.resolveEpochSeconds(measurement) ?: return
+            if (epochSec <= 0L) return
+
+            val nowMs = System.currentTimeMillis()
+            val maxFutureSec = (nowMs / 1000L) + 120L
+            if (epochSec > maxFutureSec) return
+
+            val docId = "$epochSec-$rawVal"
+            if (docId == lastLivePushDocId) return
+            if (nowMs - lastLivePushAtMs < minIntervalMs) return
+
+            val payload = if (measurement.epochSeconds == epochSec) {
+                measurement
+            } else {
+                measurement.copy(epochSeconds = epochSec)
+            }
+
+            withTimeout(10_000L) {
+                firestore.collection("users").document(user.uid)
+                    .collection("patients").document(patientId)
+                    .collection("glucose_history")
+                    .document(docId)
+                    .set(payload, SetOptions.merge())
+                    .await()
+            }
+
+            lastLivePushAtMs = nowMs
+            lastLivePushDocId = docId
+        } catch (e: Exception) {
+            Log.w("CloudSync", "Lightweight live glucose push skipped: ${e.message}")
         }
     }
 
