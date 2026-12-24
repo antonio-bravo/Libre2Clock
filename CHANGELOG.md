@@ -1,5 +1,30 @@
 # Changelog
 
+## 819df75 (Dec 24, 2026 11:00:22)
+fix web — antonio-bravo
+[detail](#819df75-details)
+
+<details id='819df75-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/index.html [Modified]
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+</details>
+
+
+---
+## 93fbd85 (Dec 24, 2026 09:55:07)
+Update changelog — github-actions[bot]
+[detail](#93fbd85-details)
+
+<details id='93fbd85-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 87a8917 (Dec 24, 2026 10:54:50)
 fix sync — antonio-bravo
 [detail](#87a8917-details)
@@ -633,32 +658,6 @@ Update dependency androidx.activity:activity-compose to v1.13.1 — renovate[bot
 <summary>Changed files</summary>
 
 - gradle/libs.versions.toml [Modified]
-</details>
-
-
----
-## 1560af1 (Dec 18, 2026 16:27:19)
-Update changelog — github-actions[bot]
-[detail](#1560af1-details)
-
-<details id='1560af1-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 7861369 (Dec 18, 2026 17:26:40)
-update insulin screen high — antonio-bravo
-[detail](#7861369-details)
-
-<details id='7861369-details'>
-<summary>Changed files</summary>
-
-- .agent/skills/compose-ui-design/SKILL.md [Modified]
-- DESIGN.md [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/insulin/InsulinScreen.kt [Modified]
 </details>
 
 
