@@ -2,7 +2,6 @@ import express from 'express';
 import cors from 'cors';
 import crypto from 'crypto';
 import path from 'path';
-import zlib from 'zlib';
 import { fileURLToPath } from 'url';
 import 'dotenv/config';
 
@@ -15,67 +14,6 @@ const PORT = process.env.PORT || 3000;
 app.disable('x-powered-by');
 app.use(cors());
 app.use(express.json());
-
-const COMPRESSIBLE_RE = /^(text\/|application\/(javascript|json|manifest\+json)|image\/svg\+xml)/i;
-
-// Zero-dependency Brotli / Gzip response compression
-app.use((req, res, next) => {
-  const accept = req.headers['accept-encoding'] || '';
-  const algo = accept.includes('br') ? 'br' : accept.includes('gzip') ? 'gzip' : null;
-  if (!algo || req.method === 'HEAD') return next();
-
-  let compressor = null;
-  let decided = false;
-  const origWriteHead = res.writeHead.bind(res);
-  const origWrite = res.write.bind(res);
-  const origEnd = res.end.bind(res);
-
-  const initCompressorIfEligible = () => {
-    if (decided) return;
-    decided = true;
-    if (res.statusCode === 204 || res.statusCode === 304) return;
-    if (res.getHeader('Content-Encoding')) return;
-    const ct = String(res.getHeader('Content-Type') || '');
-    if (!COMPRESSIBLE_RE.test(ct)) return;
-    const len = Number(res.getHeader('Content-Length') || 0);
-    if (len > 0 && len < 1024) return;
-
-    res.removeHeader('Content-Length');
-    res.setHeader('Content-Encoding', algo);
-    res.setHeader('Vary', 'Accept-Encoding');
-    compressor =
-      algo === 'br'
-        ? zlib.createBrotliCompress({ params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } })
-        : zlib.createGzip({ level: 6 });
-
-    compressor.on('data', (chunk) => origWrite(chunk));
-    compressor.on('end', () => origEnd());
-  };
-
-  res.writeHead = (statusCode, ...args) => {
-    res.statusCode = statusCode;
-    initCompressorIfEligible();
-    return origWriteHead(statusCode, ...args);
-  };
-
-  res.write = (chunk, encoding, cb) => {
-    initCompressorIfEligible();
-    if (compressor) return compressor.write(chunk, encoding, cb);
-    return origWrite(chunk, encoding, cb);
-  };
-
-  res.end = (chunk, encoding, cb) => {
-    initCompressorIfEligible();
-    if (compressor) {
-      if (chunk) compressor.write(chunk, encoding);
-      compressor.end(cb);
-      return res;
-    }
-    return origEnd(chunk, encoding, cb);
-  };
-
-  next();
-});
 
 const LIBRE_PRODUCT = 'llu.android';
 const LIBRE_VERSION = '4.16.0';
