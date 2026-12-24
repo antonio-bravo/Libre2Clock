@@ -1,5 +1,29 @@
 # Changelog
 
+## 2da80bd (Dec 24, 2026 10:31:56)
+fix server.js — antonio-bravo
+[detail](#2da80bd-details)
+
+<details id='2da80bd-details'>
+<summary>Changed files</summary>
+
+- docker/backend/server.js [Modified]
+</details>
+
+
+---
+## bb403c9 (Dec 24, 2026 09:06:26)
+Update changelog — github-actions[bot]
+[detail](#bb403c9-details)
+
+<details id='bb403c9-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 9f9e4c1 (Dec 24, 2026 10:06:12)
 docker front — antonio-bravo
 [detail](#9f9e4c1-details)
@@ -636,33 +660,6 @@ Update changelog — github-actions[bot]
 [detail](#f3a57ef-details)
 
 <details id='f3a57ef-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## a937179 (Dec 17, 2026 19:40:13)
-refresh dependencies and update agent design and skill — antonio-bravo
-[detail](#a937179-details)
-
-<details id='a937179-details'>
-<summary>Changed files</summary>
-
-- .agent/skills/libre2clock-dev/SKILL.md [Modified]
-- .github/workflows/build-release.yml [Modified]
-- AGENTS.md [Modified]
-- DESIGN.md [Modified]
-</details>
-
-
----
-## 5e52431 (Dec 17, 2026 18:30:00)
-Update changelog — github-actions[bot]
-[detail](#5e52431-details)
-
-<details id='5e52431-details'>
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
