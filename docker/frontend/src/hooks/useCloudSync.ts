@@ -384,7 +384,14 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
             bucketDebug.push(`${key}:nopayload`);
             continue;
           }
-          const decoded = await decodeGlucoseBucket(payload.toUint8Array());
+          let decoded: GlucoseMeasurement[] = [];
+          try {
+            decoded = await decodeGlucoseBucket(payload.toUint8Array());
+          } catch (err) {
+            console.warn(`[Libre2Clock Sync] Corrupt bucket ${key}:`, err);
+            bucketDebug.push(`${key}:corrupt`);
+            continue;
+          }
           bucketDebug.push(`${key}:${decoded.length}`);
           if (decoded.length > 0) {
             accumulated.push(...decoded);
@@ -824,9 +831,19 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       );
     }
 
-    // Also push recent 24h to glucose_history for real-time listeners
+    // Only push genuinely new readings from the last 24h (avoids rewriting ~288 docs/min on every poll)
     const liveCutoffMs = Date.now() - 86_400_000;
-    const recentReadings = readings.filter((m) => getMeasurementEpochMs(m) >= liveCutoffMs);
+    const knownMap = glucoseMapRef.current;
+    const recentReadings = readings.filter((m) => {
+      const ms = getMeasurementEpochMs(m);
+      const val = getRawGlucoseValue(m);
+      if (ms < liveCutoffMs || !val) return false;
+      const epochSec = Math.floor(ms / 1000);
+      const existing = knownMap.get(String(epochSec)) ?? knownMap.get(`${epochSec}-${val}`);
+      return !existing || getRawGlucoseValue(existing) !== val;
+    });
+    if (recentReadings.length === 0) return;
+
     const chunks: GlucoseMeasurement[][] = [];
     for (let i = 0; i < recentReadings.length; i += 400) {
       chunks.push(recentReadings.slice(i, i + 400));

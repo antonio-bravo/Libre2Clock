@@ -16,15 +16,7 @@ class SectionCacheDatabaseHelper(context: Context) :
     // 1. OPTIMIZACIÓN: Reutilizar el array de proyección evita asignar memoria en cada lectura
     private val projection = arrayOf("payload_json")
 
-    // 2. OPTIMIZACIÓN: Sentencia pre-compilada para inserciones/actualizaciones ultrarrápidas
-    // Evita el overhead de crear objetos ContentValues (HashMap) en cada llamada.
-    private val upsertStatement: SQLiteStatement by lazy {
-        writableDatabase.compileStatement("""
-            INSERT OR REPLACE INTO section_cache 
-            (section_key, signature, payload_json, updated_at_epoch_ms) 
-            VALUES (?, ?, ?, ?)
-        """.trimIndent())
-    }
+    // Sentencia compilada por llamada para evitar carreras entre hilos sobre un único SQLiteStatement
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -126,13 +118,20 @@ class SectionCacheDatabaseHelper(context: Context) :
             return
         }
         try {
-            upsertStatement.bindString(1, sectionKey)
-            upsertStatement.bindString(2, signature)
-            upsertStatement.bindString(3, payloadToStore)
-            upsertStatement.bindLong(4, System.currentTimeMillis())
-            
-            upsertStatement.execute()
-        } catch (e: Exception) {
+            writableDatabase.compileStatement(
+                """
+                INSERT OR REPLACE INTO section_cache
+                (section_key, signature, payload_json, updated_at_epoch_ms)
+                VALUES (?, ?, ?, ?)
+                """.trimIndent()
+            ).use { stmt ->
+                stmt.bindString(1, sectionKey)
+                stmt.bindString(2, signature)
+                stmt.bindString(3, payloadToStore)
+                stmt.bindLong(4, System.currentTimeMillis())
+                stmt.execute()
+            }
+        } catch (_: Exception) {
             // Ignorar fallos de escritura en DB para no interrumpir la experiencia de usuario
         }
     }

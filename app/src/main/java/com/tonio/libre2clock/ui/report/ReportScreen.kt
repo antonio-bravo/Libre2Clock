@@ -1397,23 +1397,32 @@ private fun DailySummaryRowCard(
     glucoseUnit: GlucoseUnit = GlucoseUnit.MG_DL,
     onClick: () -> Unit
 ) {
-    val values = remember(summary, useOffset) {
-        summary.glucose.map { g ->
+    val stats = remember(summary, useOffset) {
+        val values = summary.glucose.map { g ->
             if (useOffset) g.calibratedValue.toDouble()
             else g.valueInMgPerDl.toDouble()
         }
+        val count = values.size
+        val avg = if (count > 0) values.average() else 0.0
+        val minG = values.minOrNull()?.toInt() ?: 0
+        val maxG = values.maxOrNull()?.toInt() ?: 0
+        val tirPct = if (count > 0) ((values.count { it in 70.0..180.0 } * 100.0) / count).toInt() else 0
+        val tbrPct = if (count > 0) ((values.count { it < 70.0 } * 100.0) / count).toInt() else 0
+        val tarPct = if (count > 0) (100 - tirPct - tbrPct).coerceAtLeast(0) else 0
+        val cvPct = if (count > 1 && avg > 0.0) {
+            val variance = values.sumOf { (it - avg) * (it - avg) } / count
+            ((kotlin.math.sqrt(variance) / avg) * 100.0).toInt()
+        } else 0
+        Triple(Triple(avg, minG, maxG), Triple(tirPct, tbrPct, tarPct), Pair(count, cvPct))
     }
-    val avg = if (values.isNotEmpty()) values.average() else 0.0
-    val minG = values.minOrNull()?.toInt() ?: 0
-    val maxG = values.maxOrNull()?.toInt() ?: 0
-    val count = values.size
-    val tirPct = if (count > 0) ((values.count { it in 70.0..180.0 } * 100.0) / count).toInt() else 0
-    val tbrPct = if (count > 0) ((values.count { it < 70.0 } * 100.0) / count).toInt() else 0
-    val tarPct = if (count > 0) (100 - tirPct - tbrPct).coerceAtLeast(0) else 0
-    val cvPct = if (count > 1 && avg > 0.0) {
-        val variance = values.sumOf { (it - avg) * (it - avg) } / count
-        ((kotlin.math.sqrt(variance) / avg) * 100.0).toInt()
-    } else 0
+    val avg = stats.first.first
+    val minG = stats.first.second
+    val maxG = stats.first.third
+    val tirPct = stats.second.first
+    val tbrPct = stats.second.second
+    val tarPct = stats.second.third
+    val count = stats.third.first
+    val cvPct = stats.third.second
 
     Surface(
         modifier = Modifier

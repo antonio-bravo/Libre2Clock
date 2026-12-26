@@ -525,7 +525,9 @@ class DashboardViewModel(
         )
 
         InsulinProcessor.predictGlucosePath(g, doses, resolved.isf)
-    }.stateIn(viewModelScope, subscribedSharing, emptyList())
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, subscribedSharing, emptyList())
 
     // --- 8. Initial Sync (el sondeo periódico cada 60s lo gestiona GlucoseForegroundService) ---
     init {

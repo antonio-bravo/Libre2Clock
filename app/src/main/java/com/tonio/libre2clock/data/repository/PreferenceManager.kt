@@ -1072,12 +1072,18 @@ class PreferenceManager(private val context: Context) {
         }
     }
 
+    private val backupScope = CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    private var backupJob: kotlinx.coroutines.Job? = null
+
     // --- Backup y Restauración ---
     private fun updateBackupPayload(timestamp: Long? = null) {
-        CoroutineScope(Dispatchers.IO).launch {
+        backupJob?.cancel()
+        backupJob = backupScope.launch {
+            kotlinx.coroutines.delay(1500L)
             try {
                 context.dataStore.edit { it[SETTINGS_UPDATED_AT_KEY] = timestamp ?: System.currentTimeMillis() }
-                val payload = buildCurrentHistoryBackupPayload()
+                // Evita deserializar todo el archivo de glucosa en cada cambio de ajuste
+                val payload = getSettingsOnlyPayload()
                 saveHistoryBackupPayload(payload)
                 requestHistoryCloudBackupIfDue()
             } catch (_: Exception) {
@@ -1253,7 +1259,13 @@ class PreferenceManager(private val context: Context) {
 
     private fun saveHistoryBackupPayload(payload: HistoryBackupPayload) {
         try {
-            historyBackupFile().writeText(json.encodeToString(payload))
+            val target = historyBackupFile()
+            val tmp = File(target.parentFile, "${target.name}.tmp")
+            tmp.writeText(json.encodeToString(payload))
+            if (!tmp.renameTo(target)) {
+                target.writeText(tmp.readText())
+                tmp.delete()
+            }
         } catch (_: Exception) {
             // Ignore backup file write error to prevent app crash
         }

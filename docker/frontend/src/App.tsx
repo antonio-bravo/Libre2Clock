@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   onAuthStateChanged,
   signInAnonymously,
@@ -413,7 +413,10 @@ export function App() {
   }, [latestCal, latestIsStale, voiceConfig, settings]);
 
   const effectiveUnit: GlucoseUnit = (isReadOnly && localUnitOverride) ? localUnitOverride : (settings.glucoseUnit ?? localUnitOverride ?? 'MG_DL');
-  const effectiveSettings = { ...settings, glucoseUnit: effectiveUnit };
+  const effectiveSettings = useMemo(
+    () => ({ ...settings, glucoseUnit: effectiveUnit }),
+    [settings, effectiveUnit]
+  );
 
   if (authLoading) {
     return (

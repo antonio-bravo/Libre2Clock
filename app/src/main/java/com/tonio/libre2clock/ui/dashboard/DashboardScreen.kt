@@ -992,9 +992,9 @@ fun InsulinHealthCard(
         }
     }
 
-    val totalToday = remember(doses) { InsulinProcessor.calculateDailyTotal(doses, today) }
-    val todayRapid = remember(doses) { InsulinProcessor.calculateDailyTotal(doses, today, InsulinType.RAPID) }
-    val todaySlow = remember(doses) { InsulinProcessor.calculateDailyTotal(doses, today, InsulinType.SLOW) }
+    val totalToday = remember(doses, today) { InsulinProcessor.calculateDailyTotal(doses, today) }
+    val todayRapid = remember(doses, today) { InsulinProcessor.calculateDailyTotal(doses, today, InsulinType.RAPID) }
+    val todaySlow = remember(doses, today) { InsulinProcessor.calculateDailyTotal(doses, today, InsulinType.SLOW) }
 
     val calculatedTdi = remember(doses, tdiCalculationDays) { InsulinProcessor.calculateAverageDaily(doses, tdiCalculationDays) }
     val tdi = manualTdi ?: calculatedTdi

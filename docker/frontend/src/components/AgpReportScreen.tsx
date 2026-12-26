@@ -109,23 +109,52 @@ export const AgpReportScreen: React.FC<Props> = ({ glucose, doses, settings }) =
     [glucose, doses, days, customRange, lowThresh, highThresh]
   );
 
-  // Multi-period CV% (7d, 14d, 30d, 90d)
+  // Multi-period CV% (7d, 14d, 30d, 90d) computed in a single lightweight pass instead of 8 full reports
   const cvMulti = useMemo(() => {
-    const p7c = calculateReportMetrics(glucose, doses, 7, true, undefined, lowThresh, highThresh).cv;
-    const p14c = calculateReportMetrics(glucose, doses, 14, true, undefined, lowThresh, highThresh).cv;
-    const p30c = calculateReportMetrics(glucose, doses, 30, true, undefined, lowThresh, highThresh).cv;
-    const p90c = calculateReportMetrics(glucose, doses, 90, true, undefined, lowThresh, highThresh).cv;
-    const p7r = calculateReportMetrics(glucose, doses, 7, false, undefined, lowThresh, highThresh).cv;
-    const p14r = calculateReportMetrics(glucose, doses, 14, false, undefined, lowThresh, highThresh).cv;
-    const p30r = calculateReportMetrics(glucose, doses, 30, false, undefined, lowThresh, highThresh).cv;
-    const p90r = calculateReportMetrics(glucose, doses, 90, false, undefined, lowThresh, highThresh).cv;
-    return [
-      { label: '7 días', cal: p7c, raw: p7r },
-      { label: '14 días', cal: p14c, raw: p14r },
-      { label: '30 días', cal: p30c, raw: p30r },
-      { label: '90 días', cal: p90c, raw: p90r }
-    ];
-  }, [glucose, doses, lowThresh, highThresh]);
+    const now = Date.now();
+    const cutoffs = [7, 14, 30, 90].map((d) => now - d * 86400000);
+    const sumsCal = [0, 0, 0, 0];
+    const sqCal = [0, 0, 0, 0];
+    const cntCal = [0, 0, 0, 0];
+    const sumsRaw = [0, 0, 0, 0];
+    const sqRaw = [0, 0, 0, 0];
+    const cntRaw = [0, 0, 0, 0];
+
+    for (const m of glucose) {
+      const ms = getMeasurementEpochMs(m);
+      if (ms <= 0 || ms > now) continue;
+      const raw = getRawGlucoseValue(m);
+      const cal = m.calibratedValue ?? raw;
+      for (let i = 0; i < 4; i++) {
+        if (ms < cutoffs[i]) continue;
+        if (cal > 0) {
+          sumsCal[i] += cal;
+          sqCal[i] += cal * cal;
+          cntCal[i]++;
+        }
+        if (raw > 0) {
+          sumsRaw[i] += raw;
+          sqRaw[i] += raw * raw;
+          cntRaw[i]++;
+        }
+      }
+    }
+
+    const cvFrom = (sum: number, sq: number, n: number) => {
+      if (n < 2) return 0;
+      const mean = sum / n;
+      if (mean <= 0) return 0;
+      const variance = Math.max(0, sq / n - mean * mean);
+      return (Math.sqrt(variance) / mean) * 100;
+    };
+
+    const labels = ['7 días', '14 días', '30 días', '90 días'];
+    return labels.map((label, i) => ({
+      label,
+      cal: cvFrom(sumsCal[i], sqCal[i], cntCal[i]),
+      raw: cvFrom(sumsRaw[i], sqRaw[i], cntRaw[i])
+    }));
+  }, [glucose]);
 
   const metrics = useCalibrated ? calMetrics : rawMetrics;
 
