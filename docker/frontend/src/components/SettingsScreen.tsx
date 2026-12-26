@@ -455,12 +455,12 @@ export const SettingsScreen: React.FC<Props> = ({
               type="number"
               step={unit === 'MMOL_L' ? '0.1' : '1'}
               disabled={isReadOnly}
-              value={toDisplayGlucose(form.targetGlucose ?? 110, unit)}
+              value={toDisplayGlucose(form.targetGlucose ?? 80, unit)}
               onChange={(e) => setForm({ ...form, targetGlucose: toMgDl(Number(e.target.value), unit) })}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
             />
             {unit === 'MMOL_L' && (
-              <div className="mt-1 text-[10px] text-slate-500">≈ {form.targetGlucose ?? 110} mg/dL</div>
+              <div className="mt-1 text-[10px] text-slate-500">≈ {form.targetGlucose ?? 80} mg/dL</div>
             )}
           </div>
           <div>
@@ -500,7 +500,7 @@ export const SettingsScreen: React.FC<Props> = ({
               <input
                 type="checkbox"
                 disabled={isReadOnly}
-                checked={form.deductIobForBolus ?? true}
+                checked={form.deductIobForBolus ?? false}
                 onChange={(e) => setForm({ ...form, deductIobForBolus: e.target.checked })}
                 className="rounded accent-cyan-500"
               />

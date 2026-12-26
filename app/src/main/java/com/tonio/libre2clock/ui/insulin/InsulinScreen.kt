@@ -120,8 +120,8 @@ fun InsulinHubScreen(
     }
 
     val (suggestedUnitsRaw, suggestedUnitsCal) = remember(currentGlucoseData, tdi, isf, effectiveTargetGlucose, icRatioOverride, isBasalExpiringSoon, rapidIOB, deductIobForBolus) {
-        val rawG = currentGlucoseData?.value
-        val calG = currentGlucoseData?.calibratedValue ?: rawG
+        val rawG = currentGlucoseData?.takeIf { !GlucoseProcessor.isMeasurementStale(it) }?.value
+        val calG = currentGlucoseData?.takeIf { !GlucoseProcessor.isMeasurementStale(it) }?.calibratedValue ?: rawG
 
         val rawUnits = rawG?.let {
             InsulinProcessor.getSuggestedBolusDetailed(
@@ -135,7 +135,7 @@ fun InsulinHubScreen(
                 iob = rapidIOB,
                 deductIob = deductIobForBolus,
                 icRatioOverride = icRatioOverride
-            ).total
+            ).takeIf { b -> b.hasValidParams }?.total
         }
         val calUnits = calG?.let {
             InsulinProcessor.getSuggestedBolusDetailed(
@@ -149,7 +149,7 @@ fun InsulinHubScreen(
                 iob = rapidIOB,
                 deductIob = deductIobForBolus,
                 icRatioOverride = icRatioOverride
-            ).total
+            ).takeIf { b -> b.hasValidParams }?.total
         }
         rawUnits to calUnits
     }
@@ -401,24 +401,44 @@ fun BolusCalculatorCard(
     glucoseUnit: GlucoseUnit = GlucoseUnit.MG_DL
 ) {
     var carbsText by remember { mutableStateOf("") }
-    
-    val initialGlucoseText = remember(currentGlucose) {
+    val isCurrentGlucoseStale = remember(currentGlucose) {
+        currentGlucose != null && GlucoseProcessor.isMeasurementStale(currentGlucose)
+    }
+
+    val initialGlucoseText = remember(currentGlucose, glucoseUnit, isCurrentGlucoseStale) {
+        if (isCurrentGlucoseStale) return@remember ""
         val real = currentGlucose?.value ?: 0
         val cal = currentGlucose?.calibratedValue ?: 0
-        if (real > 0 && real != cal) "$real($cal)" else if (real > 0) "$real" else ""
+        formatGlucoseInputForUnit(real, cal, glucoseUnit)
     }
     var glucoseText by remember(initialGlucoseText) { mutableStateOf(initialGlucoseText) }
+
+    // Debounce en glucosa objetivo para no recortar mientras el usuario teclea (ej. "100" -> "1" -> 60)
+    var targetGlucoseText by remember(targetGlucose, glucoseUnit) {
+        mutableStateOf(
+            if (glucoseUnit == GlucoseUnit.MMOL_L) GlucoseUnitConverter.formatValue(targetGlucose, glucoseUnit)
+            else targetGlucose.toString()
+        )
+    }
+    LaunchedEffect(targetGlucoseText, glucoseUnit) {
+        delay(500)
+        val parsedMgDl = if (glucoseUnit == GlucoseUnit.MMOL_L) {
+            targetGlucoseText.replace(',', '.').toDoubleOrNull()?.let { GlucoseUnitConverter.mmolToMgDl(it) }
+        } else {
+            targetGlucoseText.toIntOrNull()
+        }
+        if (parsedMgDl != null && parsedMgDl in 60..180 && parsedMgDl != targetGlucose) {
+            viewModel.updateTargetGlucose(parsedMgDl)
+        }
+    }
 
     // OPTIMIZACIÓN: Derivación de estado en lugar de LaunchedEffect para el slider
     val carbsFloat = carbsText.toFloatOrNull() ?: 0f
     var applyBasalBoost by remember(isBasalExpiringSoon) { mutableStateOf(isBasalExpiringSoon) }
 
-    val suggestedResults = remember(carbsText, glucoseText, tdi, applyBasalBoost, isf, targetGlucose, icConstant, icRatioOverride, rapidIOB, deductIobForBolus) {
+    val suggestedResults = remember(carbsText, glucoseText, glucoseUnit, tdi, applyBasalBoost, isf, targetGlucose, icConstant, icRatioOverride, rapidIOB, deductIobForBolus) {
         val carbs = carbsText.toDoubleOrNull() ?: 0.0
-        val cleanText = glucoseText.replace(" ", "")
-        val glucoseParts = cleanText.replace(")", "").split("(")
-        val realG = glucoseParts.getOrNull(0)?.toIntOrNull() ?: 0
-        val calG = glucoseParts.getOrNull(1)?.toIntOrNull() ?: realG
+        val (realG, calG) = parseGlucoseInputToMgDl(glucoseText, glucoseUnit)
 
         val breakdownReal = InsulinProcessor.getSuggestedBolusDetailed(carbs, realG, targetGlucose, tdi, icConstant, isf, applyBasalBoost, rapidIOB, deductIobForBolus, icRatioOverride)
         val breakdownCal = if (calG == realG) breakdownReal else
@@ -427,13 +447,10 @@ fun BolusCalculatorCard(
         Triple(realG, calG, breakdownReal to breakdownCal)
     }
 
-    val baseSuggestedResults = remember(carbsText, glucoseText, tdi, isBasalExpiringSoon, isf, targetGlucose, icConstant, icRatioOverride, rapidIOB, deductIobForBolus) {
+    val baseSuggestedResults = remember(carbsText, glucoseText, glucoseUnit, tdi, isBasalExpiringSoon, isf, targetGlucose, icConstant, icRatioOverride, rapidIOB, deductIobForBolus) {
         if (!isBasalExpiringSoon) return@remember null
         val carbs = carbsText.toDoubleOrNull() ?: 0.0
-        val cleanText = glucoseText.replace(" ", "")
-        val glucoseParts = cleanText.replace(")", "").split("(")
-        val realG = glucoseParts.getOrNull(0)?.toIntOrNull() ?: 0
-        val calG = glucoseParts.getOrNull(1)?.toIntOrNull() ?: realG
+        val (realG, calG) = parseGlucoseInputToMgDl(glucoseText, glucoseUnit)
 
         val baseReal = InsulinProcessor.getSuggestedBolusDetailed(carbs, realG, targetGlucose, tdi, icConstant, isf, false, rapidIOB, deductIobForBolus, icRatioOverride)
         val baseCal = if (calG == realG) baseReal else
@@ -470,7 +487,7 @@ fun BolusCalculatorCard(
                 )
                 OutlinedTextField(
                     value = glucoseText,
-                    onValueChange = { glucoseText = it.filter { char -> char.isDigit() || char == '(' || char == ')' } },
+                    onValueChange = { glucoseText = filterGlucoseInputForUnit(it, glucoseUnit) },
                     label = {
                         Text(
                             if (glucoseUnit == GlucoseUnit.MG_DL) stringResource(R.string.calc_glucose_label)
@@ -478,14 +495,30 @@ fun BolusCalculatorCard(
                         )
                     },
                     modifier = Modifier.weight(1f),
+                    keyboardOptions = KeyboardOptions(keyboardType = if (glucoseUnit == GlucoseUnit.MMOL_L) KeyboardType.Decimal else KeyboardType.Number),
                     placeholder = { Text(stringResource(R.string.insulin_placeholder_real_offset)) }
+                )
+            }
+
+            if (isCurrentGlucoseStale) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.calc_stale_glucose_warning),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
                 )
             }
 
             latestCapillary?.let { cap ->
                 Spacer(modifier = Modifier.height(4.dp))
                 AssistChip(
-                    onClick = { glucoseText = cap.value.toString() },
+                    onClick = {
+                        glucoseText = if (glucoseUnit == GlucoseUnit.MMOL_L) {
+                            GlucoseUnitConverter.formatValue(cap.value, glucoseUnit)
+                        } else {
+                            cap.value.toString()
+                        }
+                    },
                     label = {
                         Text(
                             if (glucoseUnit == GlucoseUnit.MG_DL) stringResource(R.string.calc_latest_capillary_chip, cap.value)
@@ -509,11 +542,16 @@ fun BolusCalculatorCard(
             Spacer(modifier = Modifier.height(8.dp))
             
             OutlinedTextField(
-                value = targetGlucose.toString(),
-                onValueChange = { it.toIntOrNull()?.let(viewModel::updateTargetGlucose) },
-                label = { Text(stringResource(R.string.settings_target_glucose)) },
+                value = targetGlucoseText,
+                onValueChange = { targetGlucoseText = it.filter { c -> c.isDigit() || (glucoseUnit == GlucoseUnit.MMOL_L && (c == '.' || c == ',')) } },
+                label = {
+                    Text(
+                        if (glucoseUnit == GlucoseUnit.MG_DL) stringResource(R.string.settings_target_glucose)
+                        else "${stringResource(R.string.settings_target_glucose).substringBefore(" (")} (${GlucoseUnitConverter.unitLabel(glucoseUnit)})"
+                    )
+                },
                 modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                keyboardOptions = KeyboardOptions(keyboardType = if (glucoseUnit == GlucoseUnit.MMOL_L) KeyboardType.Decimal else KeyboardType.Number)
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -567,11 +605,23 @@ fun BolusCalculatorCard(
 
             Spacer(modifier = Modifier.height(16.dp))
             
+            val hasValidBolusParams = bReal.hasValidParams && bCal.hasValidParams
             val formatValue = { v: Double -> (Math.floor(v * 100) / 100.0) }
-            val suggestedText = if (isDual) {
+            val suggestedText = if (!hasValidBolusParams) {
+                "--"
+            } else if (isDual) {
                 "${String.format(Locale.US, "%.2f", formatValue(bReal.total))}(${String.format(Locale.US, "%.2f", formatValue(bCal.total))})"
             } else {
                 String.format(Locale.US, "%.2f", formatValue(bReal.total))
+            }
+
+            if (!hasValidBolusParams) {
+                Text(
+                    text = stringResource(R.string.calc_no_tdi_warning),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
             }
             
             var showLogDialog by remember { mutableStateOf(false) }
@@ -595,7 +645,7 @@ fun BolusCalculatorCard(
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
-                    IconButton(onClick = { showLogDialog = true }) {
+                    IconButton(onClick = { showLogDialog = true }, enabled = hasValidBolusParams) {
                         Icon(Icons.Default.AddCircle, contentDescription = "Log Suggested Dose")
                     }
                 }
@@ -1186,24 +1236,22 @@ fun InsulinDoseDialog(
         if (raw > 0) GlucoseUnitConverter.formatDualValue(raw, cal, glucoseUnit) else "--"
     }
 
-    val initialGlucoseStr = remember(currentGlucose) {
+    val initialGlucoseStr = remember(currentGlucose, glucoseUnit) {
         val real = currentGlucose?.value ?: 0
         val cal = currentGlucose?.calibratedValue ?: 0
-        if (real > 0 && real != cal) "$real($cal)" else if (real > 0) "$real" else ""
+        if (currentGlucose != null && GlucoseProcessor.isMeasurementStale(currentGlucose)) ""
+        else formatGlucoseInputForUnit(real, cal, glucoseUnit)
     }
-    var customGlucoseText by remember { mutableStateOf(initialGlucoseStr) }
+    var customGlucoseText by remember(initialGlucoseStr) { mutableStateOf(initialGlucoseStr) }
 
     val computeSuggestedPair = { boost: Boolean ->
         val carbs = carbsText.toDoubleOrNull() ?: 0.0
-        val cleanText = customGlucoseText.replace(" ", "")
-        val glucoseParts = cleanText.replace(")", "").split("(")
-        val realG = glucoseParts.getOrNull(0)?.toIntOrNull() ?: 0
-        val calG = glucoseParts.getOrNull(1)?.toIntOrNull() ?: realG
+        val (realG, calG) = parseGlucoseInputToMgDl(customGlucoseText, glucoseUnit)
 
-        if (realG > 0 && tdi > 0 && isf != null && isf > 0) {
+        if ((realG > 0 || carbs > 0.0) && isf != null && (tdi > 0 || isf > 0 || (icRatioOverride != null && icRatioOverride > 0.0))) {
             val bReal = InsulinProcessor.getSuggestedBolusDetailed(carbs, realG, targetGlucose, tdi, icConstant, isf, boost, rapidIOB, localDeductIob, icRatioOverride)
             val bCal = if (calG == realG) bReal else InsulinProcessor.getSuggestedBolusDetailed(carbs, calG, targetGlucose, tdi, icConstant, isf, boost, rapidIOB, localDeductIob, icRatioOverride)
-            Pair(bReal.total, bCal.total)
+            if (bReal.hasValidParams && bCal.hasValidParams) Pair(bReal.total, bCal.total) else null
         } else if (suggestedUnits != null) {
             val factor = when {
                 isBasalExpiringSoon && !boost -> 1.0 / 1.20
@@ -1220,22 +1268,19 @@ fun InsulinDoseDialog(
         }
     }
 
-    val computedSuggestedUnits = remember(customGlucoseText, carbsText, tdi, icConstant, icRatioOverride, isf, targetGlucose, applyBasalBoost, isBasalExpiringSoon, rapidIOB, localDeductIob, suggestedUnits, suggestedUnitsCal) {
+    val computedSuggestedUnits = remember(customGlucoseText, glucoseUnit, carbsText, tdi, icConstant, icRatioOverride, isf, targetGlucose, applyBasalBoost, isBasalExpiringSoon, rapidIOB, localDeductIob, suggestedUnits, suggestedUnitsCal) {
         computeSuggestedPair(applyBasalBoost)
     }
 
-    val baseSuggestedUnits = remember(customGlucoseText, carbsText, tdi, icConstant, icRatioOverride, isf, targetGlucose, isBasalExpiringSoon, rapidIOB, localDeductIob, suggestedUnits, suggestedUnitsCal) {
+    val baseSuggestedUnits = remember(customGlucoseText, glucoseUnit, carbsText, tdi, icConstant, icRatioOverride, isf, targetGlucose, isBasalExpiringSoon, rapidIOB, localDeductIob, suggestedUnits, suggestedUnitsCal) {
         computeSuggestedPair(false)
     }
 
     val unitsEntered = unitsText.toDoubleOrNull() ?: 0.0
     val totalRapidUnits = rapidIOB + (if (type == InsulinType.RAPID) unitsEntered else 0.0)
 
-    val projectedGlucoseText = remember(customGlucoseText, currentGlucose, totalRapidUnits, isf) {
-        val cleanText = customGlucoseText.replace(" ", "")
-        val glucoseParts = cleanText.replace(")", "").split("(")
-        val customRealG = glucoseParts.getOrNull(0)?.toIntOrNull() ?: 0
-        val customCalG = glucoseParts.getOrNull(1)?.toIntOrNull() ?: customRealG
+    val projectedGlucoseText = remember(customGlucoseText, glucoseUnit, currentGlucose, totalRapidUnits, isf) {
+        val (customRealG, customCalG) = parseGlucoseInputToMgDl(customGlucoseText, glucoseUnit)
 
         val gRaw = if (customRealG > 0) customRealG else (currentGlucose?.let {
             if (it.value > 0) it.value
@@ -1247,9 +1292,9 @@ fun InsulinDoseDialog(
             if (it.calibratedValue > 0) it.calibratedValue else gRaw
         } ?: gRaw)
 
-        val effectiveIsf = if (isf != null && isf > 0.0) isf else 40.0
+        val effectiveIsf = isf?.takeIf { it > 0.0 }
 
-        if (gRaw > 0) {
+        if (gRaw > 0 && effectiveIsf != null) {
             val totalDrop = totalRapidUnits * effectiveIsf
             val predRaw = maxOf(0, (gRaw - totalDrop).roundToInt())
             val predCal = maxOf(0, (gCal - totalDrop).roundToInt())
@@ -1411,7 +1456,7 @@ fun InsulinDoseDialog(
                                     Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp)) {
                                         OutlinedTextField(
                                             value = customGlucoseText,
-                                            onValueChange = { customGlucoseText = it.filter { char -> char.isDigit() || char == '(' || char == ')' } },
+                                            onValueChange = { customGlucoseText = filterGlucoseInputForUnit(it, glucoseUnit) },
                                             label = {
                                                 Text(
                                                     if (glucoseUnit == GlucoseUnit.MG_DL) stringResource(R.string.calc_glucose_label)
@@ -1421,7 +1466,10 @@ fun InsulinDoseDialog(
                                             modifier = Modifier.fillMaxWidth(),
                                             placeholder = { Text(stringResource(R.string.insulin_placeholder_real_offset)) },
                                             singleLine = true,
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                                            keyboardOptions = KeyboardOptions(
+                                                keyboardType = if (glucoseUnit == GlucoseUnit.MMOL_L) KeyboardType.Decimal else KeyboardType.Number,
+                                                imeAction = ImeAction.Done
+                                            ),
                                             keyboardActions = KeyboardActions(onDone = {
                                                 focusManager.clearFocus()
                                                 isEditingGlucose = false
@@ -1431,7 +1479,11 @@ fun InsulinDoseDialog(
                                             Spacer(modifier = Modifier.height(4.dp))
                                             AssistChip(
                                                 onClick = {
-                                                    customGlucoseText = cap.value.toString()
+                                                    customGlucoseText = if (glucoseUnit == GlucoseUnit.MMOL_L) {
+                                                        GlucoseUnitConverter.formatValue(cap.value, glucoseUnit)
+                                                    } else {
+                                                        cap.value.toString()
+                                                    }
                                                     isEditingGlucose = false
                                                 },
                                                 label = {
@@ -1681,4 +1733,31 @@ fun DurationInput(label: String, initialMinutes: Int, onValueChange: (Int) -> Un
         placeholder = { Text("HH:mm") },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
     )
+}
+
+private fun formatGlucoseInputForUnit(realMgDl: Int, calMgDl: Int, unit: GlucoseUnit): String {
+    if (realMgDl <= 0) return ""
+    val fmt = { v: Int ->
+        if (unit == GlucoseUnit.MMOL_L) GlucoseUnitConverter.formatValue(v, unit) else v.toString()
+    }
+    return if (calMgDl > 0 && realMgDl != calMgDl) "${fmt(realMgDl)}(${fmt(calMgDl)})" else fmt(realMgDl)
+}
+
+private fun filterGlucoseInputForUnit(input: String, unit: GlucoseUnit): String {
+    return input.filter { c ->
+        c.isDigit() || c == '(' || c == ')' || (unit == GlucoseUnit.MMOL_L && (c == '.' || c == ','))
+    }
+}
+
+private fun parseGlucoseInputToMgDl(text: String, unit: GlucoseUnit): Pair<Int, Int> {
+    val cleanText = text.replace(" ", "").replace(',', '.')
+    val parts = cleanText.replace(")", "").split("(")
+    val parsePart = { raw: String? ->
+        if (raw.isNullOrBlank()) null
+        else if (unit == GlucoseUnit.MMOL_L) raw.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }?.let { GlucoseUnitConverter.mmolToMgDl(it) }
+        else raw.toIntOrNull()?.takeIf { it > 0 }
+    }
+    val realG = parsePart(parts.getOrNull(0)) ?: 0
+    val calG = parsePart(parts.getOrNull(1)) ?: realG
+    return realG to calG
 }

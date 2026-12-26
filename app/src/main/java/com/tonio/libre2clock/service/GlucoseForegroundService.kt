@@ -71,6 +71,8 @@ class GlucoseForegroundService : Service() {
     private var lastCustomAlarmAtMillis: Long = 0L
     private var lastPredictiveAlarmAtMillis: Long = 0L
     private var lastForegroundNotificationContent: String? = null
+    private var consecutiveFetchFailures: Int = 0
+    private var noDataNotificationShown: Boolean = false
     
     // ✅ CORRECCIÓN: Bandera para garantizar que initialize() se llame solo una vez
     private var isRepositoryInitialized = false
@@ -127,7 +129,10 @@ class GlucoseForegroundService : Service() {
         const val NOTIFICATION_ID = 1
         const val WATCH_ALERT_NOTIFICATION_ID = 2
         const val GLUCOSE_ALARM_NOTIFICATION_ID = 3
+        const val NO_DATA_NOTIFICATION_ID = 4
         const val TEST_NOTIFICATION_ID = 999
+        private const val MAX_READING_AGE_MINUTES = 15L
+        private const val FETCH_FAILURES_FOR_NO_DATA_ALERT = 3
         
         const val TEST_ALERT_TIMEOUT_MS = 15 * 60 * 1000L
         const val WATCH_ALERT_TIMEOUT_MS = 10 * 60 * 1000L
@@ -391,20 +396,35 @@ class GlucoseForegroundService : Service() {
             val measurement = fetchResult.getOrNull()
             
             if (measurement != null) {
+                consecutiveFetchFailures = 0
+                if (noDataNotificationShown) {
+                    val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+                    nm.cancel(NO_DATA_NOTIFICATION_ID)
+                    noDataNotificationShown = false
+                }
                 val processed = processMeasurement(measurement, config)
+                val isStale = GlucoseProcessor.isMeasurementStale(processed, MAX_READING_AGE_MINUTES)
                 updateNotification(processed)
                 maybeSendWatchAlert(processed, config)
-                maybeSendGlucoseAlarms(processed, config)
-                maybeSendPredictiveHypoAlert(processed, config)
-                maybeSendEmergencySosAlert(processed)
+                // No evaluar alarmas clínicas, predictiva ni SOS con lecturas antiguas (> 15 min)
+                if (!isStale) {
+                    maybeSendGlucoseAlarms(processed, config)
+                    maybeSendPredictiveHypoAlert(processed, config)
+                    maybeSendEmergencySosAlert(processed)
+                }
                 maybeVoiceAnnounce(processed, config)
                 maybeSyncNightscout(processed)
                 maybeSyncHealthConnect(processed)
                 maybeSyncCloudLive(processed)
                 maybeBroadcastXdrip(processed)
             } else {
+                consecutiveFetchFailures++
                 fetchResult.exceptionOrNull()?.let { error ->
-                    eventLogger.log(LogLevel.WARNING, "ServiceSync", "Fetch failed: ${error.message}")
+                    eventLogger.log(LogLevel.WARNING, "ServiceSync", "Fetch failed ($consecutiveFetchFailures): ${error.message}")
+                }
+                if (consecutiveFetchFailures >= FETCH_FAILURES_FOR_NO_DATA_ALERT && !noDataNotificationShown) {
+                    sendNoDataNotification()
+                    noDataNotificationShown = true
                 }
                 GlucoseWidgetProvider.triggerUpdate(this@GlucoseForegroundService)
             }
@@ -1006,7 +1026,7 @@ class GlucoseForegroundService : Service() {
 
         val risk = InsulinProcessor.calculatePredictiveHypoRisk(
             currentGlucose = valueToCheck,
-            trendArrow = measurement.trendArrow ?: 4,
+            trendArrow = measurement.trendArrow ?: 3,
             doses = doses,
             isf = resolved.isf,
             hypoThreshold = LOW_GLUCOSE_THRESHOLD
@@ -1016,6 +1036,22 @@ class GlucoseForegroundService : Service() {
             sendPredictiveAlarmNotification(risk.minutesUntilHypo, risk.projectedValue)
             lastPredictiveAlarmAtMillis = now
         }
+    }
+
+    private fun sendNoDataNotification() {
+        val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        val notification = NotificationCompat.Builder(this, ALERT_CHANNEL_ID)
+            .setContentTitle(getString(com.tonio.libre2clock.R.string.notification_no_data_title))
+            .setContentText(getString(com.tonio.libre2clock.R.string.notification_no_data_text))
+            .setSmallIcon(android.R.drawable.stat_notify_error)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersionOf(ALERT_CHANNEL_ID))
+            .setOngoing(false)
+            .setAutoCancel(true)
+            .build()
+        notificationManager.notify(NO_DATA_NOTIFICATION_ID, notification)
     }
 
     private fun sendPredictiveAlarmNotification(minutes: Int, projectedVal: Int) {

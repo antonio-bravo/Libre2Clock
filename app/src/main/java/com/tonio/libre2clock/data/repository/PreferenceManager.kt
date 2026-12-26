@@ -762,35 +762,37 @@ class PreferenceManager(private val context: Context) {
     }
 
     suspend fun saveRapidDurationMins(minutes: Int) {
-        context.dataStore.edit { it[RAPID_DURATION_MINS_KEY] = minutes }
+        context.dataStore.edit { it[RAPID_DURATION_MINS_KEY] = minutes.coerceIn(120, 600) }
         updateBackupPayload()
     }
 
     suspend fun saveSlowDurationMins(minutes: Int) {
-        context.dataStore.edit { it[SLOW_DURATION_MINS_KEY] = minutes }
+        context.dataStore.edit { it[SLOW_DURATION_MINS_KEY] = minutes.coerceIn(600, 2880) }
         updateBackupPayload()
     }
 
     suspend fun saveIcRuleConstant(constant: Int) {
-        context.dataStore.edit { it[IC_RULE_CONSTANT_KEY] = constant }
+        context.dataStore.edit { it[IC_RULE_CONSTANT_KEY] = constant.coerceIn(200, 1000) }
         updateBackupPayload()
     }
 
     suspend fun saveIsfRuleConstant(constant: Int) {
-        context.dataStore.edit { it[ISF_RULE_CONSTANT_KEY] = constant }
+        context.dataStore.edit { it[ISF_RULE_CONSTANT_KEY] = constant.coerceIn(500, 3000) }
         updateBackupPayload()
     }
 
     suspend fun saveManualTdi(tdi: Double?) {
+        val safeTdi = tdi?.takeIf { it.isFinite() && it > 0.0 }
         context.dataStore.edit { preferences ->
-            if (tdi == null) preferences.remove(MANUAL_TDI_KEY) else preferences[MANUAL_TDI_KEY] = tdi
+            if (safeTdi == null) preferences.remove(MANUAL_TDI_KEY) else preferences[MANUAL_TDI_KEY] = safeTdi
         }
         updateBackupPayload()
     }
 
     suspend fun saveManualIsf(isf: Double?) {
+        val safeIsf = isf?.takeIf { it.isFinite() && it > 0.0 }
         context.dataStore.edit { preferences ->
-            if (isf == null) preferences.remove(MANUAL_ISF_KEY) else preferences[MANUAL_ISF_KEY] = isf
+            if (safeIsf == null) preferences.remove(MANUAL_ISF_KEY) else preferences[MANUAL_ISF_KEY] = safeIsf
         }
         updateBackupPayload()
     }
@@ -801,7 +803,7 @@ class PreferenceManager(private val context: Context) {
     }
 
     suspend fun saveTargetGlucose(target: Int) {
-        context.dataStore.edit { it[TARGET_GLUCOSE_KEY] = target }
+        context.dataStore.edit { it[TARGET_GLUCOSE_KEY] = target.coerceIn(60, 180) }
         updateBackupPayload()
     }
 

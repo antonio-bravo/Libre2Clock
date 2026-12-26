@@ -585,7 +585,7 @@ class DashboardViewModel(
         val zone = ZoneId.systemDefault()
         val localDateTime = LocalDateTime.of(date, LocalTime.of(hour.coerceIn(0, 23), minute.coerceIn(0, 59)))
         val targetEpochMs = localDateTime.atZone(zone).toInstant().toEpochMilli()
-        return repository.findSensorReadingForTimestamp(targetEpochMs) ?: currentGlucose.value
+        return repository.findSensorReadingForTimestamp(targetEpochMs)
     }
 
     fun addInsulinDose(dose: InsulinDose) {

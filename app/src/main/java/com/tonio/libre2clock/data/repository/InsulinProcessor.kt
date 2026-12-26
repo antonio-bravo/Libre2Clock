@@ -34,22 +34,23 @@ object InsulinProcessor {
         val minutesPassed = Duration.between(doseInstant, atInstant).toMinutes().toInt()
         
         if (minutesPassed <= 0) return dose.units
-        if (minutesPassed >= dose.durationMinutes) return 0.0
+        if (dose.durationMinutes <= 0 || minutesPassed >= dose.durationMinutes) return 0.0
         
         return if (dose.type == InsulinType.RAPID) {
+            // Escalado proporcional de las 4 fases respecto a la curva base de 240 min
+            val scaledMinutes = minutesPassed.toDouble() * (240.0 / dose.durationMinutes.toDouble())
             val factorRestante: Double = when {
-                minutesPassed < 60 -> 1.0 - (0.0033 * minutesPassed)
-                minutesPassed in 60..179 -> {
-                    val progreso = (minutesPassed - 60).toDouble() / 120.0
+                scaledMinutes < 60.0 -> 1.0 - (0.0033 * scaledMinutes)
+                scaledMinutes < 180.0 -> {
+                    val progreso = (scaledMinutes - 60.0) / 120.0
                     0.802 - (0.53885 * progreso)
                 }
-                minutesPassed in 180..184 -> {
-                    val minDesde3Horas = minutesPassed - 180
+                scaledMinutes < 184.0 -> {
+                    val minDesde3Horas = scaledMinutes - 180.0
                     0.26315 - (0.013155 * minDesde3Horas)
                 }
                 else -> {
-                    val remainingWindow = (dose.durationMinutes - 184).coerceAtLeast(1)
-                    val progresoFinal = (minutesPassed - 184).toDouble() / remainingWindow.toDouble()
+                    val progresoFinal = (scaledMinutes - 184.0) / (240.0 - 184.0)
                     (0.21053 * (1.0 - progresoFinal)).coerceAtLeast(0.0)
                 }
             }
@@ -166,6 +167,7 @@ object InsulinProcessor {
         var earliestDoseDate: LocalDate? = null
 
         for (dose in doses) {
+            if (dose.isDeleted) continue
             val instant = TimestampParser.parseFlexibleInstant(dose.timestamp) ?: continue
             if (!instant.isBefore(cutoffInstant) && instant.isBefore(endInstant)) {
                 if (dose.type == InsulinType.RAPID) {
@@ -187,7 +189,7 @@ object InsulinProcessor {
 
     fun calculateISF(tdi: Double, isfConstant: Int, manualIsf: Double?): Double {
         if (manualIsf != null && manualIsf > 0.0) return manualIsf
-        if (tdi <= 0.0) return 40.0
+        if (tdi <= 0.0) return 0.0
         val effectiveTdi = maxOf(tdi, 30.0)
         val calculated = isfConstant.toDouble() / effectiveTdi
         return calculated.coerceIn(10.0, 150.0)
@@ -244,7 +246,8 @@ object InsulinProcessor {
         val carbDose: Double,
         val correctionDose: Double,
         val appliedIob: Double = 0.0,
-        val total: Double
+        val total: Double,
+        val hasValidParams: Boolean = true
     )
 
     fun getSuggestedBolusDetailed(
@@ -260,24 +263,35 @@ object InsulinProcessor {
         icRatioOverride: Double? = null
     ): BolusBreakdown {
         val effectiveIcRatio = icRatioOverride?.takeIf { it > 0.0 } ?: if (tdi > 0) icConstant / tdi else 0.0
-        if (effectiveIcRatio <= 0.0 && isf <= 0.0) return BolusBreakdown(0.0, 0.0, 0.0, 0.0)
+        val hasValidIc = effectiveIcRatio > 0.0
+        val hasValidIsf = isf > 0.0
+        val hasValidParams = (hasValidIc || hasValidIsf) &&
+            (carbs <= 0.0 || hasValidIc) &&
+            (currentGlucose <= 0 || currentGlucose == targetGlucose || hasValidIsf)
+        if (!hasValidParams) {
+            return BolusBreakdown(0.0, 0.0, 0.0, 0.0, hasValidParams = false)
+        }
 
-        val carbDose = if (effectiveIcRatio > 0.0) carbs / effectiveIcRatio else 0.0
-        val correctionDose = if (isf > 0.0) (currentGlucose - targetGlucose).toDouble() / isf else 0.0
+        val carbDose = if (hasValidIc) maxOf(0.0, carbs) / effectiveIcRatio else 0.0
+        // La corrección negativa (glucosa bajo objetivo) se resta del bolo de comida
+        val correctionDose = if (hasValidIsf && currentGlucose > 0) {
+            (currentGlucose - targetGlucose).toDouble() / isf
+        } else 0.0
 
-        var subtotal = carbDose + maxOf(0.0, correctionDose)
+        var subtotal = maxOf(0.0, carbDose + correctionDose)
         if (isBasalExpiringSoon) {
             subtotal *= 1.20
         }
 
-        val appliedIob = if (deductIob) minOf(maxOf(0.0, subtotal), maxOf(0.0, iob)) else 0.0
+        val appliedIob = if (deductIob) minOf(subtotal, maxOf(0.0, iob)) else 0.0
         val total = maxOf(0.0, subtotal - appliedIob)
 
         return BolusBreakdown(
             carbDose = carbDose,
-            correctionDose = maxOf(0.0, correctionDose),
+            correctionDose = correctionDose,
             appliedIob = appliedIob,
-            total = maxOf(0.0, total)
+            total = total,
+            hasValidParams = true
         )
     }
 
@@ -313,6 +327,7 @@ object InsulinProcessor {
         var maxInstant = Instant.MIN
 
         for (dose in doses) {
+            if (dose.isDeleted) continue
             if (dose.type == InsulinType.SLOW) {
                 val instant = TimestampParser.parseFlexibleInstant(dose.timestamp) ?: continue
                 if (instant > maxInstant) {
@@ -323,10 +338,11 @@ object InsulinProcessor {
         }
 
         val dose = latestSlowDose ?: return false
+        if (dose.durationMinutes <= 0) return false
         val expiryInstant = maxInstant.plus(Duration.ofMinutes(dose.durationMinutes.toLong()))
         val minutesRemaining = Duration.between(now, expiryInstant).toMinutes()
         
-        return minutesRemaining in 0..warningWindowMinutes.toLong()
+        return minutesRemaining in 1..warningWindowMinutes.toLong()
     }
 
     /**
@@ -343,8 +359,9 @@ object InsulinProcessor {
     ): List<Pair<Instant, Int>> {
         if (doses.isEmpty() || isf <= 0.0) return emptyList()
         
-        // Pre-parseo: (Instant, InsulinDose). Filtramos los nulos una sola vez.
+        // Pre-parseo: solo dosis rápidas activas (la basal no debe convertirse en caída con ISF rápido)
         val parsedDoses = doses.mapNotNull { dose ->
+            if (dose.isDeleted || dose.type != InsulinType.RAPID) return@mapNotNull null
             TimestampParser.parseFlexibleInstant(dose.timestamp)?.let { it to dose }
         }
         if (parsedDoses.isEmpty()) return emptyList()
@@ -382,15 +399,14 @@ object InsulinProcessor {
         return result
     }
 
+    // Escala Abbott LibreLinkUp (1=↓, 2=↘, 3=→, 4=↗, 5=↑)
     fun getTrendRateOfChangePerMin(trendArrow: Int): Double {
         return when (trendArrow) {
-            1 -> 3.0   // Double Up
-            2 -> 2.0   // Single Up
-            3 -> 1.0   // FortyFive Up
-            4 -> 0.0   // Flat
-            5 -> -1.0  // FortyFive Down
-            6 -> -2.0  // Single Down
-            7 -> -3.0  // Double Down
+            1 -> -2.5  // Falling fast (↓)
+            2 -> -1.5  // Falling slowly (↘)
+            3 -> 0.0   // Flat (→)
+            4 -> 1.5   // Rising slowly (↗)
+            5 -> 2.5   // Rising fast (↑)
             else -> 0.0
         }
     }
@@ -406,8 +422,10 @@ object InsulinProcessor {
 
         val trendRoc = getTrendRateOfChangePerMin(trendArrow)
         val now = Instant.now()
+        // Solo insulina rápida activa: la basal no se traduce a caída con ISF rápido
         val parsedDoses = if (isf > 0.0 && doses.isNotEmpty()) {
             doses.mapNotNull { dose ->
+                if (dose.isDeleted || dose.type != InsulinType.RAPID) return@mapNotNull null
                 TimestampParser.parseFlexibleInstant(dose.timestamp)?.let { it to dose }
             }
         } else emptyList()

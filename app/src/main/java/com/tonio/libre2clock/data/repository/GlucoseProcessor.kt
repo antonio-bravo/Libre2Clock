@@ -146,6 +146,8 @@ object GlucoseProcessor {
         context: CalculationContext? = null,
         activeSensorSn: String? = null
     ): Int {
+        if (rawValue <= 0) return 0
+
         val activeRanges = if (userRanges.isEmpty()) {
             listOf(
                 GlucoseOffsetRange(min = 0, max = 70),
@@ -199,7 +201,7 @@ object GlucoseProcessor {
             0
         }
 
-        return rawValue + rangeFixedOffset + rangePercentageOffset + manualOffset + autoAdjustment
+        return (rawValue + rangeFixedOffset + rangePercentageOffset + manualOffset + autoAdjustment).coerceAtLeast(40)
     }
 
     fun getAutoAdjustment(
@@ -254,10 +256,9 @@ object GlucoseProcessor {
                 if (!isSameSensor) continue
 
                 if (diffMs < minDiffMs) {
+                    val adjustment = reading.delta ?: reading.sensorValue?.let { reading.value - it } ?: continue
                     minDiffMs = diffMs
-                    bestAdjustment = reading.delta 
-                        ?: reading.sensorValue?.let { reading.value - it } 
-                        ?: (reading.value - rawValue)
+                    bestAdjustment = adjustment
                 }
             }
             return if (minDiffMs <= maxDiffMs) bestAdjustment else 0
@@ -267,14 +268,13 @@ object GlucoseProcessor {
             var minDiffMs = Long.MAX_VALUE
 
             for (reading in capillaryReadings) {
+                val adjustment = reading.delta ?: reading.sensorValue?.let { reading.value - it } ?: continue
                 val readingInstant = TimestampParser.parseFlexibleInstant(reading.timestamp) ?: continue
                 val diffMs = abs(targetMs - readingInstant.toEpochMilli())
                 
                 if (diffMs <= maxDiffMs && diffMs < minDiffMs) {
                     minDiffMs = diffMs
-                    bestAdjustment = reading.delta 
-                        ?: reading.sensorValue?.let { reading.value - it } 
-                        ?: (reading.value - rawValue)
+                    bestAdjustment = adjustment
                 }
             }
             return if (minDiffMs <= maxDiffMs) bestAdjustment else 0
@@ -411,6 +411,20 @@ object GlucoseProcessor {
         } else {
             "$safeRaw($safeCal)"
         }
+    }
+
+    /**
+     * Checks whether a glucose reading is older than maxAgeMinutes (default 15 min) or has no valid timestamp.
+     */
+    fun isMeasurementStale(
+        measurement: GlucoseMeasurement?,
+        maxAgeMinutes: Long = 15L,
+        nowMs: Long = System.currentTimeMillis()
+    ): Boolean {
+        if (measurement == null) return true
+        val instant = TimestampParser.parseMeasurementInstant(measurement) ?: return true
+        val ageMs = nowMs - instant.toEpochMilli()
+        return ageMs > maxAgeMinutes * 60_000L
     }
 
     /**

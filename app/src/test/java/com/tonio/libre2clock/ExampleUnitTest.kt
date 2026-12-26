@@ -27,8 +27,8 @@ class ExampleUnitTest {
             value = 90
         )
         val capillaryReadings = listOf(
-            CapillaryMeasurement(value = 100, timestamp = "2024-01-01T12:00:00"),
-            CapillaryMeasurement(value = 110, timestamp = "2024-01-01T13:00:00")
+            CapillaryMeasurement(value = 100, sensorValue = 90, timestamp = "2024-01-01T12:00:00"),
+            CapillaryMeasurement(value = 110, sensorValue = 90, timestamp = "2024-01-01T13:00:00")
         )
 
         val calibrated = GlucoseProcessor.process(
@@ -189,17 +189,19 @@ class ExampleUnitTest {
 
     @Test
     fun predictiveHypoRiskDetectsImpendingLow() {
+        // Escala Abbott LibreLinkUp: 1 = ↓ (-2.5 mg/dL/min)
+        // 90 -> 77.5 (5m) -> 65.0 (10m) < 70
         val risk = InsulinProcessor.calculatePredictiveHypoRisk(
             currentGlucose = 90,
-            trendArrow = 6,
+            trendArrow = 1,
             doses = emptyList(),
             isf = 45.0,
             hypoThreshold = 70
         )
 
         assertEquals(true, risk.isRisk)
-        assertEquals(15, risk.minutesUntilHypo)
-        assertEquals(60, risk.projectedValue)
+        assertEquals(10, risk.minutesUntilHypo)
+        assertEquals(65, risk.projectedValue)
     }
 
     @Test

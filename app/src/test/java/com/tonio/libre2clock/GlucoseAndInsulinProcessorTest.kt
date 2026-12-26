@@ -270,4 +270,81 @@ class GlucoseAndInsulinProcessorTest {
             assertEquals(readings[i].trendArrow, decoded[i].trendArrow)
         }
     }
+
+    @Test
+    fun phase2ClinicalSafetyMath() {
+        val now = Instant.parse("2026-12-26T12:00:00Z")
+
+        // 1. Trend scale follows Abbott 1-5 (1 = falling fast, 5 = rising fast)
+        assertEquals(-2.5, InsulinProcessor.getTrendRateOfChangePerMin(1), 0.001)
+        assertEquals(-1.5, InsulinProcessor.getTrendRateOfChangePerMin(2), 0.001)
+        assertEquals(0.0, InsulinProcessor.getTrendRateOfChangePerMin(3), 0.001)
+        assertEquals(1.5, InsulinProcessor.getTrendRateOfChangePerMin(4), 0.001)
+        assertEquals(2.5, InsulinProcessor.getTrendRateOfChangePerMin(5), 0.001)
+
+        // 2. Predictive hypo risk ignores basal (SLOW) and deleted doses
+        val slowAndDeleted = listOf(
+            InsulinDose(units = 20.0, timestamp = now.minusSeconds(60 * 60).toString(), type = InsulinType.SLOW, durationMinutes = 1440),
+            InsulinDose(units = 15.0, timestamp = now.minusSeconds(30 * 60).toString(), type = InsulinType.RAPID, durationMinutes = 240, isDeleted = true)
+        )
+        assertTrue(InsulinProcessor.predictGlucosePath(100, slowAndDeleted, 45.0).isEmpty())
+        assertFalse(InsulinProcessor.calculatePredictiveHypoRisk(100, 3, slowAndDeleted, 45.0, 70).isRisk)
+
+        // 3. Deleted slow dose does not trigger basal expiry warning; 0 remaining mins is expired
+        val deletedSlow = listOf(
+            InsulinDose(units = 20.0, timestamp = now.minusSeconds(23 * 3600).toString(), type = InsulinType.SLOW, durationMinutes = 1440, isDeleted = true)
+        )
+        assertFalse(InsulinProcessor.isBasalExpiringSoon(deletedSlow, now))
+        val expiredNow = listOf(
+            InsulinDose(units = 20.0, timestamp = now.minusSeconds(24 * 3600).toString(), type = InsulinType.SLOW, durationMinutes = 1440)
+        )
+        assertFalse(InsulinProcessor.isBasalExpiringSoon(expiredNow, now))
+        val expiringSoon = listOf(
+            InsulinDose(units = 20.0, timestamp = now.minusSeconds(23 * 3600).toString(), type = InsulinType.SLOW, durationMinutes = 1440)
+        )
+        assertTrue(InsulinProcessor.isBasalExpiringSoon(expiringSoon, now))
+
+        // 4. Zero TDI without manual ISF returns 0.0 and marks bolus invalid
+        assertEquals(0.0, InsulinProcessor.calculateISF(0.0, 1800, null), 0.001)
+        val noTdiBolus = InsulinProcessor.getSuggestedBolusDetailed(
+            carbs = 40.0, currentGlucose = 150, targetGlucose = 80, tdi = 0.0,
+            icConstant = 450, isf = 0.0, isBasalExpiringSoon = false
+        )
+        assertFalse(noTdiBolus.hasValidParams)
+        assertEquals(0.0, noTdiBolus.total, 0.001)
+
+        // 5. Negative correction is subtracted from meal bolus (never below 0)
+        // TDI=45 -> IC=10, ISF=40. Carbs=50 -> 5.0 U. Glucose=60 vs target=80 -> -0.5 U => 4.5 U
+        val negCorr = InsulinProcessor.getSuggestedBolusDetailed(
+            carbs = 50.0, currentGlucose = 60, targetGlucose = 80, tdi = 45.0,
+            icConstant = 450, isf = 40.0, isBasalExpiringSoon = false
+        )
+        assertTrue(negCorr.hasValidParams)
+        assertEquals(5.0, negCorr.carbDose, 0.001)
+        assertEquals(-0.5, negCorr.correctionDose, 0.001)
+        assertEquals(4.5, negCorr.total, 0.001)
+
+        // 6. All 4 rapid IOB phases scale proportionally with duration (300m at 75m == 240m at 60m)
+        val d240 = InsulinDose(units = 10.0, timestamp = now.toString(), type = InsulinType.RAPID, durationMinutes = 240)
+        val d300 = InsulinDose(units = 10.0, timestamp = now.toString(), type = InsulinType.RAPID, durationMinutes = 300)
+        assertEquals(
+            InsulinProcessor.calculateIOB(d240, now.plusSeconds(60 * 60)),
+            InsulinProcessor.calculateIOB(d300, now.plusSeconds(75 * 60)),
+            0.001
+        )
+
+        // 7. Calibration floor at 40 mg/dL for positive raw readings
+        assertEquals(40, GlucoseProcessor.getCalibratedValue(rawValue = 50, manualOffset = -30))
+
+        // 8. Auto-adjustment ignores capillary readings missing both delta and sensorValue
+        val m = GlucoseMeasurement(value = 100, timestamp = now.toString(), factoryTimestamp = now.toString())
+        val capMissingRef = listOf(CapillaryMeasurement(value = 160, timestamp = now.toString(), sensorValue = null, delta = null))
+        assertEquals(100, GlucoseProcessor.process(m, autoAdjustEnabled = true, capillaryReadings = capMissingRef).calibratedValue)
+
+        // 9. Stale reading detection (> 15 min)
+        val staleM = GlucoseMeasurement(value = 120, timestamp = now.minusSeconds(16 * 60).toString(), factoryTimestamp = now.minusSeconds(16 * 60).toString())
+        val freshM = GlucoseMeasurement(value = 120, timestamp = now.minusSeconds(10 * 60).toString(), factoryTimestamp = now.minusSeconds(10 * 60).toString())
+        assertTrue(GlucoseProcessor.isMeasurementStale(staleM, 15, now.toEpochMilli()))
+        assertFalse(GlucoseProcessor.isMeasurementStale(freshM, 15, now.toEpochMilli()))
+    }
 }

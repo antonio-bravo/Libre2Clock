@@ -16,6 +16,7 @@ interface Props {
   settings: CloudSettings;
   currentRawGlucose: number;
   currentCalGlucose: number;
+  isGlucoseStale?: boolean;
   isReadOnly: boolean;
   onAddDose: (dose: Omit<InsulinDose, 'id' | 'updatedAtMs'>) => Promise<void>;
   onUpdateDose: (dose: InsulinDose) => Promise<void>;
@@ -27,6 +28,7 @@ export const InsulinHub: React.FC<Props> = ({
   settings,
   currentRawGlucose,
   currentCalGlucose,
+  isGlucoseStale = false,
   isReadOnly,
   onAddDose,
   onUpdateDose,
@@ -52,16 +54,18 @@ export const InsulinHub: React.FC<Props> = ({
   const avgTdi7 = useMemo(() => calculateAverageDailyTDI(doses, 7), [doses]);
   const avgTdi30 = useMemo(() => calculateAverageDailyTDI(doses, 30), [doses]);
 
-  const targetGlucose = settings.targetGlucose ?? 110;
+  const targetGlucose = settings.targetGlucose ?? 80;
   const icRule = settings.icRuleConstant ?? 450;
   const isfRule = settings.isfRuleConstant ?? 1800;
-  const deductIob = settings.deductIobForBolus ?? true;
-  const tdiDays = settings.tdiCalculationDays ?? 7;
+  const deductIob = settings.deductIobForBolus ?? false;
+  const tdiDays = settings.tdiCalculationDays ?? 30;
+  const effectiveRawGlucose = isGlucoseStale ? 0 : currentRawGlucose;
+  const effectiveCalGlucose = isGlucoseStale ? 0 : currentCalGlucose;
 
   const bolusRaw = useMemo(
     () =>
       calculateBolusSuggestion({
-        glucoseMgDl: currentRawGlucose || targetGlucose,
+        glucoseMgDl: effectiveRawGlucose,
         carbsGrams: Number(calcCarbs) || 0,
         targetGlucose,
         activeRapidIob: rapidIob,
@@ -74,13 +78,13 @@ export const InsulinHub: React.FC<Props> = ({
         manualIsf: settings.manualIsf,
         bolusTimeProfiles: settings.bolusTimeProfiles
       }),
-    [currentRawGlucose, calcCarbs, targetGlucose, rapidIob, deductIob, icRule, isfRule, doses, tdiDays, settings]
+    [effectiveRawGlucose, calcCarbs, targetGlucose, rapidIob, deductIob, icRule, isfRule, doses, tdiDays, settings]
   );
 
   const bolusCal = useMemo(
     () =>
       calculateBolusSuggestion({
-        glucoseMgDl: currentCalGlucose || targetGlucose,
+        glucoseMgDl: effectiveCalGlucose,
         carbsGrams: Number(calcCarbs) || 0,
         targetGlucose,
         activeRapidIob: rapidIob,
@@ -93,7 +97,7 @@ export const InsulinHub: React.FC<Props> = ({
         manualIsf: settings.manualIsf,
         bolusTimeProfiles: settings.bolusTimeProfiles
       }),
-    [currentCalGlucose, calcCarbs, targetGlucose, rapidIob, deductIob, icRule, isfRule, doses, tdiDays, settings]
+    [effectiveCalGlucose, calcCarbs, targetGlucose, rapidIob, deductIob, icRule, isfRule, doses, tdiDays, settings]
   );
 
   const resetForm = () => {
@@ -224,6 +228,30 @@ export const InsulinHub: React.FC<Props> = ({
             />
           </div>
 
+          {isGlucoseStale && (
+            <div className="mb-3 flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>
+                {t(
+                  'La última lectura del sensor tiene más de 15 minutos y no se usa para calcular la corrección por seguridad.',
+                  'Last sensor reading is older than 15 minutes and is excluded from correction math for safety.'
+                )}
+              </span>
+            </div>
+          )}
+
+          {!bolusRaw.hasValidParams && (
+            <div className="mb-3 flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>
+                {t(
+                  'Historial de insulina insuficiente (TDI = 0). Introduce un TDI manual, ISF manual o perfil horario para sugerir dosis.',
+                  'Insufficient insulin history (TDI = 0). Enter a manual TDI, manual ISF, or time profile to suggest doses.'
+                )}
+              </span>
+            </div>
+          )}
+
           {bolusCal.basalExpiringWarning && (
             <div className="mb-4 flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-300">
               <AlertTriangle className="h-4 w-4 shrink-0" />
@@ -239,23 +267,27 @@ export const InsulinHub: React.FC<Props> = ({
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
               <div className="text-xs text-slate-400">
-                {t('Con Glucosa Real', 'With Raw Glucose')} ({formatGlucose(currentRawGlucose, unit)} {uLabel})
+                {t('Con Glucosa Real', 'With Raw Glucose')} ({isGlucoseStale ? '--' : formatGlucose(currentRawGlucose, unit)} {uLabel})
               </div>
-              <div className="mt-1 text-3xl font-bold text-slate-200">{bolusRaw.suggestedTotal} U</div>
+              <div className="mt-1 text-3xl font-bold text-slate-200">
+                {bolusRaw.hasValidParams ? `${bolusRaw.suggestedTotal.toFixed(2)} U` : '--'}
+              </div>
               <div className="mt-2 space-y-0.5 text-[11px] text-slate-500">
                 <div>{t('Comida', 'Carbs')}: +{bolusRaw.carbBolus.toFixed(2)} U</div>
-                <div>{t('Corrección', 'Correction')}: +{bolusRaw.correctionBolus.toFixed(2)} U</div>
+                <div>{t('Corrección', 'Correction')}: {bolusRaw.correctionBolus >= 0 ? '+' : ''}{bolusRaw.correctionBolus.toFixed(2)} U</div>
                 <div>{t('IOB restada', 'IOB deducted')}: -{bolusRaw.iobDeducted.toFixed(2)} U</div>
               </div>
             </div>
             <div className="rounded-2xl border border-cyan-500/40 bg-cyan-950/20 p-4">
               <div className="text-xs text-cyan-300">
-                {t('Con Calibrada', 'With Calibrated')} ({formatGlucose(currentCalGlucose, unit)} {uLabel})
+                {t('Con Calibrada', 'With Calibrated')} ({isGlucoseStale ? '--' : formatGlucose(currentCalGlucose, unit)} {uLabel})
               </div>
-              <div className="mt-1 text-3xl font-bold text-cyan-400">{bolusCal.suggestedTotal} U</div>
+              <div className="mt-1 text-3xl font-bold text-cyan-400">
+                {bolusCal.hasValidParams ? `${bolusCal.suggestedTotal.toFixed(2)} U` : '--'}
+              </div>
               <div className="mt-2 space-y-0.5 text-[11px] text-slate-400">
                 <div>{t('Comida', 'Carbs')}: +{bolusCal.carbBolus.toFixed(2)} U</div>
-                <div>{t('Corrección', 'Correction')}: +{bolusCal.correctionBolus.toFixed(2)} U</div>
+                <div>{t('Corrección', 'Correction')}: {bolusCal.correctionBolus >= 0 ? '+' : ''}{bolusCal.correctionBolus.toFixed(2)} U</div>
                 <div>{t('IOB restada', 'IOB deducted')}: -{bolusCal.iobDeducted.toFixed(2)} U</div>
               </div>
             </div>

@@ -157,25 +157,34 @@ class GlucoseRepositoryImpl(
     }
 
     override suspend fun findSensorReadingForTimestamp(targetEpochMs: Long): GlucoseMeasurement? {
+        val maxWindowMs = 15 * 60 * 1000L
         return withContext(Dispatchers.IO) {
-            val start = targetEpochMs - 12 * 3600 * 1000L
-            val end = targetEpochMs + 12 * 3600 * 1000L
-            val window = historyDb.readWindowNewestFirst(start, end, maxItems = 1000)
-            val bestInWindow = findClosestMeasurement(window, targetEpochMs)
-            if (bestInWindow != null) return@withContext bestInWindow
-
-            val all = historyDb.readAllNewestFirst()
-            findClosestMeasurement(all, targetEpochMs)
+            val start = targetEpochMs - maxWindowMs
+            val end = targetEpochMs + maxWindowMs
+            val window = historyDb.readWindowNewestFirst(start, end, maxItems = 200)
+            findClosestMeasurement(window, targetEpochMs, maxDiffMs = maxWindowMs)
         }
     }
 
-    private fun findClosestMeasurement(measurements: List<GlucoseMeasurement>, targetEpochMs: Long): GlucoseMeasurement? {
+    private fun findClosestMeasurement(
+        measurements: List<GlucoseMeasurement>,
+        targetEpochMs: Long,
+        maxDiffMs: Long = 15 * 60 * 1000L
+    ): GlucoseMeasurement? {
         if (measurements.isEmpty()) return null
-        return measurements.minByOrNull { m ->
+        var best: GlucoseMeasurement? = null
+        var minDiff = Long.MAX_VALUE
+        for (m in measurements) {
             val instant = parseMeasurementInstant(m)
             val mEpoch = instant?.toEpochMilli() ?: (m.epochSeconds?.times(1000L) ?: 0L)
-            if (mEpoch == 0L) Long.MAX_VALUE else abs(mEpoch - targetEpochMs)
+            if (mEpoch == 0L) continue
+            val diff = abs(mEpoch - targetEpochMs)
+            if (diff <= maxDiffMs && diff < minDiff) {
+                minDiff = diff
+                best = m
+            }
         }
+        return best
     }
 
     override suspend fun syncLocalArchiveFromPreferences() {

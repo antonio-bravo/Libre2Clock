@@ -16,7 +16,8 @@ export function getActiveBolusProfile(
     if (!p.isEnabled) continue;
     const start = parseHHMM(p.startTime);
     const end = parseHHMM(p.endTime);
-    if (start <= end) {
+    if (start === end) return p;
+    if (start < end) {
       if (currentMins >= start && currentMins < end) return p;
     } else {
       // Crosses midnight (e.g. 22:00 to 06:00)
@@ -44,31 +45,32 @@ export function calculateDoseIOB(dose: InsulinDose, atMs: number = Date.now()): 
   const doseMs = parseFlexibleTimestamp(dose.timestamp);
   if (doseMs === null) return 0;
 
-  const durationMinutes =
-    dose.durationMinutes > 0 ? dose.durationMinutes : dose.type === 'RAPID' ? 240 : 1440;
+  const durationMinutes = dose.durationMinutes;
+  if (!durationMinutes || durationMinutes <= 0) return 0;
 
   const minutesPassed = Math.floor((atMs - doseMs) / 60000);
   if (minutesPassed <= 0) return dose.units;
   if (minutesPassed >= durationMinutes) return 0;
 
   if (dose.type === 'RAPID') {
+    // Scale all 4 phases proportionally to the 240-min reference curve (matches Android InsulinProcessor.kt)
+    const scaledMinutes = minutesPassed * (240.0 / durationMinutes);
     let factorRestante = 0;
-    if (minutesPassed < 60) {
-      factorRestante = 1.0 - 0.0033 * minutesPassed;
-    } else if (minutesPassed >= 60 && minutesPassed <= 179) {
-      const progreso = (minutesPassed - 60) / 120.0;
+    if (scaledMinutes < 60) {
+      factorRestante = 1.0 - 0.0033 * scaledMinutes;
+    } else if (scaledMinutes < 180) {
+      const progreso = (scaledMinutes - 60) / 120.0;
       factorRestante = 0.802 - 0.53885 * progreso;
-    } else if (minutesPassed >= 180 && minutesPassed <= 184) {
-      const minDesde3Horas = minutesPassed - 180;
+    } else if (scaledMinutes < 184) {
+      const minDesde3Horas = scaledMinutes - 180;
       factorRestante = 0.26315 - 0.013155 * minDesde3Horas;
     } else {
-      const remainingWindow = Math.max(1, durationMinutes - 184);
-      const progresoFinal = (minutesPassed - 184) / remainingWindow;
+      const progresoFinal = (scaledMinutes - 184) / (240.0 - 184.0);
       factorRestante = Math.max(0, 0.21053 * (1.0 - progresoFinal));
     }
     return Math.max(0, dose.units * factorRestante);
   } else {
-    const timeFraction = minutesPassed / Math.max(1, durationMinutes);
+    const timeFraction = minutesPassed / durationMinutes;
     return Math.max(0, dose.units * (1.0 - timeFraction));
   }
 }
@@ -179,9 +181,22 @@ export function isBasalExpiringSoon(doses: InsulinDose[], atMs: number = Date.no
 
   if (activeSlow.length === 0) return false;
   const latest = activeSlow[0];
+  if (!latest.dose.durationMinutes || latest.dose.durationMinutes <= 0) return false;
   const expiryMs = latest.ms + latest.dose.durationMinutes * 60000;
-  const remainingMins = (expiryMs - atMs) / 60000;
-  return remainingMins > 0 && remainingMins <= 120;
+  const remainingMins = Math.floor((expiryMs - atMs) / 60000);
+  return remainingMins >= 1 && remainingMins <= 120;
+}
+
+export function calculateISF(
+  tdi: number,
+  isfRuleConstant: number,
+  manualIsf?: number | null
+): number {
+  if (manualIsf && manualIsf > 0) return manualIsf;
+  if (tdi <= 0) return 0;
+  const effectiveTdi = Math.max(tdi, 30);
+  const calculated = isfRuleConstant / effectiveTdi;
+  return Math.min(150, Math.max(10, calculated));
 }
 
 export interface BolusSuggestion {
@@ -195,6 +210,7 @@ export interface BolusSuggestion {
   iobDeducted: number;
   suggestedTotal: number;
   basalExpiringWarning: boolean;
+  hasValidParams: boolean;
 }
 
 export function calculateBolusSuggestion(params: {
@@ -212,12 +228,12 @@ export function calculateBolusSuggestion(params: {
   bolusTimeProfiles?: BolusTimeProfile[];
 }): BolusSuggestion {
   const computedTdi = calculateAverageDailyTDI(params.doses, params.tdiCalculationDays);
-  const tdi = params.manualTdi && params.manualTdi > 0 ? params.manualTdi : computedTdi > 0 ? computedTdi : 35;
+  const tdi = params.manualTdi && params.manualTdi > 0 ? params.manualTdi : computedTdi;
 
   const activeProfile = getActiveBolusProfile(params.bolusTimeProfiles);
 
-  const baseIcRatio = params.icRuleConstant / tdi;
-  const baseIsf = params.manualIsf && params.manualIsf > 0 ? params.manualIsf : params.isfRuleConstant / tdi;
+  const baseIcRatio = tdi > 0 ? params.icRuleConstant / tdi : 0;
+  const baseIsf = calculateISF(tdi, params.isfRuleConstant, params.manualIsf);
 
   const icRatio =
     activeProfile?.icRatioOverride && activeProfile.icRatioOverride > 0
@@ -232,16 +248,47 @@ export function calculateBolusSuggestion(params: {
       ? activeProfile.targetGlucoseOverride
       : params.targetGlucose;
 
-  const carbBolus = params.carbsGrams > 0 && icRatio > 0 ? params.carbsGrams / icRatio : 0;
+  const hasValidIc = icRatio > 0;
+  const hasValidIsf = isf > 0;
+  const hasValidParams =
+    (hasValidIc || hasValidIsf) &&
+    (params.carbsGrams <= 0 || hasValidIc) &&
+    (params.glucoseMgDl <= 0 || params.glucoseMgDl === targetGlucose || hasValidIsf);
+
+  const basalExpiringWarning = isBasalExpiringSoon(params.doses);
+  if (!hasValidParams) {
+    return {
+      icRatio,
+      isf,
+      tdi,
+      targetGlucose,
+      activeProfileName: activeProfile?.name,
+      carbBolus: 0,
+      correctionBolus: 0,
+      iobDeducted: 0,
+      suggestedTotal: 0,
+      basalExpiringWarning,
+      hasValidParams: false
+    };
+  }
+
+  const carbBolus = hasValidIc && params.carbsGrams > 0 ? params.carbsGrams / icRatio : 0;
+  // Match Android: negative correction (glucose below target) is subtracted from meal bolus
   const correctionBolus =
-    params.glucoseMgDl > targetGlucose && isf > 0
+    hasValidIsf && params.glucoseMgDl > 0
       ? (params.glucoseMgDl - targetGlucose) / isf
       : 0;
 
-  const iobDeducted = params.deductIob ? params.activeRapidIob : 0;
-  const rawTotal = carbBolus + correctionBolus - iobDeducted;
-  const basalExpiringWarning = isBasalExpiringSoon(params.doses);
-  const adjustedTotal = basalExpiringWarning && rawTotal > 0 ? rawTotal * 1.2 : rawTotal;
+  // Match Android: +20% basal expiry surcharge is applied BEFORE deducting IOB
+  let subtotal = Math.max(0, carbBolus + correctionBolus);
+  if (basalExpiringWarning) {
+    subtotal *= 1.2;
+  }
+
+  const iobDeducted = params.deductIob ? Math.min(subtotal, Math.max(0, params.activeRapidIob)) : 0;
+  const total = Math.max(0, subtotal - iobDeducted);
+  // Truncate to 0.01 U (matches Android)
+  const truncatedTotal = Math.floor(total * 100) / 100;
 
   return {
     icRatio,
@@ -252,7 +299,8 @@ export function calculateBolusSuggestion(params: {
     carbBolus,
     correctionBolus,
     iobDeducted,
-    suggestedTotal: Math.max(0, Math.round(adjustedTotal * 10) / 10),
-    basalExpiringWarning
+    suggestedTotal: truncatedTotal,
+    basalExpiringWarning,
+    hasValidParams: true
   };
 }

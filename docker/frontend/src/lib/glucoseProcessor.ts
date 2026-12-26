@@ -149,6 +149,8 @@ export interface CalibrationContext {
   mode: AutoRangeOffsetMode;
   globalEstimate: RangeOffsetEstimate | null;
   rangeEstimates: Map<GlucoseOffsetRange, RangeOffsetEstimate>;
+  sensorRangeEstimates: Map<string, Map<GlucoseOffsetRange, RangeOffsetEstimate>>;
+  fallbackRangeEstimates: Map<GlucoseOffsetRange, RangeOffsetEstimate>;
   capsByTime: Array<{ c: CapillaryMeasurement; ms: number }>;
   sensorLogs: SensorLog[];
 }
@@ -172,10 +174,31 @@ export function buildCalibrationContext(
   const globalEstimate =
     mode === 'GLOBAL' ? estimateOffsetsInternal(validCaps, () => true) : null;
   const rangeEstimates = new Map<GlucoseOffsetRange, RangeOffsetEstimate>();
+  const sensorRangeEstimates = new Map<string, Map<GlucoseOffsetRange, RangeOffsetEstimate>>();
+  const fallbackRangeEstimates = new Map<GlucoseOffsetRange, RangeOffsetEstimate>();
+
   if (mode === 'BY_RANGE') {
     for (const r of activeRanges) {
       const est = estimateOffsetsForRange(r, validCaps, activeSensorSn);
       if (est) rangeEstimates.set(r, est);
+      const fb = estimateOffsetsForRange(r, validCaps, null);
+      if (fb) fallbackRangeEstimates.set(r, fb);
+    }
+    const allSensorSns = new Set<string>();
+    if (activeSensorSn && activeSensorSn.trim().length > 0) allSensorSns.add(activeSensorSn);
+    for (const log of sensorLogs) {
+      if (!log.isDeleted && log.serialNumber) allSensorSns.add(log.serialNumber);
+    }
+    for (const cap of validCaps) {
+      if (cap.sensorSerialNumber) allSensorSns.add(cap.sensorSerialNumber);
+    }
+    for (const sn of allSensorSns) {
+      const perRange = new Map<GlucoseOffsetRange, RangeOffsetEstimate>();
+      for (const r of activeRanges) {
+        const est = estimateOffsetsForRange(r, validCaps, sn);
+        if (est) perRange.set(r, est);
+      }
+      sensorRangeEstimates.set(sn, perRange);
     }
   }
   const capsByTime = validCaps
@@ -190,9 +213,22 @@ export function buildCalibrationContext(
     mode,
     globalEstimate,
     rangeEstimates,
+    sensorRangeEstimates,
+    fallbackRangeEstimates,
     capsByTime,
     sensorLogs
   };
+}
+
+export function isMeasurementStale(
+  measurement?: GlucoseMeasurement | null,
+  maxAgeMinutes: number = 15,
+  nowMs: number = Date.now()
+): boolean {
+  if (!measurement) return true;
+  const epochMs = getMeasurementEpochMs(measurement);
+  if (epochMs <= 0) return true;
+  return nowMs - epochMs > maxAgeMinutes * 60_000;
 }
 
 export function getCalibratedValue(
@@ -209,12 +245,24 @@ export function getCalibratedValue(
     (r) => rawValue >= r.min && (r.max === null || rawValue < r.max)
   );
 
-  const selectedEstimate =
-    ctx.mode === 'GLOBAL'
-      ? ctx.globalEstimate
-      : ctx.mode === 'BY_RANGE' && matchingRange
-        ? ctx.rangeEstimates.get(matchingRange) ?? null
-        : null;
+  let selectedEstimate: RangeOffsetEstimate | null = null;
+  if (ctx.mode === 'GLOBAL') {
+    selectedEstimate = ctx.globalEstimate;
+  } else if (ctx.mode === 'BY_RANGE' && matchingRange) {
+    if (measurementMs > 0 && ctx.sensorLogs.length > 0) {
+      const historicalSn = findSensorSnForTimestamp(measurementMs, ctx.sensorLogs);
+      if (historicalSn) {
+        selectedEstimate =
+          ctx.sensorRangeEstimates.get(historicalSn)?.get(matchingRange) ??
+          ctx.fallbackRangeEstimates.get(matchingRange) ??
+          null;
+      } else {
+        selectedEstimate = ctx.fallbackRangeEstimates.get(matchingRange) ?? null;
+      }
+    } else {
+      selectedEstimate = ctx.rangeEstimates.get(matchingRange) ?? null;
+    }
+  }
 
   const rangeFixedOffset = selectedEstimate ? selectedEstimate.offset : matchingRange?.offset ?? 0;
   const pct = selectedEstimate ? selectedEstimate.percentage : matchingRange?.percentage ?? 0;
@@ -229,15 +277,18 @@ export function getCalibratedValue(
       const diffMs = Math.abs(measurementMs - ms);
       if (diffMs > sixHoursMs) continue;
       if (targetSensorSn && c.sensorSerialNumber !== targetSensorSn) continue;
+      const adj =
+        c.delta ?? (c.sensorValue !== null && c.sensorValue !== undefined ? c.value - c.sensorValue : null);
+      if (adj === null) continue;
       if (diffMs < minDiffMs) {
         minDiffMs = diffMs;
-        autoAdjustment =
-          c.delta ?? (c.sensorValue !== null && c.sensorValue !== undefined ? c.value - c.sensorValue : c.value - rawValue);
+        autoAdjustment = adj;
       }
     }
   }
 
-  return Math.max(20, rawValue + rangeFixedOffset + rangePercentageOffset + ctx.manualOffset + autoAdjustment);
+  // Match Android floor of 40 mg/dL
+  return Math.max(40, rawValue + rangeFixedOffset + rangePercentageOffset + ctx.manualOffset + autoAdjustment);
 }
 
 /**

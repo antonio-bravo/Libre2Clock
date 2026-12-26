@@ -39,6 +39,7 @@ import {
 import {
   calculateAverageDailyTDI,
   calculateBolusSuggestion,
+  calculateISF,
   calculateSplitForDays,
   calculateTotalIOB,
   parseFlexibleTimestamp
@@ -172,14 +173,11 @@ export const Dashboard: React.FC<Props> = ({
   const totalIob = rapidIob + slowIob;
 
   const isManualIsf = Boolean(settings.manualIsf && settings.manualIsf > 0);
-  const tdiDays = settings.tdiCalculationDays ?? 7;
   const isfRule = settings.isfRuleConstant ?? 1800;
   const icRule = settings.icRuleConstant ?? 450;
+  const tdiDays = settings.tdiCalculationDays ?? 30;
 
-  const computeIsf = (tdiVal: number) => {
-    if (isManualIsf) return settings.manualIsf!;
-    return tdiVal > 0 ? isfRule / tdiVal : 0;
-  };
+  const computeIsf = (tdiVal: number) => calculateISF(tdiVal, isfRule, settings.manualIsf);
 
   const formatIsf = (val: number) =>
     val > 0 ? formatIsfUnit(val, unit) : '--';
@@ -191,20 +189,19 @@ export const Dashboard: React.FC<Props> = ({
 
   const isf = computeIsf(currentTdi);
   const formattedIsf = formatIsf(isf);
-  const effectiveIsf = isf > 0 ? isf : 40;
 
   const predictedDual = useMemo(() => {
-    if (!latestRaw) return '--';
-    const drop = rapidIob * effectiveIsf;
+    if (!latestRaw || isf <= 0) return '--';
+    const drop = rapidIob * isf;
     const predRaw = Math.round(latestRaw - drop);
     const predCal = Math.round(latestCal - drop);
     return predRaw === predCal
       ? formatGlucose(predRaw, unit)
       : `${formatGlucose(predRaw, unit)} (${formatGlucose(predCal, unit)})`;
-  }, [latestRaw, latestCal, rapidIob, effectiveIsf, unit]);
+  }, [latestRaw, latestCal, rapidIob, isf, unit]);
 
-  const targetGlucose = settings.targetGlucose ?? 110;
-  const deductIob = settings.deductIobForBolus ?? true;
+  const targetGlucose = settings.targetGlucose ?? 80;
+  const deductIob = settings.deductIobForBolus ?? false;
 
   const correctionRaw = useMemo(
     () =>
@@ -302,8 +299,8 @@ export const Dashboard: React.FC<Props> = ({
       const clampedSlope = Math.max(-3, Math.min(3, slopePerMin));
       const iob30 = calculateTotalIOB(doses, 'RAPID', last.ms + 30 * 60000);
       const iob60 = calculateTotalIOB(doses, 'RAPID', last.ms + 60 * 60000);
-      const drop30 = Math.max(0, rapidIob - iob30) * effectiveIsf;
-      const drop60 = Math.max(0, rapidIob - iob60) * effectiveIsf;
+      const drop30 = isf > 0 ? Math.max(0, rapidIob - iob30) * isf : 0;
+      const drop60 = isf > 0 ? Math.max(0, rapidIob - iob60) * isf : 0;
 
       last.projected = last.calibrated;
       const d30 = new Date(last.ms + 30 * 60000);
@@ -324,7 +321,7 @@ export const Dashboard: React.FC<Props> = ({
       });
     }
     return points;
-  }, [glucose, hoursWindow, doses, rapidIob, effectiveIsf]);
+  }, [glucose, hoursWindow, doses, rapidIob, isf]);
 
   const eventMarkers = useMemo(() => {
     const cutoff = Date.now() - hoursWindow * 3600000;

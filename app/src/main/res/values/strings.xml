@@ -901,4 +901,8 @@
     <string name="settings_summary_calibration">Offset: %1$s mg/dL · Auto: %2$s</string>
     <string name="settings_summary_cloud_on">Connected (%1$s)</string>
     <string name="settings_summary_cloud_off">Cloud sync disabled</string>
+    <string name="notification_no_data_title">No glucose data</string>
+    <string name="notification_no_data_text">Could not retrieve readings after 3 consecutive attempts. Check your sensor or connection.</string>
+    <string name="calc_no_tdi_warning">Insufficient insulin history (TDI = 0). Enter a manual TDI, manual ISF, or time profile to get dose suggestions.</string>
+    <string name="calc_stale_glucose_warning">Last sensor reading is older than 15 minutes and was not prefilled for safety.</string>
 </resources>

@@ -34,7 +34,7 @@ import {
   saveDirectSourceSession
 } from './lib/glucoseApi';
 import { formatDate } from './lib/dateFormat';
-import { getLatestValidGlucoseIndex, getMeasurementEpochMs, getRawGlucoseValue } from './lib/glucoseProcessor';
+import { getLatestValidGlucoseIndex, getMeasurementEpochMs, getRawGlucoseValue, isMeasurementStale } from './lib/glucoseProcessor';
 import { FirebaseSetupModal } from './components/FirebaseSetupModal';
 import { DirectSourceModal } from './components/DirectSourceModal';
 import { Dashboard } from './components/Dashboard';
@@ -348,11 +348,12 @@ export function App() {
   const latest = glucose[latestIdx];
   const latestRaw = latest ? getRawGlucoseValue(latest) : 0;
   const latestCal = latest?.calibratedValue ?? latestRaw;
+  const latestIsStale = !latest || isMeasurementStale(latest, 15);
 
   // Automatic SOS Alert Monitor
   useEffect(() => {
     if (!user) return;
-    if (!sosConfig.enabled || !latestCal || latestCal > sosConfig.thresholdMgDl) return;
+    if (latestIsStale || !sosConfig.enabled || !latestCal || latestCal > sosConfig.thresholdMgDl) return;
     if (!sosConfig.telegramBotToken && !sosConfig.webhookUrl) return;
 
     const lastSent = Number(sessionStorage.getItem('libre2clock_sos_last_sent') || '0');
@@ -391,11 +392,11 @@ export function App() {
     } else {
       sendAlert();
     }
-  }, [user, latestCal, latestRaw, sosConfig]);
+  }, [user, latestCal, latestRaw, latestIsStale, sosConfig]);
 
   // Browser Sound & Voice (TTS) Alarm Monitor
   useEffect(() => {
-    if ((!voiceConfig.soundEnabled && !voiceConfig.ttsEnabled) || !latestCal) return;
+    if (latestIsStale || (!voiceConfig.soundEnabled && !voiceConfig.ttsEnabled) || !latestCal) return;
     const low = settings.lowGlucoseThreshold ?? 70;
     const high = settings.highGlucoseThreshold ?? 180;
     const isLow = latestCal < low;
@@ -409,7 +410,7 @@ export function App() {
     localStorage.setItem('libre2clock_voice_last_sent', String(Date.now()));
     if (voiceConfig.soundEnabled) playAlarmBeep(isLow);
     if (voiceConfig.ttsEnabled) speakGlucoseAlert(latestCal, isLow, settings.glucoseUnit ?? 'MG_DL');
-  }, [latestCal, voiceConfig, settings]);
+  }, [latestCal, latestIsStale, voiceConfig, settings]);
 
   const effectiveUnit: GlucoseUnit = (isReadOnly && localUnitOverride) ? localUnitOverride : (settings.glucoseUnit ?? localUnitOverride ?? 'MG_DL');
   const effectiveSettings = { ...settings, glucoseUnit: effectiveUnit };
@@ -773,6 +774,7 @@ export function App() {
                   settings={effectiveSettings}
                   currentRawGlucose={latestRaw}
                   currentCalGlucose={latestCal}
+                  isGlucoseStale={latestIsStale}
                   isReadOnly={isReadOnly}
                   onAddDose={addInsulinDose}
                   onUpdateDose={updateInsulinDose}

@@ -974,11 +974,7 @@ fun InsulinHealthCard(
             ?: fallbackGlucose?.takeIf { (if (it.value > 0) it.value else (if (it.valueInMgPerDl > 0) it.valueInMgPerDl else it.calibratedValue)) > 0 }
     }
 
-    val effectiveIsf = remember(currentIsf) {
-        if (currentIsf > 0.0) currentIsf else 40.0
-    }
-
-    val predictedGlucoseText = remember(effectiveGlucose, rapidIOB, effectiveIsf, glucoseUnit) {
+    val predictedGlucoseText = remember(effectiveGlucose, rapidIOB, currentIsf, glucoseUnit) {
         val rawVal = effectiveGlucose?.let {
             if (it.value > 0) it.value
             else if (it.valueInMgPerDl > 0) it.valueInMgPerDl
@@ -989,8 +985,8 @@ fun InsulinHealthCard(
             if (it.calibratedValue > 0) it.calibratedValue else rawVal
         } ?: rawVal
 
-        if (rawVal > 0) {
-            val drop = rapidIOB * effectiveIsf
+        if (rawVal > 0 && currentIsf > 0.0) {
+            val drop = rapidIOB * currentIsf
             val predRaw = maxOf(0, (rawVal - drop).roundToInt())
             val predCal = maxOf(0, (calVal - drop).roundToInt())
             if (glucoseUnit == com.tonio.libre2clock.data.model.GlucoseUnit.MMOL_L) {
@@ -1038,8 +1034,9 @@ fun InsulinHealthCard(
     }
 
     val (suggestedUnitsRaw, suggestedUnitsCal) = remember(currentGlucose, tdi, currentIsf, effectiveTargetGlucose, effectiveIcRatioOverride, isBasalExpiringSoon, rapidIOB, deductIobForBolus) {
-        val rawG = currentGlucose?.let { if (it.value > 0) it.value else (if (it.valueInMgPerDl > 0) it.valueInMgPerDl else null) }
-        val calG = currentGlucose?.let { if (it.calibratedValue > 0) it.calibratedValue else rawG }
+        val freshGlucose = currentGlucose?.takeIf { !GlucoseProcessor.isMeasurementStale(it) }
+        val rawG = freshGlucose?.let { if (it.value > 0) it.value else (if (it.valueInMgPerDl > 0) it.valueInMgPerDl else null) }
+        val calG = freshGlucose?.let { if (it.calibratedValue > 0) it.calibratedValue else rawG }
 
         val rawUnits = rawG?.let {
             InsulinProcessor.getSuggestedBolusDetailed(
@@ -1053,7 +1050,7 @@ fun InsulinHealthCard(
                 iob = rapidIOB,
                 deductIob = deductIobForBolus,
                 icRatioOverride = effectiveIcRatioOverride
-            ).total
+            ).takeIf { b -> b.hasValidParams }?.total
         }
         val calUnits = calG?.let {
             InsulinProcessor.getSuggestedBolusDetailed(
@@ -1067,7 +1064,7 @@ fun InsulinHealthCard(
                 iob = rapidIOB,
                 deductIob = deductIobForBolus,
                 icRatioOverride = effectiveIcRatioOverride
-            ).total
+            ).takeIf { b -> b.hasValidParams }?.total
         }
         rawUnits to calUnits
     }

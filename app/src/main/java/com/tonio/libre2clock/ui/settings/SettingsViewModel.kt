@@ -36,6 +36,7 @@ import com.tonio.libre2clock.util.EmergencyAlertDispatcher
 import com.tonio.libre2clock.util.EmergencyLocationManager
 import com.tonio.libre2clock.util.LogEvent
 import com.tonio.libre2clock.util.SectionPerfTelemetry
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -43,6 +44,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -245,19 +247,33 @@ class SettingsViewModel(
         ) { current, manualOffset, ranges, autoAdjust, autoRangeMode ->
             CurrentGlucoseInputs(current, manualOffset, ranges, autoAdjust, autoRangeMode)
         },
-        this.capillaryReadings // <-- CAMBIO CLAVE: Usa el flow filtrado
-    ) { inputs, capillaries ->
+        this.capillaryReadings,
+        this.sensorLogs,
+        preferenceManager.activeSensorSerialNumber
+    ) { inputs, capillaries, logs, activeSn ->
         inputs.current?.let {
+            val activeLogs = logs.filter { log -> !log.isDeleted }
+            val calcContext = GlucoseProcessor.buildContext(
+                autoRangeOffsetMode = inputs.autoRangeMode,
+                userRanges = inputs.ranges,
+                capillaryReadings = capillaries,
+                sensorLogs = activeLogs,
+                activeSensorSn = activeSn
+            )
             GlucoseProcessor.process(
                 measurement = it,
                 manualOffset = inputs.manualOffset,
                 userRanges = inputs.ranges,
                 autoAdjustEnabled = inputs.autoAdjust,
                 autoRangeOffsetMode = inputs.autoRangeMode,
-                capillaryReadings = capillaries
+                capillaryReadings = capillaries,
+                context = calcContext,
+                activeSensorSn = activeSn
             )
         }
-    }.stateIn(viewModelScope, sharingStrategy, null)
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, sharingStrategy, null)
 
     private data class RangeInsightsInput(
         val ranges: List<GlucoseOffsetRange>,
@@ -497,7 +513,7 @@ class SettingsViewModel(
         val zone = ZoneId.systemDefault()
         val localDateTime = LocalDateTime.of(date, LocalTime.of(hour.coerceIn(0, 23), minute.coerceIn(0, 59)))
         val targetEpochMs = localDateTime.atZone(zone).toInstant().toEpochMilli()
-        return repository.findSensorReadingForTimestamp(targetEpochMs) ?: currentGlucose.value
+        return repository.findSensorReadingForTimestamp(targetEpochMs)
     }
 
     // CORRECTO: Usa la lista completa (.first()) para encontrar el elemento y marcarlo como borrado

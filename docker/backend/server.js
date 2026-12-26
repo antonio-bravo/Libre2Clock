@@ -160,14 +160,16 @@ function mapDexcomTrend(trend) {
     case 'DoubleDown':
       return 1;
     default:
-      return 3;
+      return 0;
   }
 }
 
 function parseDexcomDate(dtStr) {
-  if (!dtStr) return Date.now();
-  const match = /Date\((\d+)/.exec(dtStr);
-  return match ? Number(match[1]) : Date.now();
+  if (!dtStr) return null;
+  const match = /Date\((-?\d+)/.exec(dtStr);
+  if (!match) return null;
+  const ms = Number(match[1]);
+  return Number.isFinite(ms) && ms > 0 ? ms : null;
 }
 
 // Healthcheck endpoint for Docker & Render.com (público, sin autenticación)
@@ -429,17 +431,20 @@ app.post('/api/dexcom/glucose', async (req, res) => {
     }
 
     const rawReadings = await response.json();
-    const normalized = (Array.isArray(rawReadings) ? rawReadings : []).map((r) => {
-      const epochMs = parseDexcomDate(r.WT || r.ST || r.DT);
-      return {
-        Value: r.Value,
-        ValueInMgPerDl: r.Value,
-        TrendArrow: mapDexcomTrend(r.Trend),
-        Timestamp: new Date(epochMs).toISOString(),
-        FactoryTimestamp: new Date(epochMs).toISOString(),
-        sort_epoch_ms: epochMs
-      };
-    });
+    const normalized = (Array.isArray(rawReadings) ? rawReadings : [])
+      .map((r) => {
+        const epochMs = parseDexcomDate(r.WT || r.ST || r.DT);
+        if (epochMs === null) return null;
+        return {
+          Value: r.Value,
+          ValueInMgPerDl: r.Value,
+          TrendArrow: mapDexcomTrend(r.Trend),
+          Timestamp: new Date(epochMs).toISOString(),
+          FactoryTimestamp: new Date(epochMs).toISOString(),
+          sort_epoch_ms: epochMs
+        };
+      })
+      .filter(Boolean);
 
     res.json({ readings: normalized });
   } catch (err) {
