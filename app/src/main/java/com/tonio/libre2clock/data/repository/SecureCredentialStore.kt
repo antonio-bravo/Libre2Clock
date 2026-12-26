@@ -18,6 +18,9 @@ class SecureCredentialStore(private val context: Context) {
         createEncryptedPrefs(context)
     }
 
+    /** Preferencias cifradas, o null si Keystore no está disponible. */
+    fun prefsOrNull(): SharedPreferences? = prefs
+
     private fun createEncryptedPrefs(context: Context): SharedPreferences? {
         return try {
             val masterKey = MasterKey.Builder(context)

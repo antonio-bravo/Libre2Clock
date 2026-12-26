@@ -3,7 +3,6 @@ package com.tonio.libre2clock.data.api
 import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Log
-import com.tonio.libre2clock.BuildConfig
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import com.tonio.libre2clock.data.model.LoginData
@@ -162,7 +161,8 @@ object LibreService {
     }
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
-        level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
+        // Nunca se registra el cuerpo: contiene credenciales y datos de salud
+        level = HttpLoggingInterceptor.Level.NONE
     }
 
     private val moshi = Moshi.Builder()

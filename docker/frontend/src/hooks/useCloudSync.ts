@@ -3,7 +3,6 @@ import { User } from 'firebase/auth';
 import {
   Bytes,
   collection,
-  deleteDoc,
   doc,
   documentId,
   getDoc,
@@ -17,6 +16,7 @@ import {
   runTransaction,
   setDoc,
   startAfter,
+  updateDoc,
   where,
   writeBatch,
   type Query,
@@ -50,6 +50,10 @@ import {
   saveCachedGlucose,
   wipeHistoryCacheDatabase
 } from '../lib/historyCache';
+
+// Mismos valores que CloudSyncManager.kt (Android)
+const INVITE_CODE_LENGTH = 12;
+const DEFAULT_INVITE_VALIDITY_MS = 30 * 24 * 60 * 60 * 1000;
 
 function normalizeGlucoseItem(item: GlucoseMeasurement): { key: string; ms: number; raw: number; norm: GlucoseMeasurement } {
   const ms = getMeasurementEpochMs(item);
@@ -581,10 +585,10 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       ? onSnapshot(
           collection(db, 'users', user.uid, 'followers'),
           (snap) => {
-            const items = snap.docs.map((d) => ({
-              uid: d.id,
-              ...(d.data() as Omit<FollowerInfo, 'uid'>)
-            }));
+            const items = snap.docs
+              .map((d) => ({ uid: d.id, ...(d.data() as Omit<FollowerInfo, 'uid'>) }))
+              // Los revocados (active: false) dejan de mostrarse, igual que en Android
+              .filter((f) => f.active !== false);
             setFollowers(items);
           },
           () => {}
@@ -858,6 +862,8 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
     const normalized = code.trim().toUpperCase();
     const inviteRef = doc(services.db, 'share_invites', normalized);
 
+    // Canje atómico: añade el uid a usedBy y da de alta al seguidor en la misma transacción.
+    // firestore.rules solo permite crear el seguidor si el código ya incluye ese uid.
     return runTransaction(services.db, async (tx) => {
       const snap = await tx.get(inviteRef);
       if (!snap.exists()) throw new Error('Código de invitación no encontrado');
@@ -870,7 +876,11 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
         active?: boolean;
         expiresAtMs?: number | null;
         multiUse?: boolean;
+        usedBy?: unknown;
       };
+      if (!Array.isArray(invite.usedBy)) {
+        throw new Error('Este código es antiguo y ya no se puede canjear. Pide uno nuevo al paciente.');
+      }
       if (invite.active === false) {
         throw new Error('Esta invitación ya no está activa');
       }
@@ -880,8 +890,19 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       if (invite.expiresAtMs && invite.expiresAtMs < Date.now()) {
         throw new Error('Este código de invitación ha caducado');
       }
+      const usedBy = invite.usedBy as string[];
+      if (usedBy.includes(activeUser.uid)) {
+        throw new Error('Ya tienes acceso a este paciente con este código');
+      }
 
+      const now = Date.now();
       const followerRef = doc(services.db, 'users', invite.ownerUid, 'followers', activeUser.uid);
+      tx.update(inviteRef, {
+        usedBy: [...usedBy, activeUser.uid],
+        isUsed: true,
+        usedByUid: activeUser.uid,
+        usedAtMs: now
+      });
       tx.set(
         followerRef,
         {
@@ -894,22 +915,12 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
             (invite.multiUse ? 'Contenedor Web (Solo Lectura)' : 'Seguidor Web'),
           label: invite.label || 'Contenedor Web',
           active: true,
-          addedAt: Date.now(),
-          createdAtMs: Date.now()
+          addedAt: now,
+          createdAtMs: now,
+          inviteCode: normalized
         },
         { merge: true }
       );
-      if (!invite.multiUse) {
-        tx.set(
-          inviteRef,
-          {
-            isUsed: true,
-            usedByUid: activeUser.uid,
-            usedAtMs: Date.now()
-          },
-          { merge: true }
-        );
-      }
 
       return {
         patientUid: invite.ownerUid,
@@ -925,18 +936,26 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
       throw new Error('No autorizado para generar invitaciones');
     }
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const random = new Uint32Array(INVITE_CODE_LENGTH);
+    crypto.getRandomValues(random);
     let code = '';
-    for (let i = 0; i < 6; i++) {
-      code += chars[Math.floor(Math.random() * chars.length)];
+    for (let i = 0; i < INVITE_CODE_LENGTH; i++) {
+      code += chars[random[i] % chars.length];
     }
+    const now = Date.now();
     await setDoc(doc(services.db, 'share_invites', code), {
       code,
       ownerUid: user.uid,
       patientId,
       patientName: settings.patientName || user.displayName || 'Paciente',
-      createdAtMs: Date.now(),
+      label: settings.patientName || user.displayName || 'Contenedor Web',
+      createdAtMs: now,
+      // firestore.rules exige caducidad obligatoria
+      expiresAtMs: now + DEFAULT_INVITE_VALIDITY_MS,
       isUsed: false,
-      multiUse
+      active: true,
+      multiUse,
+      usedBy: []
     });
     return code;
   };
@@ -944,13 +963,20 @@ export function useCloudSync(user: User | null, patientId: string, ownerUidOverr
   const revokeFollower = async (followerUid: string) => {
     const services = getFirebaseServices();
     if (!services || !user || ownerUidOverride) return;
-    await deleteDoc(doc(services.db, 'users', user.uid, 'followers', followerUid));
+    // Mismo comportamiento que Android: marcar como inactivo (no borrar el documento)
+    await updateDoc(doc(services.db, 'users', user.uid, 'followers', followerUid), { active: false });
   };
 
   const deleteShareInvite = async (code: string) => {
     const services = getFirebaseServices();
     if (!services || !user || ownerUidOverride) return;
-    await deleteDoc(doc(services.db, 'share_invites', code));
+    // Borrar el código revoca también a los seguidores que se dieron de alta con él
+    const followersColl = collection(services.db, 'users', user.uid, 'followers');
+    const snap = await getDocs(query(followersColl, where('inviteCode', '==', code)));
+    const batch = writeBatch(services.db);
+    snap.docs.forEach((d) => batch.update(d.ref, { active: false }));
+    batch.delete(doc(services.db, 'share_invites', code));
+    await batch.commit();
   };
 
   const restoreBackupPayload = async (payload: Record<string, unknown>) => {

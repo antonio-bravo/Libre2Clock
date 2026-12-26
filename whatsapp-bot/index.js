@@ -1,4 +1,5 @@
 const path = require('path');
+const crypto = require('crypto');
 const express = require('express');
 const { Client, LocalAuth } = require('whatsapp-web.js');
 const qrcodeTerminal = require('qrcode-terminal');
@@ -11,9 +12,80 @@ process.env.PUPPETEER_CACHE_DIR = cacheDir;
 const puppeteer = require('puppeteer');
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '50kb' }));
 
 const PORT = process.env.PORT || 3000;
+
+// ==========================================
+// SEGURIDAD
+// ==========================================
+
+// Secreto compartido que la app Libre2Clock envía en la cabecera X-Libre2Clock-Secret.
+// Configúralo como variable de entorno en Render. Si no está definido se genera uno
+// aleatorio en cada arranque (se muestra en los logs) y el webhook queda cerrado.
+const SOS_WEBHOOK_SECRET = process.env.SOS_WEBHOOK_SECRET || crypto.randomBytes(24).toString('hex');
+if (!process.env.SOS_WEBHOOK_SECRET) {
+    console.warn('\n⚠️ SOS_WEBHOOK_SECRET no está definido. Se ha generado uno temporal para este arranque:');
+    console.warn(`   ${SOS_WEBHOOK_SECRET}`);
+    console.warn('   Cópialo en la app (Ajustes ➔ Contactos y Alertas SOS ➔ Secreto del webhook) o define la variable en Render.\n');
+}
+
+// Contraseña para ver el QR y la lista de grupos (HTTP Basic, usuario "admin").
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || crypto.randomBytes(16).toString('hex');
+if (!process.env.ADMIN_PASSWORD) {
+    console.warn('\n⚠️ ADMIN_PASSWORD no está definido. Contraseña temporal de la página de vinculación (usuario "admin"):');
+    console.warn(`   ${ADMIN_PASSWORD}\n`);
+}
+
+function safeEqual(a, b) {
+    const ha = crypto.createHash('sha256').update(String(a || ''), 'utf8').digest();
+    const hb = crypto.createHash('sha256').update(String(b || ''), 'utf8').digest();
+    return crypto.timingSafeEqual(ha, hb);
+}
+
+function requireAdmin(req, res, next) {
+    const header = req.headers.authorization || '';
+    if (header.startsWith('Basic ')) {
+        const decoded = Buffer.from(header.slice(6), 'base64').toString('utf8');
+        const sep = decoded.indexOf(':');
+        const user = sep >= 0 ? decoded.slice(0, sep) : decoded;
+        const pass = sep >= 0 ? decoded.slice(sep + 1) : '';
+        if (user === 'admin' && safeEqual(pass, ADMIN_PASSWORD)) return next();
+    }
+    res.setHeader('WWW-Authenticate', 'Basic realm="Libre2Clock Bot", charset="UTF-8"');
+    return res.status(401).send('Autenticación requerida');
+}
+
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+// Límite simple por IP para el webhook (30 peticiones por minuto)
+const webhookHits = new Map();
+function webhookRateLimit(req, res, next) {
+    const ip = req.ip || 'unknown';
+    const now = Date.now();
+    const entry = webhookHits.get(ip);
+    if (!entry || now - entry.start > 60000) {
+        webhookHits.set(ip, { start: now, count: 1 });
+        return next();
+    }
+    entry.count += 1;
+    if (entry.count > 30) {
+        return res.status(429).json({ error: 'Demasiadas peticiones, espera un minuto.' });
+    }
+    return next();
+}
+
+// Solo se admiten IDs de grupo o de chat de WhatsApp como destino
+function isValidTargetId(value) {
+    return /^\d{5,25}@g\.us$/.test(value) || /^\d{5,20}(@s\.whatsapp\.net)?$/.test(value);
+}
 
 let latestQR = null;
 
@@ -52,7 +124,7 @@ client.on('ready', () => {
 });
 
 // Endpoint API JSON para listar grupos
-app.get('/api/groups', async (req, res) => {
+app.get('/api/groups', requireAdmin, async (req, res) => {
     if (!client.info) {
         return res.status(503).json({ error: 'WhatsApp no está conectado aún' });
     }
@@ -72,17 +144,18 @@ app.get('/api/groups', async (req, res) => {
 });
 
 // Health Check & Página Web con Estado, Código QR y Lista de Grupos
-app.get(['/', '/qr', '/groups', '/health'], async (req, res) => {
-    // Petición API JSON si solicitan /health
-    if (req.path === '/health') {
-        return res.status(200).json({
-            status: 'ok',
-            service: 'Libre2Clock WhatsApp Webhook Bot',
-            connected: !latestQR && !!client.info,
-            uptime: process.uptime(),
-            timestamp: new Date().toISOString()
-        });
-    }
+app.get('/health', (req, res) => {
+    return res.status(200).json({
+        status: 'ok',
+        service: 'Libre2Clock WhatsApp Webhook Bot',
+        connected: !latestQR && !!client.info,
+        uptime: process.uptime(),
+        timestamp: new Date().toISOString()
+    });
+});
+
+// Página Web con Estado, Código QR y Lista de Grupos (requiere usuario "admin" + ADMIN_PASSWORD)
+app.get(['/', '/qr', '/groups'], requireAdmin, async (req, res) => {
 
     // Si ya está conectado y listo -> Mostrar lista de grupos
     if (!latestQR && client.info) {
@@ -104,8 +177,8 @@ app.get(['/', '/qr', '/groups', '/health'], async (req, res) => {
                         <div style="display: flex; flex-direction: column; gap: 10px;">
                             ${groups.map(g => `
                                 <div style="background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 8px; padding: 12px;">
-                                    <div style="font-weight: bold; font-size: 15px; color: #212529;">👥 ${g.name}</div>
-                                    <div style="font-family: monospace; font-size: 13px; color: #1e88e5; word-break: break-all; margin-top: 4px;">${g.id._serialized}</div>
+                                    <div style="font-weight: bold; font-size: 15px; color: #212529;">👥 ${escapeHtml(g.name)}</div>
+                                    <div style="font-family: monospace; font-size: 13px; color: #1e88e5; word-break: break-all; margin-top: 4px;">${escapeHtml(g.id._serialized)}</div>
                                 </div>
                             `).join('')}
                         </div>
@@ -113,7 +186,7 @@ app.get(['/', '/qr', '/groups', '/health'], async (req, res) => {
                 `;
             }
         } catch (e) {
-            groupsHtml = `<p style="color: red;">Error al obtener grupos: ${e.message}</p>`;
+            groupsHtml = `<p style="color: red;">Error al obtener grupos: ${escapeHtml(e.message)}</p>`;
         }
 
         return res.send(`
@@ -224,11 +297,20 @@ client.on('message', async (msg) => {
     }
 });
 
-// Endpoint Webhook que recibe las alertas SOS enviadas desde la app Libre2Clock
-app.post(['/', '/sos-webhook'], async (req, res) => {
+// Endpoint Webhook que recibe las alertas SOS enviadas desde la app Libre2Clock.
+// Requiere la cabecera X-Libre2Clock-Secret con el valor de SOS_WEBHOOK_SECRET.
+app.post(['/', '/sos-webhook'], webhookRateLimit, async (req, res) => {
     try {
-        const { message, glucose, group_id, contacts } = req.body;
-        console.log(`\n⚠️ [SOS] Alerta recibida para glucosa ${glucose} mg/dL`);
+        const providedSecret = req.get('X-Libre2Clock-Secret');
+        if (!providedSecret || !safeEqual(providedSecret, SOS_WEBHOOK_SECRET)) {
+            console.warn('🚫 [SOS] Petición rechazada: secreto del webhook ausente o incorrecto.');
+            return res.status(401).json({ error: 'No autorizado: secreto del webhook inválido.' });
+        }
+
+        const { message, group_id, contacts } = req.body;
+        if (typeof message !== 'string' || message.trim() === '' || message.length > 4000) {
+            return res.status(400).json({ error: 'El campo message es obligatorio (máx. 4000 caracteres).' });
+        }
 
         // Determinar a qué grupo/chat enviar la alerta:
         // 1. group_id pasado directamente en el JSON desde Libre2Clock
@@ -243,23 +325,30 @@ app.post(['/', '/sos-webhook'], async (req, res) => {
             }
         }
 
-        if (!targetId) {
+        if (typeof targetId !== 'string' || targetId.trim() === '') {
             console.error('❌ Error: No se proporcionó un ID de grupo de WhatsApp (group_id).');
             return res.status(400).json({
                 error: 'Falta el ID del grupo de WhatsApp. Configúralo en el contacto dentro de Libre2Clock.'
             });
         }
 
-        console.log(`📤 Enviando mensaje SOS al ID de WhatsApp: ${targetId}`);
+        targetId = targetId.trim();
+        if (!isValidTargetId(targetId)) {
+            return res.status(400).json({ error: 'El ID de grupo de WhatsApp no tiene un formato válido.' });
+        }
+
+        if (!client.info) {
+            return res.status(503).json({ error: 'WhatsApp no está conectado todavía.' });
+        }
 
         // Enviar el mensaje personalizado de la app directamente
-        await client.sendMessage(targetId.trim(), message);
+        await client.sendMessage(targetId, message);
 
-        console.log(`✅ ¡Mensaje SOS entregado con éxito a ${targetId}!`);
+        console.log('✅ ¡Mensaje SOS entregado con éxito!');
         res.json({ success: true, delivered_to: targetId });
     } catch (error) {
         console.error('❌ Error al enviar mensaje SOS por WhatsApp:', error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: 'Error interno al enviar el mensaje.' });
     }
 });
 

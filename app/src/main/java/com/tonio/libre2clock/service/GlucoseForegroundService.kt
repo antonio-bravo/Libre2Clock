@@ -451,7 +451,7 @@ class GlucoseForegroundService : Service() {
             description = "Notifications for glucose tests and alerts"
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 500, 200, 500)
-            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
         }
         notificationManager.createNotificationChannel(alertChannel)
     }
@@ -468,8 +468,20 @@ class GlucoseForegroundService : Service() {
             .setContentIntent(pendingIntent)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersionOf(CHANNEL_ID))
             .build()
     }
+
+    /**
+     * Versión pública (pantalla de bloqueo) de una notificación: nunca incluye el valor de glucosa.
+     */
+    private fun publicVersionOf(channelId: String): Notification =
+        NotificationCompat.Builder(this, channelId)
+            .setContentTitle(getString(com.tonio.libre2clock.R.string.notification_public_title))
+            .setContentText(getString(com.tonio.libre2clock.R.string.notification_public_text))
+            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .build()
 
     @Volatile
     private var currentGlucoseUnit: com.tonio.libre2clock.data.model.GlucoseUnit = com.tonio.libre2clock.data.model.GlucoseUnit.MG_DL
@@ -551,7 +563,8 @@ class GlucoseForegroundService : Service() {
                     .setSmallIcon(android.R.drawable.stat_notify_sync)
                     .setPriority(NotificationCompat.PRIORITY_HIGH)
                     .setCategory(NotificationCompat.CATEGORY_ALARM)
-                    .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                    .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                    .setPublicVersion(publicVersionOf(ALERT_CHANNEL_ID))
                     .setDefaults(NotificationCompat.DEFAULT_ALL)
                     .setStyle(NotificationCompat.BigTextStyle().setBigContentTitle(styledTitle).bigText(styledTitle))
                     .setVibrate(longArrayOf(0, 500, 200, 500))
@@ -566,7 +579,8 @@ class GlucoseForegroundService : Service() {
                     .setSmallIcon(android.R.drawable.stat_notify_sync)
                     .setPriority(NotificationCompat.PRIORITY_HIGH)
                     .setCategory(NotificationCompat.CATEGORY_ALARM)
-                    .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                    .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                    .setPublicVersion(publicVersionOf(ALERT_CHANNEL_ID))
                     .setDefaults(NotificationCompat.DEFAULT_ALL)
                     .setVibrate(longArrayOf(0, 500, 200, 500))
                     .setOngoing(false)
@@ -722,7 +736,8 @@ class GlucoseForegroundService : Service() {
                         eventLogger.log(
                             LogLevel.WARNING,
                             "EmergencySOS",
-                            "Alerta SOS despachada para glucosa $glucoseValue mg/dL (${if (emergencyConfig.useCalibratedValue) "Calibrada" else "Raw"}) a $dispatchedCount envíos de contactos."
+                            // Sin el valor de glucosa: el log de eventos no debe acumular datos de salud
+                            "Alerta SOS despachada (${if (emergencyConfig.useCalibratedValue) "Calibrada" else "Raw"}) a $dispatchedCount envíos de contactos."
                         )
                     }
                 }
@@ -785,7 +800,8 @@ class GlucoseForegroundService : Service() {
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersionOf(ALERT_CHANNEL_ID))
             .setStyle(NotificationCompat.BigTextStyle().setBigContentTitle(styledTitle).bigText(styledTitle))
             .setOngoing(false)
             .setAutoCancel(false)
@@ -885,7 +901,8 @@ class GlucoseForegroundService : Service() {
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersionOf(ALERT_CHANNEL_ID))
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setStyle(NotificationCompat.BigTextStyle().setBigContentTitle(styledTitle).bigText("$alarmText\n$plainTitle"))
             .setVibrate(longArrayOf(0, 500, 200, 500))
@@ -935,7 +952,8 @@ class GlucoseForegroundService : Service() {
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersionOf(ALERT_CHANNEL_ID))
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setStyle(NotificationCompat.BigTextStyle().setBigContentTitle(styledTitle).bigText("$alarmText\n$plainTitle"))
             .setVibrate(longArrayOf(0, 500, 200, 500))
@@ -1011,7 +1029,8 @@ class GlucoseForegroundService : Service() {
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersionOf(ALERT_CHANNEL_ID))
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setStyle(NotificationCompat.BigTextStyle().setBigContentTitle(titleText).bigText(contentText))
             .setVibrate(longArrayOf(0, 500, 200, 500))

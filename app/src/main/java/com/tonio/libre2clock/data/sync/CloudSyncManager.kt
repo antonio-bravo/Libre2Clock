@@ -940,9 +940,8 @@ class CloudSyncManager(
 
     private fun generateRandomCode(): String {
         val chars = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
-        val part1 = (1..3).map { chars.random() }.joinToString("")
-        val part2 = (1..3).map { chars.random() }.joinToString("")
-        return "$part1-$part2"
+        val random = java.security.SecureRandom()
+        return (1..INVITE_CODE_LENGTH).map { chars[random.nextInt(chars.length)] }.joinToString("")
     }
 
     suspend fun generateShareInvite(
@@ -954,6 +953,12 @@ class CloudSyncManager(
             val user = authManager.user.value ?: throw Exception("Debes haber iniciado sesión con Google para compartir datos.")
             val patientId = preferenceManager.patientId.first() ?: throw Exception("ID de paciente no encontrado. Inicia sesión en LibreLinkUp primero.")
 
+            val now = System.currentTimeMillis()
+            // firestore.rules exige caducidad obligatoria (y como máximo un año)
+            val expiry = expiresAtMs ?: (now + DEFAULT_INVITE_VALIDITY_MS)
+            if (expiry <= now) throw Exception("La fecha de caducidad del código debe ser futura.")
+            if (expiry > now + MAX_INVITE_VALIDITY_MS) throw Exception("La caducidad del código no puede superar un año.")
+
             val code = generateRandomCode()
 
             val invite = ShareInvite(
@@ -961,15 +966,16 @@ class CloudSyncManager(
                 ownerUid = user.uid,
                 patientId = patientId,
                 label = label.ifBlank { "Invitado" },
-                createdAtMs = System.currentTimeMillis(),
-                expiresAtMs = expiresAtMs,
+                createdAtMs = now,
+                expiresAtMs = expiry,
                 isUsed = false,
                 active = true,
-                multiUse = multiUse
+                multiUse = multiUse,
+                usedBy = emptyList()
             )
 
             firestore.collection("share_invites").document(code).set(invite).await()
-            log("🔑 Invitación generada exitosamente: $code para '$label'")
+            log("🔑 Invitación generada exitosamente para '$label'")
             Result.success(invite)
         } catch (e: Exception) {
             Log.e("CloudSync", "Error generating share invite", e)
@@ -989,40 +995,61 @@ class CloudSyncManager(
             }
             val followerUid = authResult.getOrThrow()
 
-            val inviteDoc = firestore.collection("share_invites").document(normalizedCode).get().await()
-            if (!inviteDoc.exists()) {
-                throw Exception("El código introducido no existe o ha sido eliminado.")
-            }
+            val inviteRef = firestore.collection("share_invites").document(normalizedCode)
 
-            val invite = inviteDoc.toObject(ShareInvite::class.java)
-                ?: throw Exception("Error al procesar los datos de la invitación.")
+            // Canje atómico: añade el uid a usedBy y da de alta al seguidor en la misma transacción.
+            // firestore.rules solo permite crear el seguidor si el código ya incluye ese uid.
+            val invite = firestore.runTransaction { tx ->
+                val inviteDoc = tx.get(inviteRef)
+                if (!inviteDoc.exists()) {
+                    throw Exception("El código introducido no existe o ha sido eliminado.")
+                }
+                if (!inviteDoc.contains("usedBy")) {
+                    throw Exception("Este código es antiguo y ya no se puede canjear. Pide uno nuevo al paciente.")
+                }
 
-            if (!invite.active) {
-                throw Exception("Esta invitación ya no está activa.")
-            }
-            if (invite.isUsed && !invite.multiUse) {
-                throw Exception("Este código ya ha sido canjeado.")
-            }
-            if (invite.expiresAtMs != null && invite.expiresAtMs < System.currentTimeMillis()) {
-                throw Exception("Este código de invitación ha caducado.")
-            }
+                val current = inviteDoc.toObject(ShareInvite::class.java)
+                    ?: throw Exception("Error al procesar los datos de la invitación.")
 
-            // Marcar código como usado solo si no es multiuso
-            if (!invite.multiUse) {
-                inviteDoc.reference.update("isUsed", true).await()
-            }
+                if (!current.active) {
+                    throw Exception("Esta invitación ya no está activa.")
+                }
+                if (current.isUsed && !current.multiUse) {
+                    throw Exception("Este código ya ha sido canjeado.")
+                }
+                if (current.expiresAtMs != null && current.expiresAtMs < System.currentTimeMillis()) {
+                    throw Exception("Este código de invitación ha caducado.")
+                }
+                if (followerUid in current.usedBy) {
+                    throw Exception("Ya tienes acceso a este paciente con este código.")
+                }
 
-            // Registrar al seguidor en la lista del paciente
-            val followerInfo = FollowerInfo(
-                followerUid = followerUid,
-                label = invite.label,
-                active = true,
-                createdAtMs = System.currentTimeMillis(),
-                expiresAtMs = invite.expiresAtMs
-            )
-            firestore.collection("users").document(invite.ownerUid)
-                .collection("followers").document(followerUid)
-                .set(followerInfo).await()
+                val now = System.currentTimeMillis()
+                val followerRef = firestore.collection("users").document(current.ownerUid)
+                    .collection("followers").document(followerUid)
+
+                tx.update(
+                    inviteRef,
+                    mapOf(
+                        "usedBy" to (current.usedBy + followerUid),
+                        "isUsed" to true,
+                        "usedByUid" to followerUid,
+                        "usedAtMs" to now
+                    )
+                )
+                tx.set(
+                    followerRef,
+                    FollowerInfo(
+                        followerUid = followerUid,
+                        label = current.label,
+                        active = true,
+                        createdAtMs = now,
+                        expiresAtMs = current.expiresAtMs,
+                        inviteCode = normalizedCode
+                    )
+                )
+                current
+            }.await()
 
             // Crear el paciente seguido en local
             val followedPatient = FollowedPatient(
@@ -1035,12 +1062,18 @@ class CloudSyncManager(
             preferenceManager.addFollowedPatient(followedPatient)
             startFollowerSync()
 
-            log("✅ Código $normalizedCode canjeado con éxito. Siguiendo a '${followedPatient.label}'")
+            log("✅ Código canjeado con éxito. Siguiendo a '${followedPatient.label}'")
             Result.success(followedPatient)
         } catch (e: Exception) {
             Log.e("CloudSync", "Error redeeming share invite", e)
             Result.failure(e)
         }
+    }
+
+    companion object {
+        const val INVITE_CODE_LENGTH = 12
+        const val DEFAULT_INVITE_VALIDITY_MS = 30L * 24 * 60 * 60 * 1000
+        const val MAX_INVITE_VALIDITY_MS = 365L * 24 * 60 * 60 * 1000
     }
 
     fun getFollowers(): Flow<List<FollowerInfo>> = callbackFlow {

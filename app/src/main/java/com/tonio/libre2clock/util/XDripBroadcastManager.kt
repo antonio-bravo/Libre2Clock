@@ -20,6 +20,9 @@ object XDripBroadcastManager {
     private const val EXTRA_RAW = "com.eveningoutpost.dexdrip.Extras.Raw"
     private const val EXTRA_SOURCE = "com.eveningoutpost.dexdrip.Extras.Source"
 
+    // Permiso que deben tener los receptores (xDrip+, AndroidAPS) para recibir el broadcast
+    private const val PERMISSION_CGM_DATA = "com.eveningoutpost.dexdrip.permissions.CGM_DATA"
+
     fun sendBroadcast(context: Context, measurement: GlucoseMeasurement, useCalibrated: Boolean = true) {
         try {
             val evalVal = if (useCalibrated && measurement.calibratedValue > 0) {
@@ -40,7 +43,7 @@ object XDripBroadcastManager {
                 putExtra(EXTRA_SOURCE, "Libre2Clock")
             }
 
-            context.sendBroadcast(intent)
+            context.sendBroadcast(intent, PERMISSION_CGM_DATA)
 
             // Secondary broadcast for legacy xDrip consumers
             val legacyIntent = Intent(ACTION_XDRIP_ESTIMATE).apply {
@@ -50,8 +53,8 @@ object XDripBroadcastManager {
                 putExtra(EXTRA_RAW, measurement.value.toDouble())
             }
 
-            context.sendBroadcast(legacyIntent)
-            Log.i(TAG, "Sent xDrip+ local broadcast for glucose $evalVal mg/dL ($slopeName)")
+            context.sendBroadcast(legacyIntent, PERMISSION_CGM_DATA)
+            Log.i(TAG, "Sent xDrip+ local broadcast ($slopeName)")
         } catch (e: Exception) {
             Log.e(TAG, "Error sending xDrip+ local broadcast", e)
         }

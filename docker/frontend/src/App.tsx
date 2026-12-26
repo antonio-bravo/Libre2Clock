@@ -27,6 +27,7 @@ import { getFirebaseServices, isFirebaseConfigured } from './lib/firebase';
 import { useCloudSync } from './hooks/useCloudSync';
 import {
   DirectSourceSession,
+  apiHeaders,
   fetchDexcomGlucose,
   fetchLibreGraph,
   loadDirectSourceSession,
@@ -105,9 +106,19 @@ export function App() {
     return saved === 'MG_DL' || saved === 'MMOL_L' ? saved : null;
   });
   const [sosConfig, setSosConfig] = useState<SosConfig>(() => {
+    // sessionStorage: el token de Telegram solo vive mientras la pestaña está abierta.
+    // Si había una config antigua en localStorage, se migra una vez y se borra de allí.
     try {
-      const saved = localStorage.getItem('libre2clock_sos_config');
-      return saved ? { ...DEFAULT_SOS, ...JSON.parse(saved) } : DEFAULT_SOS;
+      const saved = sessionStorage.getItem('libre2clock_sos_config');
+      if (saved) return { ...DEFAULT_SOS, ...JSON.parse(saved) };
+      const legacy = localStorage.getItem('libre2clock_sos_config');
+      if (legacy) {
+        const migrated = { ...DEFAULT_SOS, ...JSON.parse(legacy) };
+        sessionStorage.setItem('libre2clock_sos_config', JSON.stringify(migrated));
+        localStorage.removeItem('libre2clock_sos_config');
+        return migrated;
+      }
+      return DEFAULT_SOS;
     } catch {
       return DEFAULT_SOS;
     }
@@ -307,6 +318,12 @@ export function App() {
     localStorage.removeItem('libre2clock_patient_id');
     saveDirectSourceSession(null);
     setDirectSource(null);
+    // El token de Telegram y el webhook no deben sobrevivir a la sesión
+    sessionStorage.removeItem('libre2clock_sos_config');
+    sessionStorage.removeItem('libre2clock_sos_last_sent');
+    localStorage.removeItem('libre2clock_sos_config');
+    localStorage.removeItem('libre2clock_sos_last_sent');
+    setSosConfig(DEFAULT_SOS);
     setFollowOwnerUid(undefined);
     setPatientId('default');
   };
@@ -334,30 +351,35 @@ export function App() {
 
   // Automatic SOS Alert Monitor
   useEffect(() => {
+    if (!user) return;
     if (!sosConfig.enabled || !latestCal || latestCal > sosConfig.thresholdMgDl) return;
     if (!sosConfig.telegramBotToken && !sosConfig.webhookUrl) return;
 
-    const lastSent = Number(localStorage.getItem('libre2clock_sos_last_sent') || '0');
+    const lastSent = Number(sessionStorage.getItem('libre2clock_sos_last_sent') || '0');
     const cooldownMs = Math.max(5, sosConfig.cooldownMinutes) * 60000;
     if (Date.now() - lastSent < cooldownMs) return;
 
-    localStorage.setItem('libre2clock_sos_last_sent', String(Date.now()));
+    sessionStorage.setItem('libre2clock_sos_last_sent', String(Date.now()));
 
-    const sendAlert = (mapsLink?: string) => {
+    const sendAlert = async (mapsLink?: string) => {
       const locLine = mapsLink ? `\n📍 Ubicación: ${mapsLink}` : '';
-      fetch('/api/sos/dispatch', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: `🚨 <b>ALERTA SOS HIPOGLUCEMIA</b>\nGlucosa actual: <b>${latestCal} mg/dL</b> (Sensor: ${latestRaw} mg/dL)\nUmbral configurado: ${sosConfig.thresholdMgDl} mg/dL${locLine}`,
-          glucoseRaw: latestRaw,
-          glucoseCalibrated: latestCal,
-          threshold: sosConfig.thresholdMgDl,
-          telegramBotToken: sosConfig.telegramBotToken,
-          telegramChatId: sosConfig.telegramChatId,
-          webhookUrl: sosConfig.webhookUrl
-        })
-      }).catch((err) => console.warn('[SOS Auto Dispatch Error]', err));
+      try {
+        await fetch('/api/sos/dispatch', {
+          method: 'POST',
+          headers: await apiHeaders(),
+          body: JSON.stringify({
+            message: `🚨 <b>ALERTA SOS HIPOGLUCEMIA</b>\nGlucosa actual: <b>${latestCal} mg/dL</b> (Sensor: ${latestRaw} mg/dL)\nUmbral configurado: ${sosConfig.thresholdMgDl} mg/dL${locLine}`,
+            glucoseRaw: latestRaw,
+            glucoseCalibrated: latestCal,
+            threshold: sosConfig.thresholdMgDl,
+            telegramBotToken: sosConfig.telegramBotToken,
+            telegramChatId: sosConfig.telegramChatId,
+            webhookUrl: sosConfig.webhookUrl
+          })
+        });
+      } catch (err) {
+        console.warn('[SOS Auto Dispatch Error]', err);
+      }
     };
 
     if (sosConfig.includeLocation && 'geolocation' in navigator) {
@@ -369,7 +391,7 @@ export function App() {
     } else {
       sendAlert();
     }
-  }, [latestCal, latestRaw, sosConfig]);
+  }, [user, latestCal, latestRaw, sosConfig]);
 
   // Browser Sound & Voice (TTS) Alarm Monitor
   useEffect(() => {
@@ -795,7 +817,7 @@ export function App() {
                   onSaveCloudSettings={saveCloudSettings}
                   onSaveSosConfig={(next) => {
                     setSosConfig(next);
-                    localStorage.setItem('libre2clock_sos_config', JSON.stringify(next));
+                    sessionStorage.setItem('libre2clock_sos_config', JSON.stringify(next));
                   }}
                   onSaveVoiceConfig={(next) => {
                     setVoiceConfig(next);

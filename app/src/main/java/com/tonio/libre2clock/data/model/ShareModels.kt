@@ -20,7 +20,9 @@ data class ShareInvite(
     @PropertyName("expiresAtMs") val expiresAtMs: Long? = null,
     @get:PropertyName("isUsed") @set:PropertyName("isUsed") var isUsed: Boolean = false,
     @get:PropertyName("active") @set:PropertyName("active") var active: Boolean = true,
-    @get:PropertyName("multiUse") @set:PropertyName("multiUse") var multiUse: Boolean = false
+    @get:PropertyName("multiUse") @set:PropertyName("multiUse") var multiUse: Boolean = false,
+    // UIDs de los seguidores que ya han canjeado el código (lo exige firestore.rules)
+    @PropertyName("usedBy") val usedBy: List<String> = emptyList()
 )
 
 @Keep
@@ -30,7 +32,9 @@ data class FollowerInfo(
     @PropertyName("label") val label: String = "",
     @get:PropertyName("active") @set:PropertyName("active") var active: Boolean = true,
     @PropertyName("createdAtMs") val createdAtMs: Long = System.currentTimeMillis(),
-    @PropertyName("expiresAtMs") val expiresAtMs: Long? = null
+    @PropertyName("expiresAtMs") val expiresAtMs: Long? = null,
+    // Código de invitación con el que se dio de alta (permite revocar al borrar el código)
+    @PropertyName("inviteCode") val inviteCode: String = ""
 )
 
 @Keep

@@ -26,12 +26,30 @@ docker compose up -d --build
 
 Accede en `http://IP-DE-TU-NAS:3000`.
 
+> [!WARNING]
+> **NAS: usa HTTPS.** El token de sesión de Firebase y los datos de salud viajan en cada petición. Si expones el contenedor fuera de la red local, ponlo detrás de un proxy inverso con TLS (Caddy, Traefik, Nginx + Let's Encrypt) y no publiques el puerto 3000 directamente. El puerto 3000 en HTTP plano solo es aceptable dentro de la LAN.
+
+### Variables de entorno del proxy (`/api/*`)
+
+| Variable | Por defecto | Para qué sirve |
+| :--- | :--- | :--- |
+| `FIREBASE_PROJECT_ID` | `VITE_FIREBASE_PROJECT_ID` o `libre2clock` | Proyecto(s) de Firebase cuyos ID token se aceptan (separados por comas) |
+| `ALLOWED_ORIGINS` | vacío | Orígenes extra permitidos para llamar a `/api` (separados por comas). Vacío = solo mismo origen |
+| `TRUST_PROXY` | `1` | Saltos de proxy inverso de confianza para que los límites de peticiones vean la IP real. **Pon `TRUST_PROXY=0` si accedes al puerto 3000 directamente** (sin proxy inverso) |
+
+Todas las rutas `/api/*` (salvo `/api/health`) exigen ahora un ID token de Firebase válido en la cabecera `Authorization: Bearer …`, rechazan las sesiones anónimas (el modo seguidor no puede usar el proxy) y tienen límite de peticiones (login 10/min, API 120/min, SOS 20/min).
+
 ## 3. Despliegue gratuito en Render.com
 
 1. Sube este repositorio a GitHub.
 2. En Render.com elige **New → Blueprint** (o **Web Service → Docker** con Root Directory = `docker`).
 3. Añade las variables de entorno `VITE_FIREBASE_API_KEY` y `VITE_FIREBASE_APP_ID` (o configúralas desde el icono de engranaje en la web).
 4. Render usará `/api/health` para comprobar que el contenedor está sano.
+5. Si el frontend se sirve desde un dominio distinto al del proxy, añade `ALLOWED_ORIGINS=https://tu-dominio` en las variables de entorno. En Render, deja `TRUST_PROXY` en su valor por defecto (`1`).
+
+## Reglas de Firestore
+
+La web y la app Android comparten las reglas de [`../firestore.rules`](../firestore.rules). Despliégalas en la consola de Firebase (ver [`../firebase.md`](../firebase.md)) junto con esta versión.
 
 ## Funcionalidades incluidas (Fase 1)
 

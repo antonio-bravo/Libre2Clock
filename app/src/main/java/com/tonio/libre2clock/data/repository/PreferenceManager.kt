@@ -60,6 +60,9 @@ class PreferenceManager(private val context: Context) {
         encodeDefaults = true
     }
 
+    // Secretos (tokens, claves de API, contactos SOS): almacén cifrado con respaldo en DataStore
+    private val secretStore = SecretStore(context)
+
     companion object {
         private const val HISTORY_BACKUP_REQUEST_INTERVAL_MS = 24L * 60L * 60L * 1000L
         private const val HISTORY_BACKUP_DIR = "backup"
@@ -69,6 +72,13 @@ class PreferenceManager(private val context: Context) {
         private const val DEFAULT_HISTORY_RETENTION_DAYS = 90
         private const val MIN_HISTORY_RETENTION_DAYS = 30
         private const val MAX_HISTORY_RETENTION_DAYS = 365
+
+        // Nombres de los secretos en el almacén cifrado
+        private const val SECRET_AUTH_TOKEN = "auth_token"
+        private const val SECRET_NIGHTSCOUT_API_SECRET = "nightscout_api_secret"
+        private const val SECRET_EMERGENCY_TELEGRAM_TOKEN = "emergency_telegram_bot_token"
+        private const val SECRET_EMERGENCY_WEBHOOK = "emergency_custom_webhook_secret"
+        private const val SECRET_EMERGENCY_CONTACTS = "emergency_contacts"
     }
 
     // --- Keys ---
@@ -130,6 +140,7 @@ class PreferenceManager(private val context: Context) {
     private val EMERGENCY_END_TIME_KEY = stringPreferencesKey("emergency_end_time")
     private val EMERGENCY_TELEGRAM_BOT_TOKEN_KEY = stringPreferencesKey("emergency_telegram_bot_token")
     private val EMERGENCY_CUSTOM_WEBHOOK_URL_KEY = stringPreferencesKey("emergency_custom_webhook_url")
+    private val EMERGENCY_CUSTOM_WEBHOOK_SECRET_KEY = stringPreferencesKey("emergency_custom_webhook_secret")
     private val EMERGENCY_CONTACTS_KEY = stringPreferencesKey("emergency_contacts")
     private val LAST_EMERGENCY_ALERT_AT_KEY = longPreferencesKey("last_emergency_alert_at")
     private val BATTERY_LOW_THRESHOLD_KEY = intPreferencesKey("battery_low_threshold")
@@ -195,7 +206,7 @@ class PreferenceManager(private val context: Context) {
 
     val dexcomAccountName: Flow<String?> = context.dataStore.data.map { it[DEXCOM_ACCOUNT_NAME_KEY] }.distinctUntilChanged()
 
-    val authToken: Flow<String?> = context.dataStore.data.map { it[TOKEN_KEY] }.distinctUntilChanged()
+    val authToken: Flow<String?> = secretStore.flow(SECRET_AUTH_TOKEN, TOKEN_KEY)
     val userId: Flow<String?> = context.dataStore.data.map { it[USER_ID_KEY] }.distinctUntilChanged()
     val patientId: Flow<String?> = context.dataStore.data.map { it[PATIENT_ID_KEY] }.distinctUntilChanged()
     val region: Flow<String?> = context.dataStore.data.map { it[REGION_KEY] }.distinctUntilChanged()
@@ -285,7 +296,7 @@ class PreferenceManager(private val context: Context) {
     val ttsPeriodicIntervalMins: Flow<Int> = context.dataStore.data.map { (it[TTS_PERIODIC_INTERVAL_MINS_KEY] ?: 15).coerceIn(5, 120) }.distinctUntilChanged()
     val nightscoutEnabled: Flow<Boolean> = context.dataStore.data.map { it[NIGHTSCOUT_ENABLED_KEY] ?: false }.distinctUntilChanged()
     val nightscoutUrl: Flow<String> = context.dataStore.data.map { it[NIGHTSCOUT_URL_KEY] ?: "" }.distinctUntilChanged()
-    val nightscoutApiSecret: Flow<String> = context.dataStore.data.map { it[NIGHTSCOUT_API_SECRET_KEY] ?: "" }.distinctUntilChanged()
+    val nightscoutApiSecret: Flow<String> = secretStore.flow(SECRET_NIGHTSCOUT_API_SECRET, NIGHTSCOUT_API_SECRET_KEY, "").map { it ?: "" }
     val nightscoutUseCalibrated: Flow<Boolean> = context.dataStore.data.map { it[NIGHTSCOUT_USE_CALIBRATED_KEY] ?: true }.distinctUntilChanged()
     val xdripBroadcastEnabled: Flow<Boolean> = context.dataStore.data.map { it[XDRIP_BROADCAST_ENABLED_KEY] ?: false }.distinctUntilChanged()
     val healthConnectEnabled: Flow<Boolean> = context.dataStore.data.map { it[HEALTH_CONNECT_ENABLED_KEY] ?: false }.distinctUntilChanged()
@@ -421,18 +432,19 @@ class PreferenceManager(private val context: Context) {
     val emergencyUseSchedule: Flow<Boolean> = context.dataStore.data.map { it[EMERGENCY_USE_SCHEDULE_KEY] ?: false }.distinctUntilChanged()
     val emergencyStartTime: Flow<String> = context.dataStore.data.map { it[EMERGENCY_START_TIME_KEY] ?: "00:00" }.distinctUntilChanged()
     val emergencyEndTime: Flow<String> = context.dataStore.data.map { it[EMERGENCY_END_TIME_KEY] ?: "23:59" }.distinctUntilChanged()
-    val emergencyTelegramBotToken: Flow<String> = context.dataStore.data.map { it[EMERGENCY_TELEGRAM_BOT_TOKEN_KEY] ?: "" }.distinctUntilChanged()
+    val emergencyTelegramBotToken: Flow<String> = secretStore.flow(SECRET_EMERGENCY_TELEGRAM_TOKEN, EMERGENCY_TELEGRAM_BOT_TOKEN_KEY, "").map { it ?: "" }
     val emergencyCustomWebhookUrl: Flow<String> = context.dataStore.data.map { it[EMERGENCY_CUSTOM_WEBHOOK_URL_KEY] ?: "" }.distinctUntilChanged()
+    val emergencyCustomWebhookSecret: Flow<String> = secretStore.flow(SECRET_EMERGENCY_WEBHOOK, EMERGENCY_CUSTOM_WEBHOOK_SECRET_KEY, "").map { it ?: "" }
     val lastEmergencyAlertAt: Flow<Long> = context.dataStore.data.map { it[LAST_EMERGENCY_ALERT_AT_KEY] ?: 0L }.distinctUntilChanged()
 
-    val emergencyContacts: Flow<List<EmergencyContact>> = context.dataStore.data.map { prefs ->
-        val raw = prefs[EMERGENCY_CONTACTS_KEY] ?: "[]"
-        try {
-            json.decodeFromString<List<EmergencyContact>>(raw)
-        } catch (_: Exception) {
-            emptyList()
-        }
-    }.distinctUntilChanged()
+    val emergencyContacts: Flow<List<EmergencyContact>> = secretStore.flow(SECRET_EMERGENCY_CONTACTS, EMERGENCY_CONTACTS_KEY, "[]")
+        .map { raw ->
+            try {
+                json.decodeFromString<List<EmergencyContact>>(raw ?: "[]")
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }.distinctUntilChanged()
 
     @Suppress("UNCHECKED_CAST")
     val emergencyConfig: Flow<EmergencyConfig> = combine(
@@ -449,9 +461,10 @@ class PreferenceManager(private val context: Context) {
         combine<Any, Array<Any>>(
             emergencyTelegramBotToken,
             emergencyCustomWebhookUrl,
-            emergencyContacts
+            emergencyContacts,
+            emergencyCustomWebhookSecret
         ) { b -> b }
-    ) { first8, last3 ->
+    ) { first8, last4 ->
         EmergencyConfig(
             enabled = first8[0] as Boolean,
             thresholdMgDl = first8[1] as Int,
@@ -461,9 +474,10 @@ class PreferenceManager(private val context: Context) {
             useSchedule = first8[5] as Boolean,
             startTime = first8[6] as String,
             endTime = first8[7] as String,
-            telegramBotToken = last3[0] as String,
-            customWebhookUrl = last3[1] as String,
-            contacts = last3[2] as List<EmergencyContact>
+            telegramBotToken = last4[0] as String,
+            customWebhookUrl = last4[1] as String,
+            contacts = last4[2] as List<EmergencyContact>,
+            customWebhookSecret = last4[3] as String
         )
     }.distinctUntilChanged()
 
@@ -481,8 +495,8 @@ class PreferenceManager(private val context: Context) {
     }
 
     suspend fun saveAuth(token: String, userId: String) {
+        secretStore.put(SECRET_AUTH_TOKEN, TOKEN_KEY, token)
         context.dataStore.edit { preferences ->
-            preferences[TOKEN_KEY] = token
             preferences[USER_ID_KEY] = userId
         }
     }
@@ -491,7 +505,7 @@ class PreferenceManager(private val context: Context) {
         context.dataStore.edit { it[REGION_KEY] = region }
     }
 
-    suspend fun getAuthTokenSync(): String? = context.dataStore.data.first()[TOKEN_KEY]
+    suspend fun getAuthTokenSync(): String? = secretStore.get(SECRET_AUTH_TOKEN, TOKEN_KEY)
     suspend fun getUserIdSync(): String? = context.dataStore.data.first()[USER_ID_KEY]
     suspend fun getRegionSync(): String? = context.dataStore.data.first()[REGION_KEY]
 
@@ -544,7 +558,12 @@ class PreferenceManager(private val context: Context) {
     }
 
     suspend fun saveEmergencyTelegramBotToken(token: String) {
-        context.dataStore.edit { it[EMERGENCY_TELEGRAM_BOT_TOKEN_KEY] = token.trim() }
+        secretStore.put(SECRET_EMERGENCY_TELEGRAM_TOKEN, EMERGENCY_TELEGRAM_BOT_TOKEN_KEY, token.trim())
+        updateBackupPayload()
+    }
+
+    suspend fun saveEmergencyCustomWebhookSecret(secret: String) {
+        secretStore.put(SECRET_EMERGENCY_WEBHOOK, EMERGENCY_CUSTOM_WEBHOOK_SECRET_KEY, secret.trim())
         updateBackupPayload()
     }
 
@@ -558,7 +577,7 @@ class PreferenceManager(private val context: Context) {
     }
 
     suspend fun saveEmergencyContacts(contacts: List<EmergencyContact>) {
-        context.dataStore.edit { it[EMERGENCY_CONTACTS_KEY] = json.encodeToString(contacts) }
+        secretStore.put(SECRET_EMERGENCY_CONTACTS, EMERGENCY_CONTACTS_KEY, json.encodeToString(contacts))
         updateBackupPayload()
     }
 
@@ -940,7 +959,7 @@ class PreferenceManager(private val context: Context) {
     }
 
     suspend fun saveNightscoutApiSecret(secret: String) {
-        context.dataStore.edit { it[NIGHTSCOUT_API_SECRET_KEY] = secret.trim() }
+        secretStore.put(SECRET_NIGHTSCOUT_API_SECRET, NIGHTSCOUT_API_SECRET_KEY, secret.trim())
         updateBackupPayload()
     }
 
@@ -1215,6 +1234,7 @@ class PreferenceManager(private val context: Context) {
     }
 
     suspend fun clearAuth() {
+        secretStore.put(SECRET_AUTH_TOKEN, TOKEN_KEY, null)
         context.dataStore.edit { preferences ->
             preferences.remove(TOKEN_KEY)
             preferences.remove(USER_ID_KEY)
@@ -1424,9 +1444,9 @@ class PreferenceManager(private val context: Context) {
             emergencyUseCalibratedValue = prefs[EMERGENCY_USE_CALIBRATED_KEY] ?: true,
             emergencyUseSchedule = prefs[EMERGENCY_USE_SCHEDULE_KEY] ?: false,
             emergencyStartTime = prefs[EMERGENCY_START_TIME_KEY] ?: "00:00",
-            emergencyEndTime = prefs[EMERGENCY_END_TIME_KEY] ?: "23:59",
-            emergencyTelegramBotToken = prefs[EMERGENCY_TELEGRAM_BOT_TOKEN_KEY] ?: "",
-            emergencyContacts = decodeList(prefs, EMERGENCY_CONTACTS_KEY)
+            emergencyEndTime = prefs[EMERGENCY_END_TIME_KEY] ?: "23:59"
+            // El token de Telegram y los contactos SOS son secretos de este dispositivo:
+            // no se incluyen en el backup (ni en la copia de Google Drive ni en la exportación).
         )
     }
 
@@ -1475,10 +1495,7 @@ class PreferenceManager(private val context: Context) {
         payload.emergencyUseSchedule?.let { preferences[EMERGENCY_USE_SCHEDULE_KEY] = it }
         payload.emergencyStartTime?.let { preferences[EMERGENCY_START_TIME_KEY] = it }
         payload.emergencyEndTime?.let { preferences[EMERGENCY_END_TIME_KEY] = it }
-        payload.emergencyTelegramBotToken?.let { preferences[EMERGENCY_TELEGRAM_BOT_TOKEN_KEY] = it }
-        if (payload.emergencyContacts.isNotEmpty()) {
-            preferences[EMERGENCY_CONTACTS_KEY] = json.encodeToString(payload.emergencyContacts)
-        }
+        // Los secretos (token de Telegram, contactos SOS) no se restauran desde el backup.
         payload.settingsUpdatedAtMs?.let { preferences[SETTINGS_UPDATED_AT_KEY] = it }
     }
 

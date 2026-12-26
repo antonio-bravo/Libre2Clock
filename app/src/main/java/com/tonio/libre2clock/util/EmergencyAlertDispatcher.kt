@@ -41,6 +41,12 @@ class EmergencyAlertDispatcher(private val context: Context) {
     companion object {
         const val EMERGENCY_CHANNEL_ID = "emergency_sos_channel"
         const val EMERGENCY_NOTIFICATION_ID = 888
+
+        /** Deja solo los 3 últimos dígitos para no guardar teléfonos completos en el log. */
+        internal fun maskPhone(phone: String): String {
+            val digits = phone.filter { it.isDigit() }
+            return if (digits.length <= 3) "***" else "***" + digits.takeLast(3)
+        }
     }
 
     init {
@@ -139,7 +145,7 @@ class EmergencyAlertDispatcher(private val context: Context) {
 
         // 5. Enviar vía Webhook Personalizado (WASender API, IFTTT, Make, servidor propio)
         if (config.customWebhookUrl.isNotBlank()) {
-            val success = sendCustomWebhook(config.customWebhookUrl, glucoseMgDl, location, message, config.contacts)
+            val success = sendCustomWebhook(config.customWebhookUrl, glucoseMgDl, location, message, config.contacts, config.customWebhookSecret)
             if (success) dispatchedCount++
         }
 
@@ -150,7 +156,7 @@ class EmergencyAlertDispatcher(private val context: Context) {
         return@withContext try {
             val phoneDigits = phoneNumber.replace("[^0-9]".toRegex(), "")
             if (phoneDigits.isBlank()) {
-                eventLogger.log(LogLevel.WARNING, "EmergencyDispatch", "CallMeBot cancelado: Número de teléfono inválido ($phoneNumber)")
+                eventLogger.log(LogLevel.WARNING, "EmergencyDispatch", "CallMeBot cancelado: Número de teléfono inválido")
                 return@withContext false
             }
 
@@ -168,14 +174,14 @@ class EmergencyAlertDispatcher(private val context: Context) {
             response.close()
 
             if (!isSuccess) {
-                eventLogger.log(LogLevel.ERROR, "EmergencyDispatch", "❌ CallMeBot WhatsApp error para $phoneDigits: $bodyStr")
+                eventLogger.log(LogLevel.ERROR, "EmergencyDispatch", "❌ CallMeBot WhatsApp error HTTP ${response.code} (${maskPhone(phoneDigits)})")
             } else {
-                eventLogger.log(LogLevel.INFO, "EmergencyDispatch", "✅ CallMeBot WhatsApp enviado automáticamente a $phoneDigits")
+                eventLogger.log(LogLevel.INFO, "EmergencyDispatch", "✅ CallMeBot WhatsApp enviado automáticamente (${maskPhone(phoneDigits)})")
             }
 
             isSuccess
         } catch (e: Exception) {
-            eventLogger.log(LogLevel.ERROR, "EmergencyDispatch", "❌ CallMeBot WhatsApp excepción para $phoneNumber: ${e.message}")
+            eventLogger.log(LogLevel.ERROR, "EmergencyDispatch", "❌ CallMeBot WhatsApp excepción: ${e.javaClass.simpleName}")
             false
         }
     }
@@ -185,10 +191,25 @@ class EmergencyAlertDispatcher(private val context: Context) {
         glucoseMgDl: Int,
         location: EmergencyLocation?,
         message: String,
-        contacts: List<EmergencyContact> = emptyList()
+        contacts: List<EmergencyContact> = emptyList(),
+        secret: String = ""
     ): Boolean = withContext(Dispatchers.IO) {
+        // Solo se admiten webhooks por HTTPS: el mensaje incluye el valor de glucosa y la ubicación.
+        val parsedUrl = try {
+            java.net.URI(url.trim())
+        } catch (_: Exception) {
+            null
+        }
+        if (parsedUrl == null || !parsedUrl.scheme.equals("https", ignoreCase = true) || parsedUrl.host.isNullOrBlank()) {
+            eventLogger.log(LogLevel.ERROR, "EmergencyDispatch", "❌ Webhook cancelado: la URL debe ser https:// con un host válido.")
+            return@withContext false
+        }
+        val safeHost = parsedUrl.host
+
         return@withContext try {
             val primaryGroupId = contacts.firstOrNull { it.whatsAppGroupId.isNotBlank() }?.whatsAppGroupId ?: ""
+            // No se envían los datos de los contactos (teléfono, chat ID, API keys): el destino
+            // del webhook no necesita conocerlos y son credenciales de otros canales.
             val jsonBody = JSONObject().apply {
                 put("glucose", glucoseMgDl)
                 put("message", message)
@@ -197,24 +218,14 @@ class EmergencyAlertDispatcher(private val context: Context) {
                 put("latitude", location?.latitude ?: 0.0)
                 put("longitude", location?.longitude ?: 0.0)
                 put("map_url", location?.mapUrl ?: "")
-                put("contacts", org.json.JSONArray().apply {
-                    contacts.forEach { c ->
-                        put(JSONObject().apply {
-                            put("name", c.name)
-                            put("phone", c.phoneNumber)
-                            put("telegram_chat_id", c.telegramChatId)
-                            put("whatsapp_api_key", c.whatsAppApiKey)
-                            put("whatsapp_group_id", c.whatsAppGroupId)
-                        })
-                    }
-                })
             }
 
             val mediaType = "application/json; charset=utf-8".toMediaType()
             val requestBody = jsonBody.toString().toRequestBody(mediaType)
 
             val request = Request.Builder()
-                .url(url.trim())
+                .url(parsedUrl.toString())
+                .apply { if (secret.isNotBlank()) header("X-Libre2Clock-Secret", secret.trim()) }
                 .post(requestBody)
                 .build()
 
@@ -223,14 +234,14 @@ class EmergencyAlertDispatcher(private val context: Context) {
             response.close()
 
             if (!isSuccess) {
-                eventLogger.log(LogLevel.ERROR, "EmergencyDispatch", "❌ Webhook error HTTP ${response.code} para $url")
+                eventLogger.log(LogLevel.ERROR, "EmergencyDispatch", "❌ Webhook error HTTP ${response.code} (host: $safeHost)")
             } else {
-                eventLogger.log(LogLevel.INFO, "EmergencyDispatch", "✅ Webhook personalizado enviado a $url")
+                eventLogger.log(LogLevel.INFO, "EmergencyDispatch", "✅ Webhook personalizado enviado (host: $safeHost)")
             }
 
             isSuccess
         } catch (e: Exception) {
-            eventLogger.log(LogLevel.ERROR, "EmergencyDispatch", "❌ Webhook excepción para $url: ${e.message}")
+            eventLogger.log(LogLevel.ERROR, "EmergencyDispatch", "❌ Webhook excepción (host: $safeHost): ${e.javaClass.simpleName}")
             false
         }
     }
@@ -253,17 +264,16 @@ class EmergencyAlertDispatcher(private val context: Context) {
                 .build()
 
             val response = httpClient.newCall(request).execute()
-            val responseBodyStr = response.body.string()
             val isSuccess = response.isSuccessful
             response.close()
 
             if (!isSuccess) {
-                eventLogger.log(LogLevel.ERROR, "EmergencyDispatch", "❌ Telegram error HTTP ${response.code} para Chat ID $chatId: $responseBodyStr")
+                eventLogger.log(LogLevel.ERROR, "EmergencyDispatch", "❌ Telegram error HTTP ${response.code}")
             }
 
             isSuccess
         } catch (e: Exception) {
-            eventLogger.log(LogLevel.ERROR, "EmergencyDispatch", "❌ Telegram excepción para Chat ID $chatId: ${e.message}")
+            eventLogger.log(LogLevel.ERROR, "EmergencyDispatch", "❌ Telegram excepción: ${e.javaClass.simpleName}")
             false
         }
     }
@@ -288,7 +298,7 @@ class EmergencyAlertDispatcher(private val context: Context) {
             
             val cleanPhone = phoneNumber.replace("[^0-9+]".toRegex(), "")
             if (cleanPhone.isBlank()) {
-                eventLogger.log(LogLevel.WARNING, "EmergencyDispatch", "SMS cancelado: Número de teléfono inválido ($phoneNumber)")
+                eventLogger.log(LogLevel.WARNING, "EmergencyDispatch", "SMS cancelado: Número de teléfono inválido")
                 return false
             }
 
@@ -298,10 +308,10 @@ class EmergencyAlertDispatcher(private val context: Context) {
             } else {
                 smsManager.sendTextMessage(cleanPhone, null, message, null, null)
             }
-            eventLogger.log(LogLevel.INFO, "EmergencyDispatch", "✅ SMS enviado correctamente a $cleanPhone")
+            eventLogger.log(LogLevel.INFO, "EmergencyDispatch", "✅ SMS enviado correctamente (${maskPhone(cleanPhone)})")
             true
         } catch (e: Exception) {
-            eventLogger.log(LogLevel.ERROR, "EmergencyDispatch", "❌ SMS error para $phoneNumber: ${e.message}")
+            eventLogger.log(LogLevel.ERROR, "EmergencyDispatch", "❌ SMS error (${maskPhone(phoneNumber)}): ${e.javaClass.simpleName}")
             false
         }
     }

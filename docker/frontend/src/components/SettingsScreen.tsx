@@ -31,6 +31,7 @@ import {
   VoiceAlarmConfig
 } from '../types';
 import { playAlarmBeep, speakGlucoseAlert } from '../lib/voiceAlarm';
+import { apiHeaders } from '../lib/glucoseApi';
 import { formatGlucose, toDisplayGlucose, toMgDl, unitLabel } from '../lib/unitConverter';
 import { Language, useI18n } from '../lib/i18n';
 
@@ -172,7 +173,7 @@ export const SettingsScreen: React.FC<Props> = ({
       onSaveSosConfig(sos);
       const res = await fetch('/api/sos/dispatch', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await apiHeaders(),
         body: JSON.stringify({
           message: `🚨 <b>Prueba SOS Libre2Clock Web</b>\nAlerta de prueba configurada correctamente (umbral: ${sos.thresholdMgDl} mg/dL).`,
           glucoseRaw: 65,

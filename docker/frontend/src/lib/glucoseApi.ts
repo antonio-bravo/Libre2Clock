@@ -1,4 +1,5 @@
 import { GlucoseMeasurement, GlucoseSourceProvider } from '../types';
+import { getFirebaseServices } from './firebase';
 
 export interface DirectSourceSession {
   provider: GlucoseSourceProvider;
@@ -14,8 +15,26 @@ export interface DirectSourceSession {
 
 const SOURCE_STORAGE_KEY = 'libre2clock_direct_source';
 
+/**
+ * Cabeceras para llamar al proxy (/api/*): incluyen el ID token de Firebase.
+ * El proxy rechaza peticiones sin sesión válida (y las sesiones anónimas).
+ */
+export async function apiHeaders(): Promise<Record<string, string>> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const currentUser = getFirebaseServices()?.auth.currentUser;
+  if (currentUser) {
+    try {
+      headers.Authorization = `Bearer ${await currentUser.getIdToken()}`;
+    } catch {
+      // Sin token: el proxy responderá 401
+    }
+  }
+  return headers;
+}
+
 export function loadDirectSourceSession(): DirectSourceSession | null {
-  const raw = localStorage.getItem(SOURCE_STORAGE_KEY);
+  // sessionStorage: el token del sensor solo vive mientras la pestaña está abierta
+  const raw = sessionStorage.getItem(SOURCE_STORAGE_KEY);
   if (!raw) return null;
   try {
     return JSON.parse(raw);
@@ -26,16 +45,16 @@ export function loadDirectSourceSession(): DirectSourceSession | null {
 
 export function saveDirectSourceSession(session: DirectSourceSession | null): void {
   if (!session) {
-    localStorage.removeItem(SOURCE_STORAGE_KEY);
+    sessionStorage.removeItem(SOURCE_STORAGE_KEY);
   } else {
-    localStorage.setItem(SOURCE_STORAGE_KEY, JSON.stringify(session));
+    sessionStorage.setItem(SOURCE_STORAGE_KEY, JSON.stringify(session));
   }
 }
 
 export async function loginLibre(email: string, password: string, region?: string) {
   const res = await fetch('/api/libre/login', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: await apiHeaders(),
     body: JSON.stringify({ email, password, region })
   });
   const data = await res.json();
@@ -46,7 +65,7 @@ export async function loginLibre(email: string, password: string, region?: strin
 export async function fetchLibreConnections(token: string, userId: string, region?: string) {
   const res = await fetch('/api/libre/connections', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: await apiHeaders(),
     body: JSON.stringify({ token, userId, region })
   });
   const data = await res.json();
@@ -68,7 +87,7 @@ export async function fetchLibreGraph(
 ) {
   const res = await fetch('/api/libre/graph', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: await apiHeaders(),
     body: JSON.stringify({ token, userId, patientId, region })
   });
   const data = await res.json();
@@ -83,7 +102,7 @@ export async function fetchLibreGraph(
 export async function loginDexcom(username: string, password: string, region: 'OUS' | 'US') {
   const res = await fetch('/api/dexcom/login', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: await apiHeaders(),
     body: JSON.stringify({ username, password, region })
   });
   const data = await res.json();
@@ -94,7 +113,7 @@ export async function loginDexcom(username: string, password: string, region: 'O
 export async function fetchDexcomGlucose(sessionId: string, region: 'OUS' | 'US') {
   const res = await fetch('/api/dexcom/glucose', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: await apiHeaders(),
     body: JSON.stringify({ sessionId, region, minutes: 1440, maxCount: 288 })
   });
   const data = await res.json();

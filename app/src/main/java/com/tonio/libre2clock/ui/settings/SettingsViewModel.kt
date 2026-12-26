@@ -566,6 +566,10 @@ class SettingsViewModel(
         viewModelScope.launch { preferenceManager.saveEmergencyCustomWebhookUrl(url) }
     }
 
+    fun setEmergencyCustomWebhookSecret(secret: String) {
+        viewModelScope.launch { preferenceManager.saveEmergencyCustomWebhookSecret(secret) }
+    }
+
     fun saveEmergencyContact(contact: EmergencyContact) {
         viewModelScope.launch {
             val current = preferenceManager.emergencyConfig.first().contacts.toMutableList()

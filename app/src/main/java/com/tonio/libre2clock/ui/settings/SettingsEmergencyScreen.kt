@@ -400,6 +400,19 @@ fun SettingsEmergencyScreen(
                             placeholder = { Text(stringResource(R.string.emergency_placeholder_webhook)) },
                             singleLine = true
                         )
+                        Text(
+                            text = stringResource(R.string.emergency_webhook_secret_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        OutlinedTextField(
+                            value = emergencyConfig.customWebhookSecret,
+                            onValueChange = { viewModel.setEmergencyCustomWebhookSecret(it) },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.emergency_webhook_secret_title)) },
+                            placeholder = { Text(stringResource(R.string.emergency_placeholder_webhook_secret)) },
+                            singleLine = true
+                        )
                     }
                 }
             }

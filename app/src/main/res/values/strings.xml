@@ -602,7 +602,10 @@
     <string name="emergency_whatsapp_help_title" formatted="false">100% Automatic Background WhatsApp</string>
     <string name="emergency_whatsapp_help_content" formatted="false">To send WhatsApp messages 100% automatically in the background (without user intervention or touching the screen):\n\n1. Add CallMeBot phone number to your contact\'s WhatsApp contacts: +34 644 10 55 84 (or visit callmebot.com).\n2. Your contact sends \"I allow callmebot to send me messages\" to that number via WhatsApp.\n3. They will receive an apikey (e.g., 123456).\n4. Enter that apikey in the contact field above.\n\nNote: SMS and Telegram Bot are already 100% automatic in the background by default.</string>
     <string name="emergency_webhook_title">Custom Webhook URL (Optional)</string>
-    <string name="emergency_webhook_desc">Sends a background HTTP POST request to any API (WASender, IFTTT, Zapier, Make, or custom server) with the SOS alert payload.</string>
+    <string name="emergency_webhook_desc">Sends a background HTTPS POST request to any API (WASender, IFTTT, Zapier, Make, or custom server) with the SOS alert payload.</string>
+    <string name="emergency_webhook_secret_title">Webhook secret (Optional)</string>
+    <string name="emergency_webhook_secret_desc">Sent in the X-Libre2Clock-Secret header. Required by the Libre2Clock WhatsApp bot; leave it empty for services that do not check it.</string>
+    <string name="emergency_placeholder_webhook_secret">Shared secret</string>
     <string name="emergency_contact_whatsapp_group_id_label">WhatsApp Group ID (@g.us)</string>
     <string name="emergency_contact_whatsapp_group_id_hint">E.g., 120363410417355783@g.us</string>
     <string name="emergency_whatsapp_group_help_title">How to Get WhatsApp Group ID</string>
@@ -742,6 +745,8 @@
     </plurals>
     <string name="alarm_action_snooze_30m">Snooze 30m</string>
     <string name="alarm_action_hypo_15_rule">Treated hypo (15/15)</string>
+    <string name="notification_public_title">Libre2Clock</string>
+    <string name="notification_public_text">Glucose alert. Unlock to see the value.</string>
     <string name="hypo_15_check_notif_title">15/15 Rule: Recheck Glucose</string>
     <string name="hypo_15_check_notif_body">15 minutes have passed since hypo treatment. Check your glucose trend now.</string>
     <string name="hypo_15_card_title">15/15 Rule Assistant</string>
@@ -760,7 +765,7 @@
     <string name="share_generate_desc">Generate a one-time code to share your real-time glucose, insulin, and report data read-only with caregivers.</string>
     <string name="share_follower_label">Follower Name / Label (e.g., Mom)</string>
     <string name="share_expiry_label">Code Validity:</string>
-    <string name="share_no_limit">Unlimited</string>
+    <string name="share_default_expiry">30 days</string>
     <string name="share_custom_date">Custom Date…</string>
     <string name="share_until_date">Until %1$s</string>
     <string name="share_generate_button">Generate Invite Code</string>
@@ -776,7 +781,7 @@
     <string name="share_expires_on">Expires: %1$s</string>
     <string name="share_unlimited_access">Unlimited access</string>
     <string name="share_join_desc">Enter an invite code provided by a patient to view their glucose and insulin data in real-time read-only mode.</string>
-    <string name="share_code_hint">Invite Code (e.g., 7K9-X2M)</string>
+    <string name="share_code_hint">Invite Code (12 characters)</string>
     <string name="share_patient_label_hint">Name to identify patient (e.g., Son John)</string>
     <string name="share_connect_button">Connect &amp; View Data</string>
     <string name="share_followed_patients">Followed Patients</string>

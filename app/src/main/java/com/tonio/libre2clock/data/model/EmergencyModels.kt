@@ -28,5 +28,7 @@ data class EmergencyConfig(
     val endTime: String = "23:59",
     val telegramBotToken: String = "",
     val customWebhookUrl: String = "",
+    // Secreto compartido que se envía en la cabecera X-Libre2Clock-Secret (bots propios)
+    val customWebhookSecret: String = "",
     val contacts: List<EmergencyContact> = emptyList()
 )

@@ -1,74 +1,71 @@
 # Reglas de Seguridad de Cloud Firestore (Libre2Clock)
 
-Este documento contiene las reglas de seguridad oficiales para Cloud Firestore utilizadas por Libre2Clock para gestionar la sincronización de datos de glucosa, insulina, capilares y la funcionalidad de **Compartir Datos con Cuidadores/Seguidores**.
+Las reglas oficiales de Firestore de Libre2Clock viven en el fichero [`firestore.rules`](./firestore.rules) de la raíz del repositorio. La consola de Firebase **debe** tener desplegado exactamente ese contenido: la app Android y la web dependen de él para compartir datos con cuidadores/seguidores.
 
 > [!NOTE]
-> Guardar las reglas de seguridad en el repositorio es una **buena práctica** estándar de desarrollo. Estas reglas no contienen claves privadas, contraseñas ni secretos, sino la lógica de permisos del servidor de Google Firestore.
+> Guardar las reglas en el repositorio es una **buena práctica** estándar. No contienen claves privadas, contraseñas ni secretos, sino la lógica de permisos del servidor de Google Firestore.
 
 ---
 
-## Código de Reglas Oficiales (`firestore.rules`)
+## Cómo desplegarlas
 
-Copia y pega este bloque en la pestaña **Reglas** de tu consola de Firebase (o despliégalo mediante la CLI de Firebase):
+Opción A — Consola de Firebase:
 
-```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/(default)/documents {
+1. Entra en [Firebase Console](https://console.firebase.google.com/) → proyecto **`libre2clock`**.
+2. Ve a **Firestore Database → Reglas**.
+3. Copia el contenido de `firestore.rules`, pégalo sobre el editor y pulsa **Publicar**.
 
-    // 1. Colección de Invitaciones (Códigos de un solo uso)
-    match /share_invites/{inviteCode} {
-      // Cualquier usuario autenticado (incluyendo anónimos) puede leer para validar el código
-      allow read: if request.auth != null;
+Opción B — CLI de Firebase (desde la raíz del repositorio):
 
-      // Creación: El paciente crea la invitación poniendo su propio UID como ownerUid
-      allow create: if request.auth != null && request.resource.data.ownerUid == request.auth.uid;
-
-      // Actualización: El seguidor marca el código como usado (isUsed = true)
-      allow update: if request.auth != null;
-
-      // Eliminación: El paciente elimina su código
-      allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
-    }
-
-    // 2. Colección de Seguidores de cada Paciente
-    match /users/{userId}/followers/{followerUid} {
-      allow read: if request.auth != null && (request.auth.uid == userId || request.auth.uid == followerUid);
-      allow create, update: if request.auth != null;
-      allow delete: if request.auth != null && request.auth.uid == userId;
-    }
-
-    // 3. Datos de Salud del Paciente (Glucosa, Insulina, Capilares, Sensor Logs)
-    match /users/{userId}/patients/{patientId}/{document=**} {
-      // ESCRITURA: ÚNICA Y EXCLUSIVAMENTE EL PACIENTE (PROPIETARIO)
-      allow write: if request.auth != null && request.auth.uid == userId;
-
-      // LECTURA: El paciente O un seguidor activo en la lista de seguidores
-      allow read: if request.auth != null && (
-        request.auth.uid == userId ||
-        isAuthorizedFollower(userId, request.auth.uid)
-      );
-    }
-  }
-
-  // Función helper para comprobar si un seguidor tiene acceso activo
-  function isAuthorizedFollower(patientUid, followerUid) {
-    return exists(/databases/(default)/documents/users/$(patientUid)/followers/$(followerUid)) &&
-           get(/databases/(default)/documents/users/$(patientUid)/followers/$(followerUid)).data.active == true;
-  }
-}
+```bash
+npm install -g firebase-tools
+firebase login
+firebase use libre2clock
+firebase deploy --only firestore:rules
 ```
 
+> [!IMPORTANT]
+> **La app Android y la web deben desplegarse a la vez que las reglas.** Los códigos de invitación antiguos (6 caracteres y sin el campo `usedBy`) dejan de poder canjearse: hay que generar otros nuevos desde la app.
+
 ---
 
-## Explicación de los Permisos
+## Modelo de permisos
 
-1. **Garantía de Escritura Protegida:**
-   - **Nadie**, excepto el propio paciente (`request.auth.uid == userId`), puede escribir, modificar o eliminar datos de glucosa e insulina en la nube.
-   - Los seguidores tienen **acceso 100% de Solo Lectura**.
+### 1. Invitaciones (`share_invites/{codigo}`)
 
-2. **Cero Registro para Seguidores:**
-   - El seguidor utiliza **Firebase Anonymous Auth** de forma transparente, permitiendo validar la invitación sin necesidad de crear cuenta ni pedir datos personales.
+| Operación | Quién | Condiciones |
+| :--- | :--- | :--- |
+| `get` (un código concreto) | Cualquier sesión autenticada | El código es de 12 caracteres (32¹² combinaciones): no se puede adivinar |
+| `list` | Solo el propietario | `resource.data.ownerUid == request.auth.uid` |
+| `create` | Solo el paciente | A su nombre, `active == true`, caducidad obligatoria (futura y ≤ 1 año), `usedBy == []` |
+| `update` (canjear) | Seguidor autenticado | Solo puede añadir **su propio uid** a `usedBy`; no puede cambiar propietario, paciente, caducidad ni estado; un código de un solo uso no se puede canjear dos veces |
+| `delete` | Solo el propietario | — |
 
-3. **Revocación Inmediata:**
-   - Si el paciente cambia `active = false` o elimina a un seguidor, las reglas cortan el acceso de lectura en ese mismo instante.
+### 2. Seguidores (`users/{uid}/followers/{followerUid}`)
+
+| Operación | Quién | Condiciones |
+| :--- | :--- | :--- |
+| `read` | El paciente o el propio seguidor | — |
+| `create` | Solo el propio seguidor | `followerUid == request.auth.uid`, `active == true` y un `inviteCode` válido: emitido por ese paciente, activo, sin caducar y con el uid del seguidor ya registrado en `usedBy` |
+| `update` / `delete` (revocar) | Solo el paciente | — |
+
+### 3. Datos de salud (`users/{uid}/patients/{patientId}/{document=**}`)
+
+- **Escritura:** única y exclusivamente el paciente (`request.auth.uid == userId`).
+- **Lectura:** el paciente o un seguidor con `active == true` en su lista de seguidores.
+
+---
+
+## Garantías
+
+1. **Escritura protegida:** nadie salvo el paciente puede escribir, modificar o eliminar glucosa, insulina o capilares en la nube. Los seguidores tienen acceso de solo lectura.
+2. **Cero registro para seguidores:** el seguidor usa **Firebase Anonymous Auth** de forma transparente, sin crear cuenta ni dar datos personales.
+3. **Revocación inmediata:** si el paciente marca `active = false` o elimina a un seguidor, las reglas cortan el acceso de lectura al instante.
+4. **Sin acceso por invitación caducada o ajena:** un código solo sirve para el paciente que lo emitió, mientras esté activo y antes de su caducidad (30 días por defecto, máximo 1 año).
+5. **Sin enumeración de códigos:** un tercero no puede listar `share_invites`; solo leer un código concreto que ya conoce.
+
+---
+
+## Historial
+
+- **Versión anterior (2025):** permitía a cualquier sesión autenticada leer y actualizar cualquier invitación y crear su propio documento de seguidor. Con autenticación anónima, eso permitía a un tercero darse de alta como seguidor de cualquier paciente y leer sus datos de salud. Sustituida por `firestore.rules`.
