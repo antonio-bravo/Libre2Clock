@@ -90,7 +90,7 @@ object DashboardMetricsCalculator {
         // PASO ÚNICO (O(N)): Procesamos cada medición una sola vez
         for (m in measurements) {
             val rawVal = m.value
-            if (rawVal <= 40) continue
+            if (rawVal <= 0) continue
 
             val instant = parseMeasurementInstant(m) ?: continue
 
@@ -231,7 +231,7 @@ object DashboardMetricsCalculator {
 
             for (m in measurements) {
                 val rawVal = m.value
-                if (rawVal <= 40) continue
+                if (rawVal <= 0) continue
                 val instant = parseMeasurementInstant(m) ?: continue
                 val date = instant.atZone(zone).toLocalDate()
 
@@ -278,7 +278,7 @@ object DashboardMetricsCalculator {
 
             for (m in measurements) {
                 val rawVal = m.value
-                if (rawVal <= 40) continue
+                if (rawVal <= 0) continue
                 val instant = parseMeasurementInstant(m) ?: continue
                 val date = instant.atZone(zone).toLocalDate()
 
@@ -382,9 +382,9 @@ private class DailyStats {
         count++
 
         if (raw > maxRaw) maxRaw = raw
-        else if (raw < minRaw) minRaw = raw
+        if (raw < minRaw) minRaw = raw
 
         if (cal > maxCal) maxCal = cal
-        else if (cal < minCal) minCal = cal
+        if (cal < minCal) minCal = cal
     }
 }

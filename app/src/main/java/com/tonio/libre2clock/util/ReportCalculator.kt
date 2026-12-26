@@ -71,11 +71,11 @@ object ReportCalculator {
             sumSq += v * v
 
             when {
-                v in 70.0..180.0 -> tir++
-                v in 181.0..250.0 -> tarHigh++
-                v > 250.0 -> tarVHigh++
-                v in 54.0..69.0 -> tbrLow++
                 v < 54.0 -> tbrVLow++
+                v < 70.0 -> tbrLow++
+                v <= 180.0 -> tir++
+                v <= 250.0 -> tarHigh++
+                else -> tarVHigh++
             }
         }
 
@@ -155,21 +155,27 @@ object ReportCalculator {
         val correctionDosesPerDay = correctionDosesCount.toDouble() / safeDays
         val mealDosesPerDay = mealDosesCount.toDouble() / safeDays
 
+        val dailyGlucoseByDate = processed.groupBy { it.instant.atZone(zone).toLocalDate().toString() }
         val outOfRangeDaysWithCorrections = dailyCorrectionCounts.filter { it.value >= 1 }.map { (dStr, cCount) ->
+            val dayVals = dailyGlucoseByDate[dStr].orEmpty().map { if (useOffset) it.calibratedValue else it.rawValue }
+            val maxG = dayVals.maxOrNull()?.toInt() ?: 0
+            val tirDay = if (dayVals.isNotEmpty()) {
+                kotlin.math.round((dayVals.count { it in 70.0..180.0 } * 100.0) / dayVals.size).toInt()
+            } else 0
             OutOfRangeDayCorrection(
                 dateStr = dStr,
                 correctionCount = cCount,
-                maxGlucose = 0,
-                tirPct = 0
+                maxGlucose = maxG,
+                tirPct = tirDay
             )
         }
 
         val clinicalDoseInsight = when {
             totalRapidUnits == 0.0 -> "Sin registros suficientes de insulina rápida en este periodo."
             correctionRapidPct > 25.0 || correctionDosesPerDay >= 1.5 ->
-                "⚠️ El ${correctionRapidPct.toInt()}% de la insulina rápida se emplea en correcciones sin comida (${String.format(java.util.Locale.US, "%.1f", correctionDosesPerDay)} re-pinchazos/día). Esto sugiere necesidad de revisar la pauta de Basal o el ISF."
+                "⚠️ El ${kotlin.math.round(correctionRapidPct).toInt()}% de la insulina rápida se emplea en correcciones sin comida (${String.format(java.util.Locale.US, "%.1f", correctionDosesPerDay)} re-pinchazos/día). Esto sugiere necesidad de revisar la pauta de Basal o el ISF."
             else ->
-                "✅ Buen equilibrio de dosis: el ${mealRapidPct.toInt()}% de la insulina rápida está cubierta por ingesta de hidratos de carbono."
+                "✅ Buen equilibrio de dosis: el ${kotlin.math.round(mealRapidPct).toInt()}% de la insulina rápida está cubierta por ingesta de hidratos de carbono."
         }
 
         val insulinAnalysis = InsulinAnalysisSummary(
@@ -394,8 +400,8 @@ object ReportCalculator {
                     median = getPercentile(values, 0.5),
                     p25 = getPercentile(values, 0.25),
                     p75 = getPercentile(values, 0.75),
-                    p10 = getPercentile(values, 0.10),
-                    p90 = getPercentile(values, 0.90),
+                    p10 = getPercentile(values, 0.05),
+                    p90 = getPercentile(values, 0.95),
                     avgGlucose = avgG,
                     avgRapidU = avgRapid,
                     totalRapidU = totRapid,

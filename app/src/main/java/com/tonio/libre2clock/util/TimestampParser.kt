@@ -66,8 +66,8 @@ object TimestampParser {
     )
 
     fun parseMeasurementInstant(measurement: GlucoseMeasurement, zoneId: ZoneId = ZoneId.systemDefault()): Instant? {
-        // Fast-path: Si ya tenemos epochSeconds pre-calculado (p. ej. desde SQLite), retornar de inmediato
-        measurement.epochSeconds?.let { return Instant.ofEpochSecond(it) }
+        // Fast-path: Si ya tenemos epochSeconds pre-calculado (> 0, evita anclar en 1970)
+        measurement.epochSeconds?.takeIf { it > 0L }?.let { return Instant.ofEpochSecond(it) }
 
         // Priorizar 'factoryTimestamp' que es UTC estricto por definición de Abbott Libre
         if (measurement.factoryTimestamp.isNotBlank()) {

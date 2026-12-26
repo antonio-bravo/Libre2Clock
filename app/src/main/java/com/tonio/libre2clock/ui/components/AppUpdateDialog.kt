@@ -249,13 +249,14 @@ fun AppUpdateDialog(
 
                 is AppUpdateState.ReadyToInstall -> {
                     if (canInstallPackages) {
+                        val installErrorText = stringResource(R.string.update_error_install)
                         Button(
                             onClick = {
                                 val launched = updateManager.installApk(context, updateState.apkFile)
                                 if (!launched) {
                                     Toast.makeText(
                                         context,
-                                        context.getString(R.string.update_error_install),
+                                        installErrorText,
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }

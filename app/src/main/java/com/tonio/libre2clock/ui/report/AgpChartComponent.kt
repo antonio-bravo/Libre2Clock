@@ -505,7 +505,7 @@ fun AgpChartComponent(
                 horizontalArrangement = Arrangement.SpaceAround,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                LegendItem(color = ColorP1090LightBlue, label = "P10–90%")
+                LegendItem(color = ColorP1090LightBlue, label = "P5–95%")
                 LegendItem(color = ColorP2575MidBlue, label = "P25–75%")
                 LegendItem(color = ColorCalibratedBlue, label = "Mediana")
                 if (compareRawAndCalibrated && !rawAgpData.isNullOrEmpty()) {

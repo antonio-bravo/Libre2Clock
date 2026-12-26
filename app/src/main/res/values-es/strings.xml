@@ -439,7 +439,7 @@
 
     <string name="settings_unified_smart_calibration_title">Calibración Automática Inteligente</string>
     <string name="settings_unified_smart_calibration_desc">La app calcula automáticamente la corrección óptima en tiempo real combinando las mediciones capilares de tu sensor actual con tu historial histórico acumulado por rangos.</string>
-    <string name="settings_min_sensor_samples_title">Pruebas capilares para calibración 100%% del sensor actual</string>
+    <string name="settings_min_sensor_samples_title" formatted="false">Pruebas capilares para calibración 100% del sensor actual</string>
     <string name="settings_min_sensor_samples_desc">Número de mediciones capilares en el sensor activo necesarias para ignorar por completo el historial anterior (Predeterminado: %1$d).</string>
     <string name="settings_advanced_calibration_options">Opciones Avanzadas de Calibración</string>
     <plurals name="settings_range_smart_sensor">
@@ -643,7 +643,7 @@
     <string name="widget_compact_mode_title">Modo Compacto (1x1 / 2x1)</string>
     <string name="widget_compact_mode_desc">Oculta insulina y líneas separadoras para encajar en widgets de tamaño pequeño.</string>
     <string name="widget_opacity_title">Opacidad de Fondo (%1$d%%)</string>
-    <string name="widget_opacity_desc">Ajusta la transparencia (0%% = transparente tipo IP Widget cristal, 100%% = opaco).</string>
+    <string name="widget_opacity_desc" formatted="false">Ajusta la transparencia (0% = transparente tipo IP Widget cristal, 100% = opaco).</string>
     <string name="widget_use_target_color_title">Color según Rango de Glucosa</string>
     <string name="widget_use_target_color_desc">Cambia el color de fondo según el nivel de glucosa (Rojo/Naranja/Verde) o usa un tono oscuro neutro.</string>
     <string name="widget_show_rapid_title">Mostrar Insulina Rápida (IOB)</string>
@@ -812,7 +812,7 @@
     <string name="report_help_avg_glucose_values" formatted="false">Objetivo general en adultos con diabetes: &lt; 154 mg/dL (equivale aprox. a un 7,0% de A1c). Rango habitual sin diabetes: 80–110 mg/dL.</string>
 
     <string name="report_help_gmi_what">Indicador de Gestión de Glucosa (antes A1c Estimada). Estima tu hemoglobina glicosilada (HbA1c) a partir de la glucosa media del sensor.</string>
-    <string name="report_help_gmi_use">Permite anticipar la tendencia de tu A1c de laboratorio usando datos del sensor (más fiable con ≥ 14 días y ≥ 70% de sensor activo).</string>
+    <string name="report_help_gmi_use" formatted="false">Permite anticipar la tendencia de tu A1c de laboratorio usando datos del sensor (más fiable con ≥ 14 días y ≥ 70% de sensor activo).</string>
     <string name="report_help_gmi_values" formatted="false">Objetivo clínico general: &lt; 7,0%. Valores más bajos indican menor media, siempre manteniendo las hipoglucemias bajo control.</string>
 
     <string name="report_help_gri_what">Índice de Riesgo Glucémico (0–100). Puntuación compuesta que pondera tanto hipoglucemias (especialmente &lt; 54 mg/dL) como hiperglucemias (especialmente &gt; 250 mg/dL).</string>
@@ -832,7 +832,7 @@
     <string name="report_help_active_sensor_values" formatted="false">Recomendado: ≥ 70% de tiempo activo durante al menos 14 días para decisiones clínicas fiables.</string>
 
     <string name="report_help_tir_what">Tiempo en Rango (70–180 mg/dL), Tiempo Bajo Rango (&lt; 70 y &lt; 54 mg/dL) y Tiempo Sobre Rango (&gt; 180 y &gt; 250 mg/dL).</string>
-    <string name="report_help_tir_use">Es la métrica principal del día a día para ajustar insulina basal/rápida y horarios de comidas. Cada +5% en TIR aporta beneficio clínico.</string>
+    <string name="report_help_tir_use" formatted="false">Es la métrica principal del día a día para ajustar insulina basal/rápida y horarios de comidas. Cada +5% en TIR aporta beneficio clínico.</string>
     <string name="report_help_tir_values" formatted="false">Objetivos Consenso 2019:\n• TIR (70–180): &gt; 70% (&gt; 16h 48m/día)\n• Bajo (&lt; 70): &lt; 4% (&lt; 1h/día)\n• Muy Bajo (&lt; 54): &lt; 1% (&lt; 15m/día)\n• Alto (&gt; 180): &lt; 25% (&lt; 6h/día)\n• Muy Alto (&gt; 250): &lt; 5% (&lt; 1h 12m/día)</string>
 
     <string name="report_help_episodes_what">Número y duración media de episodios sostenidos de hipoglucemia (&lt; 70, &lt; 54 mg/dL) o hiperglucemia (&gt; 180, &gt; 250 mg/dL) de al menos 15 minutos, junto con la hora más frecuente de hipo.</string>

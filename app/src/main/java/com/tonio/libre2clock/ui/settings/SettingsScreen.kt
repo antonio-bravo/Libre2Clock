@@ -53,16 +53,18 @@ fun SettingsScreen(
     var showUpdateDialog by remember { mutableStateOf(false) }
     var manualCheckRequested by remember { mutableStateOf(false) }
 
-    LaunchedEffect(appUpdateState, manualCheckRequested) {
+    val upToDateToastText = (appUpdateState as? com.tonio.libre2clock.util.AppUpdateState.UpToDate)?.let {
+        stringResource(R.string.update_toast_up_to_date, it.currentVersion)
+    }
+
+    LaunchedEffect(appUpdateState, manualCheckRequested, upToDateToastText) {
         if (!manualCheckRequested) return@LaunchedEffect
-        when (val st = appUpdateState) {
+        when (appUpdateState) {
             is com.tonio.libre2clock.util.AppUpdateState.UpToDate -> {
                 manualCheckRequested = false
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.update_toast_up_to_date, st.currentVersion),
-                    Toast.LENGTH_SHORT
-                ).show()
+                if (upToDateToastText != null) {
+                    Toast.makeText(context, upToDateToastText, Toast.LENGTH_SHORT).show()
+                }
             }
             is com.tonio.libre2clock.util.AppUpdateState.UpdateAvailable,
             is com.tonio.libre2clock.util.AppUpdateState.ReadyToInstall,

@@ -1155,7 +1155,7 @@ object PdfReportGenerator {
         legPaint.color = COLOR_P2575_MID
         canvas.drawText("█ Percentil 25-75", chartX + 140f, legY, legPaint)
         legPaint.color = COLOR_P1090_LIGHT
-        canvas.drawText("█ Percentil 10-90", chartX + 250f, legY, legPaint)
+        canvas.drawText("█ Percentil 5-95", chartX + 250f, legY, legPaint)
         if (compare && !rawAgp.isNullOrEmpty()) {
             legPaint.color = COLOR_RAW_ORANGE
             canvas.drawText("- - Mediana Raw", chartX + 360f, legY, legPaint)

@@ -439,7 +439,7 @@
 
     <string name="settings_unified_smart_calibration_title">Automatic Smart Calibration</string>
     <string name="settings_unified_smart_calibration_desc">The app automatically calculates optimal real-time corrections combining fingerstick readings from your active sensor with historical range averages.</string>
-    <string name="settings_min_sensor_samples_title">Fingerstick tests for 100%% active sensor calibration</string>
+    <string name="settings_min_sensor_samples_title" formatted="false">Fingerstick tests for 100% active sensor calibration</string>
     <string name="settings_min_sensor_samples_desc">Number of fingerstick readings required on the active sensor to ignore historical averages completely (Default: %1$d).</string>
     <string name="settings_advanced_calibration_options">Advanced Calibration Options</string>
     <plurals name="settings_range_smart_sensor">
@@ -639,7 +639,7 @@
     <string name="widget_compact_mode_title">Compact Mode (1x1 / 2x1)</string>
     <string name="widget_compact_mode_desc">Hide insulin and separator lines to fit nicely in small widget tiles.</string>
     <string name="widget_opacity_title">Background Opacity (%1$d%%)</string>
-    <string name="widget_opacity_desc">Adjust background transparency (0%% = fully transparent IP Widget style, 100%% = fully opaque).</string>
+    <string name="widget_opacity_desc" formatted="false">Adjust background transparency (0% = fully transparent IP Widget style, 100% = fully opaque).</string>
     <string name="widget_use_target_color_title">Color by Glucose Target Range</string>
     <string name="widget_use_target_color_desc">Color background based on current glucose range (Red/Orange/Green) or neutral dark glass.</string>
     <string name="widget_show_rapid_title">Show Rapid Insulin (IOB)</string>
@@ -762,7 +762,7 @@
     <string name="share_drawer_menu">Data Sharing / Invite Code</string>
     <string name="share_tab_generate">Generate Code</string>
     <string name="share_tab_join">Join as Follower</string>
-    <string name="share_generate_desc">Generate a one-time code to share your real-time glucose, insulin, and report data read-only with caregivers.</string>
+    <string name="share_generate_desc" formatted="false">Generate a one-time code to share your real-time glucose, insulin, and report data read-only with caregivers.</string>
     <string name="share_follower_label">Follower Name / Label (e.g., Mom)</string>
     <string name="share_expiry_label">Code Validity:</string>
     <string name="share_default_expiry">30 days</string>
@@ -805,7 +805,7 @@
     <string name="report_help_avg_glucose_values" formatted="false">General target for most adults with diabetes: &lt; 154 mg/dL (corresponds to ~7.0% A1c). Non-diabetic typical average: 80–110 mg/dL.</string>
 
     <string name="report_help_gmi_what">Glucose Management Indicator (formerly Estimated A1c). Estimates your laboratory HbA1c from your CGM mean glucose.</string>
-    <string name="report_help_gmi_use">Helps anticipate your 3-month lab A1c trend using CGM data (most reliable with ≥ 14 days and ≥ 70% active sensor time).</string>
+    <string name="report_help_gmi_use" formatted="false">Helps anticipate your 3-month lab A1c trend using CGM data (most reliable with ≥ 14 days and ≥ 70% active sensor time).</string>
     <string name="report_help_gmi_values" formatted="false">General clinical target: &lt; 7.0%. Lower values mean lower average glucose, provided hypoglycemia stays within target.</string>
 
     <string name="report_help_gri_what">Glycemia Risk Index (0–100). A composite score that weights both hypoglycemia (especially &lt; 54 mg/dL) and hyperglycemia (especially &gt; 250 mg/dL).</string>
@@ -825,7 +825,7 @@
     <string name="report_help_active_sensor_values" formatted="false">Recommended: ≥ 70% active sensor time over at least 14 days for clinical decisions.</string>
 
     <string name="report_help_tir_what">Time In Range (70–180 mg/dL), Time Below Range (&lt; 70 and &lt; 54 mg/dL), and Time Above Range (&gt; 180 and &gt; 250 mg/dL).</string>
-    <string name="report_help_tir_use">The primary daily metric for adjusting basal/bolus insulin and meal timing. Every +5% in TIR provides meaningful clinical benefit.</string>
+    <string name="report_help_tir_use" formatted="false">The primary daily metric for adjusting basal/bolus insulin and meal timing. Every +5% in TIR provides meaningful clinical benefit.</string>
     <string name="report_help_tir_values" formatted="false">2019 Consensus Targets:\n• TIR (70–180): &gt; 70% (&gt; 16h 48m/day)\n• Low (&lt; 70): &lt; 4% (&lt; 1h/day)\n• Very Low (&lt; 54): &lt; 1% (&lt; 15m/day)\n• High (&gt; 180): &lt; 25% (&lt; 6h/day)\n• Very High (&gt; 250): &lt; 5% (&lt; 1h 12m/day)</string>
 
     <string name="report_help_episodes_what">Count and average duration of sustained low (&lt; 70, &lt; 54 mg/dL) or high (&gt; 180, &gt; 250 mg/dL) episodes lasting at least 15 minutes, plus the most frequent hypo hour.</string>

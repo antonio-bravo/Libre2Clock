@@ -323,8 +323,9 @@ class ReportViewModel(
     val multiPeriodCv: StateFlow<MultiPeriodCv> = reportData.map { it?.multiPeriodCv ?: MultiPeriodCv() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MultiPeriodCv())
 
     fun setRange(range: ReportRange) {
-        _endDate.value = LocalDate.now()
-        _startDate.value = LocalDate.now().minusDays(range.days.toLong())
+        val today = LocalDate.now()
+        _endDate.value = today
+        _startDate.value = today.minusDays((range.days - 1).coerceAtLeast(0).toLong())
     }
 
     fun setCustomRange(start: LocalDate, end: LocalDate) {
