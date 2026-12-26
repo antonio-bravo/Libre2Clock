@@ -9,6 +9,8 @@ import com.tonio.libre2clock.data.model.LoginRequest
 import com.tonio.libre2clock.data.model.SensorLog
 import com.tonio.libre2clock.util.TimestampParser
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +32,7 @@ class GlucoseRepositoryImpl(
 
     private val appContext = context.applicationContext
     private val historyDb = com.tonio.libre2clock.di.AppContainer.provideHistoryDbHelper(appContext)
+    private val historyMutex = Mutex()
     private val credentialStore = SecureCredentialStore(appContext)
     private val historicalState = MutableStateFlow<List<GlucoseMeasurement>>(emptyList())
     private val _dataVersion = MutableStateFlow(0L)
@@ -215,7 +218,6 @@ class GlucoseRepositoryImpl(
         if (demoEnabled) {
             val now = Instant.now()
             val formatter = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
-            val currentHistory = withContext(Dispatchers.IO) { historyDb.readAllNewestFirst() }
             
             val demoValue = (100..180).random()
             val measurement = GlucoseMeasurement(
@@ -228,19 +230,15 @@ class GlucoseRepositoryImpl(
                 value = demoValue
             )
             
-            val mergedHistory = mergeAndPruneHistory(
-                existing = currentHistory,
-                incoming = listOf(measurement)
-            )
-            
-            if (persistArchive) {
-                withContext(Dispatchers.IO) {
-                    historyDb.replaceAll(mergedHistory)
+            val mergedHistory = historyMutex.withLock {
+                val merged = mergeAndPruneHistory(
+                    existing = withContext(Dispatchers.IO) { historyDb.readAllNewestFirst() },
+                    incoming = listOf(measurement)
+                )
+                if (persistArchive) {
+                    persistIncremental(listOf(measurement), merged)
                 }
-                historicalWindowCache.clear()
-                historicalState.value = mergedHistory
-                _dataVersion.value++
-                mirrorSnapshotIfNeeded(mergedHistory)
+                merged
             }
             
             return Result.success(measurement)
@@ -312,21 +310,16 @@ class GlucoseRepositoryImpl(
                 return Result.failure(Exception("LibreLinkUp returned no connection or glucose data (status=${response.status})"))
             }
 
-            val currentHistory = withContext(Dispatchers.IO) { historyDb.readAllNewestFirst() }
-            val mergedHistory = mergeAndPruneHistory(
-                existing = currentHistory,
-                incoming = incomingList
-            )
-            
-            if (persistArchive) {
-                withContext(Dispatchers.IO) {
-                    historyDb.replaceAll(mergedHistory)
+            val mergedHistory = historyMutex.withLock {
+                val currentHistory = withContext(Dispatchers.IO) { historyDb.readAllNewestFirst() }
+                val merged = mergeAndPruneHistory(
+                    existing = currentHistory,
+                    incoming = incomingList
+                )
+                if (persistArchive) {
+                    persistIncremental(incomingList, merged)
                 }
-                historicalWindowCache.clear()
-                // Garantizar que notificamos el cambio inyectando la lista completa ordenada a la UI
-                historicalState.value = mergedHistory
-                _dataVersion.value++
-                mirrorSnapshotIfNeeded(mergedHistory)
+                merged
             }
 
             // REPARACIÓN MAESTRA DE CONMUTACIÓN DE FLUJO:
@@ -368,20 +361,16 @@ class GlucoseRepositoryImpl(
                 return Result.failure(Exception("Dexcom returned no glucose readings"))
             }
 
-            val currentHistory = withContext(Dispatchers.IO) { historyDb.readAllNewestFirst() }
-            val mergedHistory = mergeAndPruneHistory(
-                existing = currentHistory,
-                incoming = incomingList
-            )
-
-            if (persistArchive) {
-                withContext(Dispatchers.IO) {
-                    historyDb.replaceAll(mergedHistory)
+            val mergedHistory = historyMutex.withLock {
+                val currentHistory = withContext(Dispatchers.IO) { historyDb.readAllNewestFirst() }
+                val merged = mergeAndPruneHistory(
+                    existing = currentHistory,
+                    incoming = incomingList
+                )
+                if (persistArchive) {
+                    persistIncremental(incomingList, merged)
                 }
-                historicalWindowCache.clear()
-                historicalState.value = mergedHistory
-                _dataVersion.value++
-                mirrorSnapshotIfNeeded(mergedHistory)
+                merged
             }
 
             val resultMeasurement = mergedHistory.firstOrNull { 
@@ -488,6 +477,29 @@ class GlucoseRepositoryImpl(
             .filter { (instant, _) -> !instant.isBefore(cutoff) }
             .sortedByDescending { it.first } // Newest first
             .map { it.second }
+    }
+
+    private suspend fun persistIncremental(
+        incoming: List<GlucoseMeasurement>,
+        mergedHistory: List<GlucoseMeasurement>
+    ) {
+        val retentionDays = preferenceManager.historyRetentionDays.first().toLong()
+        val cutoffMs = System.currentTimeMillis() - retentionDays * 24L * 60L * 60L * 1000L
+        val normalizedIncoming = incoming.mapNotNull { m ->
+            val instant = parseMeasurementInstant(m) ?: return@mapNotNull null
+            if (instant.toEpochMilli() < cutoffMs) return@mapNotNull null
+            m.copy(epochSeconds = instant.epochSecond)
+        }
+        withContext(Dispatchers.IO) {
+            if (normalizedIncoming.isNotEmpty()) {
+                historyDb.upsertAll(normalizedIncoming)
+            }
+            historyDb.pruneOlderThan(cutoffMs)
+        }
+        historicalWindowCache.clear()
+        historicalState.value = mergedHistory
+        _dataVersion.value++
+        mirrorSnapshotIfNeeded(mergedHistory)
     }
 
     private suspend fun mirrorSnapshotIfNeeded(history: List<GlucoseMeasurement>) {

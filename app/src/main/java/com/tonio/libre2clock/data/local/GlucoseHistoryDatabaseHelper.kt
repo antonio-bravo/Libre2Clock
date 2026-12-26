@@ -195,6 +195,32 @@ class GlucoseHistoryDatabaseHelper(context: Context) :
         }
     }
 
+    fun readAllInWindow(
+        startEpochMs: Long,
+        endEpochMs: Long
+    ): List<GlucoseMeasurement> {
+        val db = readableDatabase
+        val cursor = db.query(
+            "glucose_history",
+            arrayOf(
+                "factory_timestamp", "timestamp", "measurement_type", "value_mg_dl",
+                "trend_arrow", "measurement_color", "raw_value", "calibrated_value", "sort_epoch_ms"
+            ),
+            "sort_epoch_ms >= ? AND sort_epoch_ms <= ?",
+            arrayOf(startEpochMs.toString(), endEpochMs.toString()),
+            null, null,
+            "sort_epoch_ms DESC"
+        )
+
+        cursor.use {
+            val items = ArrayList<GlucoseMeasurement>(1000)
+            while (it.moveToNext()) {
+                items.add(mapCursorToMeasurement(it))
+            }
+            return items
+        }
+    }
+
     fun clearAll() {
         writableDatabase.delete("glucose_history", null, null)
     }

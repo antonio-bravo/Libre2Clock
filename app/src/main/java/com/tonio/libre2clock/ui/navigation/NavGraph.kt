@@ -126,6 +126,7 @@ fun NavGraph(
     LaunchedEffect(Unit) {
         preferenceManager.authToken.collect { token ->
             if (token == null && backStack.lastOrNull() != Destination.Login) {
+                GlucoseForegroundService.cancelScheduledPollAlarm(context)
                 context.stopService(Intent(context, GlucoseForegroundService::class.java))
                 resetToDestination(Destination.Login)
             }

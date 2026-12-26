@@ -153,7 +153,10 @@ class GlucoseAlarmReceiver : BroadcastReceiver() {
                     )
                     val repository = AppContainer.provideGlucoseRepository(appContext)
                     repository.initialize()
-                    repository.fetchLatestGlucose()
+                    val measurement = repository.fetchLatestGlucose().getOrNull()
+                    if (measurement != null) {
+                        GlucoseForegroundService.evaluateFallbackAlarms(appContext, measurement)
+                    }
                 } catch (pollError: Exception) {
                     Log.e("GlucoseAlarmReceiver", "Fallback poll failed: ${pollError.message}", pollError)
                 } finally {

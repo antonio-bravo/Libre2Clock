@@ -133,10 +133,10 @@ class EmergencyAlertDispatcher(private val context: Context) {
                 val success = sendCallMeBotWhatsAppMessage(target, contact.whatsAppApiKey, message)
                 if (success) dispatchedCount++
             } else {
-                withContext(Dispatchers.Main) {
+                val launched = withContext(Dispatchers.Main) {
                     launchWhatsApp(target, message)
                 }
-                dispatchedCount++
+                if (launched) dispatchedCount++
             }
         }
 
@@ -155,7 +155,7 @@ class EmergencyAlertDispatcher(private val context: Context) {
     suspend fun sendCallMeBotWhatsAppMessage(phoneNumber: String, apiKey: String, message: String): Boolean = withContext(Dispatchers.IO) {
         return@withContext try {
             val phoneDigits = phoneNumber.replace("[^0-9]".toRegex(), "")
-            if (phoneDigits.isBlank()) {
+            if (!isValidE164Digits(phoneDigits)) {
                 eventLogger.log(LogLevel.WARNING, "EmergencyDispatch", "CallMeBot cancelado: Número de teléfono inválido")
                 return@withContext false
             }
@@ -278,6 +278,14 @@ class EmergencyAlertDispatcher(private val context: Context) {
         }
     }
 
+    private fun isValidE164Phone(phone: String): Boolean {
+        return Regex("^\\+?[1-9]\\d{6,14}$").matches(phone)
+    }
+
+    private fun isValidE164Digits(digits: String): Boolean {
+        return Regex("^[1-9]\\d{6,14}$").matches(digits)
+    }
+
     fun hasSmsPermission(): Boolean {
         return ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
     }
@@ -297,8 +305,8 @@ class EmergencyAlertDispatcher(private val context: Context) {
             }
             
             val cleanPhone = phoneNumber.replace("[^0-9+]".toRegex(), "")
-            if (cleanPhone.isBlank()) {
-                eventLogger.log(LogLevel.WARNING, "EmergencyDispatch", "SMS cancelado: Número de teléfono inválido")
+            if (!isValidE164Phone(cleanPhone)) {
+                eventLogger.log(LogLevel.WARNING, "EmergencyDispatch", "SMS cancelado: Número de teléfono inválido (usa formato E.164, ej. +34600111222)")
                 return false
             }
 

@@ -129,10 +129,95 @@ class GlucoseForegroundService : Service() {
         const val NOTIFICATION_ID = 1
         const val WATCH_ALERT_NOTIFICATION_ID = 2
         const val GLUCOSE_ALARM_NOTIFICATION_ID = 3
-        const val NO_DATA_NOTIFICATION_ID = 4
+        const val NO_DATA_NOTIFICATION_ID = 5
         const val TEST_NOTIFICATION_ID = 999
         private const val MAX_READING_AGE_MINUTES = 15L
         private const val FETCH_FAILURES_FOR_NO_DATA_ALERT = 3
+
+        fun cancelScheduledPollAlarm(context: Context) {
+            val appContext = context.applicationContext
+            val alarmManager = appContext.getSystemService(ALARM_SERVICE) as? AlarmManager ?: return
+            val intent = Intent(appContext, GlucoseAlarmReceiver::class.java).apply {
+                action = ACTION_POLL_GLUCOSE
+            }
+            val pendingIntent = PendingIntent.getBroadcast(
+                appContext,
+                0,
+                intent,
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+            ) ?: return
+            alarmManager.cancel(pendingIntent)
+            pendingIntent.cancel()
+        }
+
+        /**
+         * Evaluates threshold alarms from GlucoseAlarmReceiver's goAsync fallback path
+         * when Android restricts starting the foreground service from the background.
+         */
+        suspend fun evaluateFallbackAlarms(context: Context, measurement: GlucoseMeasurement) {
+            val appContext = context.applicationContext
+            val pm = AppContainer.providePreferenceManager(appContext)
+            val offset = pm.glucoseOffset.first()
+            val ranges = pm.glucoseOffsetRanges.first()
+            val autoAdjust = pm.autoAdjustEnabled.first()
+            val autoMode = pm.autoRangeOffsetMode.first()
+            val caps = pm.capillaryReadings.first().filter { !it.isDeleted }
+            val logs = pm.sensorLogs.first().filter { !it.isDeleted }
+            val activeSn = pm.activeSensorSerialNumber.first()
+            val calcCtx = GlucoseProcessor.buildContext(autoMode, ranges, caps, logs, activeSn)
+            val processed = GlucoseProcessor.process(
+                measurement = measurement,
+                manualOffset = offset,
+                userRanges = ranges,
+                autoAdjustEnabled = autoAdjust,
+                autoRangeOffsetMode = autoMode,
+                capillaryReadings = caps,
+                context = calcCtx,
+                activeSensorSn = activeSn
+            )
+            if (GlucoseProcessor.isMeasurementStale(processed, MAX_READING_AGE_MINUTES)) return
+
+            val useCal = pm.useCalibratedForAlarms.first()
+            val valueToCheck = if (useCal) processed.calibratedValue else processed.value
+            if (valueToCheck <= 0) return
+            val now = System.currentTimeMillis()
+            val snoozeUntil = pm.alarmSnoozeUntilMs.first()
+            if (com.tonio.libre2clock.util.AlertSnoozeHelper.isAlarmSnoozed(now, snoozeUntil, valueToCheck)) return
+
+            val lowEnabled = pm.lowGlucoseAlarmEnabled.first()
+            val lowThreshold = pm.lowGlucoseThreshold.first()
+            val highEnabled = pm.highGlucoseAlarmEnabled.first()
+            val highThreshold = pm.highGlucoseThreshold.first()
+            val isLow = lowEnabled && valueToCheck < lowThreshold
+            val isHigh = highEnabled && valueToCheck > highThreshold
+            if (!isLow && !isHigh) return
+
+            val unit = pm.glucoseUnit.first()
+            val dual = com.tonio.libre2clock.util.GlucoseUnitConverter.formatDualValue(processed.value, processed.calibratedValue, unit)
+            val unitLabel = com.tonio.libre2clock.util.GlucoseUnitConverter.unitLabel(unit)
+            val trend = GlucoseProcessor.getTrendArrowSymbol(processed.trendArrow)
+            val alarmText = if (isLow) "Low glucose alarm" else "High glucose alarm"
+            val nm = appContext.getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+            val notification = NotificationCompat.Builder(appContext, ALERT_CHANNEL_ID)
+                .setContentTitle("$dual $unitLabel  $trend")
+                .setContentText(alarmText)
+                .setSmallIcon(android.R.drawable.stat_notify_sync)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setPublicVersion(
+                    NotificationCompat.Builder(appContext, ALERT_CHANNEL_ID)
+                        .setSmallIcon(android.R.drawable.stat_notify_sync)
+                        .setContentTitle(appContext.getString(com.tonio.libre2clock.R.string.notification_public_title))
+                        .setContentText(appContext.getString(com.tonio.libre2clock.R.string.notification_public_text))
+                        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                        .build()
+                )
+                .setDefaults(NotificationCompat.DEFAULT_ALL)
+                .setAutoCancel(true)
+                .build()
+            nm.notify(GLUCOSE_ALARM_NOTIFICATION_ID, notification)
+        }
         
         const val TEST_ALERT_TIMEOUT_MS = 15 * 60 * 1000L
         const val WATCH_ALERT_TIMEOUT_MS = 10 * 60 * 1000L
@@ -357,7 +442,13 @@ class GlucoseForegroundService : Service() {
 
         val notification = createNotification("Monitorizando glucosa...")
         
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            )
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                 NOTIFICATION_ID,
                 notification,
@@ -385,54 +476,63 @@ class GlucoseForegroundService : Service() {
     private fun triggerSinglePoll(isFirstPoll: Boolean) {
         syncJob?.cancel()
         syncJob = serviceScope.launch {
-            // ✅ CORRECCIÓN: Inicialización segura dentro del contexto suspend, ejecutada solo una vez
-            if (!isRepositoryInitialized) {
-                repositoryImpl.initialize()
-                isRepositoryInitialized = true
-            }
-            
-            val config = configState.value
-            val fetchResult = repository.fetchLatestGlucose()
-            val measurement = fetchResult.getOrNull()
-            
-            if (measurement != null) {
-                consecutiveFetchFailures = 0
-                if (noDataNotificationShown) {
-                    val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-                    nm.cancel(NO_DATA_NOTIFICATION_ID)
-                    noDataNotificationShown = false
+            var pollingIntervalMs = 60_000L
+            try {
+                // ✅ CORRECCIÓN: Inicialización segura dentro del contexto suspend, ejecutada solo una vez
+                if (!isRepositoryInitialized) {
+                    repositoryImpl.initialize()
+                    isRepositoryInitialized = true
                 }
-                val processed = processMeasurement(measurement, config)
-                val isStale = GlucoseProcessor.isMeasurementStale(processed, MAX_READING_AGE_MINUTES)
-                updateNotification(processed)
-                maybeSendWatchAlert(processed, config)
-                // No evaluar alarmas clínicas, predictiva ni SOS con lecturas antiguas (> 15 min)
-                if (!isStale) {
-                    maybeSendGlucoseAlarms(processed, config)
-                    maybeSendPredictiveHypoAlert(processed, config)
-                    maybeSendEmergencySosAlert(processed)
+                
+                val config = configState.value
+                val fetchResult = repository.fetchLatestGlucose()
+                val measurement = fetchResult.getOrNull()
+                
+                if (measurement != null) {
+                    consecutiveFetchFailures = 0
+                    if (noDataNotificationShown) {
+                        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+                        nm.cancel(NO_DATA_NOTIFICATION_ID)
+                        noDataNotificationShown = false
+                    }
+                    val processed = processMeasurement(measurement, config)
+                    val isStale = GlucoseProcessor.isMeasurementStale(processed, MAX_READING_AGE_MINUTES)
+                    updateNotification(processed)
+                    maybeSendWatchAlert(processed, config)
+                    // No evaluar alarmas clínicas, predictiva ni SOS con lecturas antiguas (> 15 min)
+                    if (!isStale) {
+                        maybeSendGlucoseAlarms(processed, config)
+                        maybeSendPredictiveHypoAlert(processed, config)
+                        maybeSendEmergencySosAlert(processed)
+                    }
+                    maybeVoiceAnnounce(processed, config)
+                    maybeSyncNightscout(processed)
+                    maybeSyncHealthConnect(processed)
+                    maybeSyncCloudLive(processed)
+                    maybeBroadcastXdrip(processed)
+                } else {
+                    consecutiveFetchFailures++
+                    fetchResult.exceptionOrNull()?.let { error ->
+                        eventLogger.log(LogLevel.WARNING, "ServiceSync", "Fetch failed ($consecutiveFetchFailures): ${error.message}")
+                    }
+                    if (consecutiveFetchFailures >= FETCH_FAILURES_FOR_NO_DATA_ALERT && !noDataNotificationShown) {
+                        sendNoDataNotification()
+                        noDataNotificationShown = true
+                    }
+                    GlucoseWidgetProvider.triggerUpdate(this@GlucoseForegroundService)
                 }
-                maybeVoiceAnnounce(processed, config)
-                maybeSyncNightscout(processed)
-                maybeSyncHealthConnect(processed)
-                maybeSyncCloudLive(processed)
-                maybeBroadcastXdrip(processed)
-            } else {
-                consecutiveFetchFailures++
-                fetchResult.exceptionOrNull()?.let { error ->
-                    eventLogger.log(LogLevel.WARNING, "ServiceSync", "Fetch failed ($consecutiveFetchFailures): ${error.message}")
-                }
-                if (consecutiveFetchFailures >= FETCH_FAILURES_FOR_NO_DATA_ALERT && !noDataNotificationShown) {
-                    sendNoDataNotification()
-                    noDataNotificationShown = true
-                }
-                GlucoseWidgetProvider.triggerUpdate(this@GlucoseForegroundService)
-            }
 
-            val batteryState = getDetailedBatteryStatus(config)
-            val pollingIntervalMs = calculatePollingInterval(isFirstPoll, batteryState, config)
-            
-            scheduleNextAlarm(pollingIntervalMs)
+                val batteryState = getDetailedBatteryStatus(config)
+                pollingIntervalMs = calculatePollingInterval(isFirstPoll, batteryState, config)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                eventLogger.log(LogLevel.ERROR, "ServiceSync", "Unexpected poll error: ${e.javaClass.simpleName}: ${e.message}")
+                pollingIntervalMs = 60_000L
+            } finally {
+                // Garantiza que la cadena de alarmas nunca se rompa por una excepción en el sondeo
+                scheduleNextAlarm(pollingIntervalMs)
+            }
         }
     }
 

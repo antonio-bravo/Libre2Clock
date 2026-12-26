@@ -905,4 +905,6 @@
     <string name="notification_no_data_text">Could not retrieve readings after 3 consecutive attempts. Check your sensor or connection.</string>
     <string name="calc_no_tdi_warning">Insufficient insulin history (TDI = 0). Enter a manual TDI, manual ISF, or time profile to get dose suggestions.</string>
     <string name="calc_stale_glucose_warning">Last sensor reading is older than 15 minutes and was not prefilled for safety.</string>
+    <string name="notifications_disabled_warning_title">Glucose alarms blocked</string>
+    <string name="notifications_disabled_warning_desc">Notifications or the alert channel are disabled. Tap to open notification settings.</string>
 </resources>

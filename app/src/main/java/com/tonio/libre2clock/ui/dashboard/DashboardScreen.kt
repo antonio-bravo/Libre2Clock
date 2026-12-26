@@ -87,12 +87,44 @@ private val ColorTbrRed = Color(0xFFEF4444)
 private val ColorTarAmber = Color(0xFFF59E0B)
 private val TrendColors = arrayOf(Color.Gray, Color.Red, Color.Red, Color.Gray, Color.Green, Color.Green, Color.Gray)
 
-@SuppressLint("BatteryLife")
 private fun openBatteryOptimizationSettings(context: android.content.Context) {
-    val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-        data = "package:${context.packageName}".toUri()
+    val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+    try {
+        context.startActivity(intent)
+    } catch (_: Exception) {
+        try {
+            val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = "package:${context.packageName}".toUri()
+            }
+            context.startActivity(fallback)
+        } catch (_: Exception) {
+        }
     }
-    context.startActivity(intent)
+}
+
+private fun areAlarmsDeliverable(context: android.content.Context): Boolean {
+    val nmCompat = androidx.core.app.NotificationManagerCompat.from(context)
+    if (!nmCompat.areNotificationsEnabled()) return false
+    val nm = context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+    val channel = nm?.getNotificationChannel(com.tonio.libre2clock.service.GlucoseForegroundService.ALERT_CHANNEL_ID)
+    return channel == null || channel.importance != android.app.NotificationManager.IMPORTANCE_NONE
+}
+
+private fun openNotificationSettings(context: android.content.Context) {
+    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    }
+    try {
+        context.startActivity(intent)
+    } catch (_: Exception) {
+        try {
+            val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = "package:${context.packageName}".toUri()
+            }
+            context.startActivity(fallback)
+        } catch (_: Exception) {
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -504,6 +536,40 @@ fun DashboardScreen(
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onPrimary,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                if (!areAlarmsDeliverable(context)) {
+                    item(key = "notifications_disabled_warning") {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                            onClick = { openNotificationSettings(context) }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Warning,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                                Spacer(modifier = Modifier.width(16.dp))
+                                Column {
+                                    Text(
+                                        text = stringResource(R.string.notifications_disabled_warning_title),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.notifications_disabled_warning_desc),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onErrorContainer
                                     )
                                 }
                             }

@@ -912,4 +912,6 @@
     <string name="notification_no_data_text">No se han podido obtener lecturas tras 3 intentos seguidos. Revisa el sensor o la conexión.</string>
     <string name="calc_no_tdi_warning">Historial de insulina insuficiente (TDI = 0). Introduce un TDI manual, ISF manual o perfil horario para calcular dosis.</string>
     <string name="calc_stale_glucose_warning">La última lectura del sensor tiene más de 15 minutos y no se ha rellenado por seguridad.</string>
+    <string name="notifications_disabled_warning_title">Alarmas de glucosa bloqueadas</string>
+    <string name="notifications_disabled_warning_desc">Las notificaciones o el canal de alertas están desactivados. Toca para abrir los ajustes.</string>
 </resources>

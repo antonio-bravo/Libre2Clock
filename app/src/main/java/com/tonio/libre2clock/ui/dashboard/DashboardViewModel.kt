@@ -527,19 +527,16 @@ class DashboardViewModel(
         InsulinProcessor.predictGlucosePath(g, doses, resolved.isf)
     }.stateIn(viewModelScope, subscribedSharing, emptyList())
 
-    // --- 8. Background Sync ---
+    // --- 8. Initial Sync (el sondeo periódico cada 60s lo gestiona GlucoseForegroundService) ---
     init {
         checkBatteryOptimization()
         appUpdateManager.checkForUpdates(force = false)
         viewModelScope.launch {
-            while (true) {
-                try {
-                    repository.fetchLatestGlucose()
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                }
-                delay(60_000)
+            try {
+                repository.fetchLatestGlucose()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
             }
         }
     }

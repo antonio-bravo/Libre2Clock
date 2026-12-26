@@ -115,8 +115,13 @@ class CloudSyncManager(
                 user to isEnabled
             }.collect { (user, isEnabled) ->
                 if (user != null && isEnabled) {
-                    val patientId = preferenceManager.patientId.first()
-                    if (patientId != null) startSync(user.uid, patientId)
+                    val role = preferenceManager.appRole.first()
+                    if (role == AppRole.FOLLOWER) {
+                        startFollowerSync()
+                    } else {
+                        val patientId = preferenceManager.patientId.first()
+                        if (patientId != null) startSync(user.uid, patientId)
+                    }
                 }
             }
         }
@@ -790,7 +795,7 @@ class CloudSyncManager(
             val ym = YearMonth.parse(monthKey)
             val startMs = ym.atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
             val endMs = ym.plusMonths(1).atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() - 1L
-            val monthReadings = dbHelper.readWindowNewestFirst(startMs, endMs)
+            val monthReadings = dbHelper.readAllInWindow(startMs, endMs)
             if (monthReadings.isEmpty()) continue
 
             val encoded = GlucoseBinaryCodec.encode(monthReadings)
@@ -837,6 +842,7 @@ class CloudSyncManager(
                 onComplete(false)
                 return@launch
             }
+            var shouldResync = false
             try {
                 log("Starting cloud data reset...")
                 val patientDoc = firestore.collection("users").document(googleUid)
@@ -866,7 +872,7 @@ class CloudSyncManager(
                     } while (lastDoc != null)
                 }
                 log("Cloud data reset successfully. Resyncing...")
-                startSync(googleUid, patientId)
+                shouldResync = true
                 withContext(Dispatchers.Main) { onComplete(true) }
             } catch (e: Exception) {
                 Log.e("CloudSync", "Reset failed", e)
@@ -874,6 +880,9 @@ class CloudSyncManager(
                 withContext(Dispatchers.Main) { onComplete(false) }
             } finally {
                 syncMutex.unlock()
+            }
+            if (shouldResync) {
+                startSync(googleUid, patientId)
             }
         }
     }
@@ -1119,6 +1128,12 @@ class CloudSyncManager(
 
     fun startFollowerSync() {
         scope.launch {
+            // Aislamiento: no mezclar datos de un paciente seguido si el usuario está en modo paciente
+            if (preferenceManager.appRole.first() != AppRole.FOLLOWER) {
+                followerListenerRegistrations.forEach { it.remove() }
+                followerListenerRegistrations.clear()
+                return@launch
+            }
             val followedList = preferenceManager.followedPatients.first()
             if (followedList.isEmpty()) return@launch
 
@@ -1138,7 +1153,11 @@ class CloudSyncManager(
                         if (error != null || snapshot == null) return@addSnapshotListener
                         val measurements = snapshot.documents.mapNotNull { it.toObject(GlucoseMeasurement::class.java) }
                         if (measurements.isNotEmpty()) {
-                            dbHelper.upsertAll(measurements)
+                            scope.launch {
+                                if (preferenceManager.appRole.first() == AppRole.FOLLOWER) {
+                                    dbHelper.upsertAll(measurements)
+                                }
+                            }
                         }
                     }
                 followerListenerRegistrations.add(regHistory)
@@ -1147,6 +1166,7 @@ class CloudSyncManager(
                     .addSnapshotListener { snapshot, error ->
                         if (error != null || snapshot == null) return@addSnapshotListener
                         scope.launch {
+                            if (preferenceManager.appRole.first() != AppRole.FOLLOWER) return@launch
                             val localDoses = preferenceManager.insulinDoses.first().associateBy { it.id }.toMutableMap()
                             var changed = false
                             for (change in snapshot.documentChanges) {
@@ -1173,6 +1193,7 @@ class CloudSyncManager(
                     .addSnapshotListener { snapshot, error ->
                         if (error != null || snapshot == null) return@addSnapshotListener
                         scope.launch {
+                            if (preferenceManager.appRole.first() != AppRole.FOLLOWER) return@launch
                             val localCapillary = preferenceManager.capillaryReadings.first().associateBy { it.id }.toMutableMap()
                             var changed = false
                             for (change in snapshot.documentChanges) {
@@ -1199,6 +1220,7 @@ class CloudSyncManager(
                     .addSnapshotListener { snapshot, error ->
                         if (error != null || snapshot == null) return@addSnapshotListener
                         scope.launch {
+                            if (preferenceManager.appRole.first() != AppRole.FOLLOWER) return@launch
                             val localLogs = preferenceManager.sensorLogs.first().associateBy { it.serialNumber }.toMutableMap()
                             var changed = false
                             for (change in snapshot.documentChanges) {
