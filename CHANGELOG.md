@@ -1,5 +1,178 @@
 # Changelog
 
+## ba964cd (Dec 29, 2026 13:18:25)
+remove limit and fix firestore.rules — antonio-bravo
+[detail](#ba964cd-details)
+
+<details id='ba964cd-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/data/model/OffsetModels.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/data/repository/PreferenceManager.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/data/sync/CloudSyncManager.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/components/ShareDialog.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsCloudScreen.kt [Modified]
+- app/src/main/res/values-es/strings.xml [Modified]
+- app/src/main/res/values/strings.xml [Modified]
+- docker/docker-compose.yml [Modified]
+- firebase.md [Modified]
+- firestore.rules [Modified]
+</details>
+
+
+---
+## 3aed23b (Dec 26, 2026 23:53:25)
+fix(reports): align AGP P5/P95, fix DailyStats min/presets/strings, and clear lint errors — antonio-bravo
+[detail](#3aed23b-details)
+
+<details id='3aed23b-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/ui/components/AppUpdateDialog.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardMetricsModels.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/report/AgpChartComponent.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/report/ReportViewModel.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/util/PdfReportGenerator.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/util/ReportCalculator.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/util/TimestampParser.kt [Modified]
+- app/src/main/res/values-es/strings.xml [Modified]
+- app/src/main/res/values/strings.xml [Modified]
+</details>
+
+
+---
+## dedffa4 (Dec 26, 2026 23:50:14)
+perf: deduplicate web Firestore writes, memoize settings/AGP, debounce backup, fix DB statement race — antonio-bravo
+[detail](#dedffa4-details)
+
+<details id='dedffa4-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/data/local/SectionCacheDatabaseHelper.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/data/repository/PreferenceManager.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardViewModel.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
+- docker/frontend/src/App.tsx [Modified]
+- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+- docker/frontend/src/lib/voiceAlarm.ts [Modified]
+</details>
+
+
+---
+## 3d34a9b (Dec 26, 2026 23:48:20)
+fix(reliability): add boot receiver, harden alarms/FGS, incremental DB, and SOS checks — antonio-bravo
+[detail](#3d34a9b-details)
+
+<details id='3d34a9b-details'>
+<summary>Changed files</summary>
+
+- app/src/main/AndroidManifest.xml [Modified]
+- app/src/main/java/com/tonio/libre2clock/data/local/GlucoseHistoryDatabaseHelper.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/data/repository/GlucoseRepositoryImpl.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/data/sync/CloudSyncManager.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/service/BootReceiver.kt [Deleted]
+- app/src/main/java/com/tonio/libre2clock/service/GlucoseAlarmReceiver.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/service/GlucoseForegroundService.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardViewModel.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/navigation/NavGraph.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/util/EmergencyAlertDispatcher.kt [Modified]
+- app/src/main/res/values-es/strings.xml [Modified]
+- app/src/main/res/values/strings.xml [Modified]
+</details>
+
+
+---
+## 96fc909 (Dec 26, 2026 23:43:43)
+fix(clinical): align Android and web dosing, IOB, calibration, and stale checks — antonio-bravo
+[detail](#96fc909-details)
+
+<details id='96fc909-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/data/repository/GlucoseProcessor.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/data/repository/GlucoseRepositoryImpl.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/data/repository/InsulinProcessor.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/data/repository/PreferenceManager.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/service/GlucoseForegroundService.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardViewModel.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/insulin/InsulinScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsViewModel.kt [Modified]
+- app/src/main/res/values-es/strings.xml [Modified]
+- app/src/main/res/values/strings.xml [Modified]
+- app/src/test/java/com/tonio/libre2clock/ExampleUnitTest.kt [Modified]
+- app/src/test/java/com/tonio/libre2clock/GlucoseAndInsulinProcessorTest.kt [Modified]
+- docker/backend/server.js [Modified]
+- docker/frontend/src/App.tsx [Modified]
+- docker/frontend/src/components/Dashboard.tsx [Modified]
+- docker/frontend/src/components/InsulinHub.tsx [Modified]
+- docker/frontend/src/components/SettingsScreen.tsx [Modified]
+- docker/frontend/src/lib/__tests__/clinicalLogic.test.ts [Modified]
+- docker/frontend/src/lib/glucoseProcessor.ts [Modified]
+- docker/frontend/src/lib/insulinProcessor.ts [Modified]
+</details>
+
+
+---
+## faa8c76 (Dec 26, 2026 23:36:53)
+security: harden Firestore rules, proxy auth, bot webhook, and secret storage — antonio-bravo
+[detail](#faa8c76-details)
+
+<details id='faa8c76-details'>
+<summary>Changed files</summary>
+
+- app/src/main/java/com/tonio/libre2clock/data/api/DexcomService.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/data/api/LibreService.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/data/model/EmergencyModels.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/data/model/OffsetModels.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/data/model/ShareModels.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/data/repository/PreferenceManager.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/data/repository/SecretStore.kt [Deleted]
+- app/src/main/java/com/tonio/libre2clock/data/repository/SecureCredentialStore.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/data/sync/CloudSyncManager.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/service/GlucoseForegroundService.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/components/ShareDialog.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsCloudScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsEmergencyScreen.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsViewModel.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/util/EmergencyAlertDispatcher.kt [Modified]
+- app/src/main/java/com/tonio/libre2clock/util/XDripBroadcastManager.kt [Modified]
+- app/src/main/res/values-es/strings.xml [Modified]
+- app/src/main/res/values/strings.xml [Modified]
+- docker/.dockerignore [Modified]
+- docker/.env.example [Modified]
+- docker/README.md [Modified]
+- docker/backend/package-lock.json [Modified]
+- docker/backend/package.json [Modified]
+- docker/backend/server.js [Modified]
+- docker/frontend/src/App.tsx [Modified]
+- docker/frontend/src/components/SettingsScreen.tsx [Modified]
+- docker/frontend/src/hooks/useCloudSync.ts [Modified]
+- docker/frontend/src/lib/glucoseApi.ts [Modified]
+- firebase.md [Modified]
+- firestore.rules [Deleted]
+- whatsapp-bot/README.md [Modified]
+- whatsapp-bot/index.js [Modified]
+</details>
+
+
+---
+## 0cccb39 (Dec 24, 2026 10:59:42)
+Update changelog — github-actions[bot]
+[detail](#0cccb39-details)
+
+<details id='0cccb39-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 0f2df21 (Dec 24, 2026 11:59:23)
 app increase syncCloud — antonio-bravo
 [detail](#0f2df21-details)
@@ -560,94 +733,6 @@ docker web mg/dl and mmol — antonio-bravo
 - docker/frontend/src/lib/unitConverter.ts [Modified]
 - docker/frontend/src/main.tsx [Modified]
 - docker/frontend/tsconfig.tsbuildinfo [Modified]
-</details>
-
-
----
-## cbc5bba (Dec 23, 2026 10:10:50)
-Update dependency lucide-react to v1.96.0 — renovate[bot]
-[detail](#cbc5bba-details)
-
-<details id='cbc5bba-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-</details>
-
-
----
-## 84c0964 (Dec 23, 2026 10:10:43)
-Update dependency @vitejs/plugin-react to v6.4.0 — renovate[bot]
-[detail](#84c0964-details)
-
-<details id='84c0964-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-</details>
-
-
----
-## 4725fd0 (Dec 23, 2026 01:30:12)
-Update changelog — github-actions[bot]
-[detail](#4725fd0-details)
-
-<details id='4725fd0-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 05d8925 (Dec 23, 2026 01:29:54)
-Update dependency lucide-react to v1.95.0 (#125)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#05d8925-details)
-
-<details id='05d8925-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-</details>
-
-
----
-## b0bb30c (Dec 22, 2026 00:14:36)
-Update changelog — github-actions[bot]
-[detail](#b0bb30c-details)
-
-<details id='b0bb30c-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## df02698 (Dec 22, 2026 00:14:18)
-Update dependency vite to v8.4.5 (#124)
-
-Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
-[detail](#df02698-details)
-
-<details id='df02698-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-</details>
-
-
----
-## 43f4273 (Dec 19, 2026 14:18:13)
-Update changelog — github-actions[bot]
-[detail](#43f4273-details)
-
-<details id='43f4273-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
 </details>
 
 
