@@ -157,7 +157,7 @@ fun ShareDialog(
                         FilterChip(
                             selected = selectedExpiryType == 0,
                             onClick = { selectedExpiryType = 0; customExpiryMs = null },
-                            label = { Text(stringResource(R.string.share_default_expiry)) }
+                            label = { Text(stringResource(R.string.share_no_limit)) }
                         )
 
                         val customChipText = if (selectedExpiryType == 1 && customExpiryMs != null) {

@@ -963,10 +963,9 @@ class CloudSyncManager(
             val patientId = preferenceManager.patientId.first() ?: throw Exception("ID de paciente no encontrado. Inicia sesión en LibreLinkUp primero.")
 
             val now = System.currentTimeMillis()
-            // firestore.rules exige caducidad obligatoria (y como máximo un año)
-            val expiry = expiresAtMs ?: (now + DEFAULT_INVITE_VALIDITY_MS)
-            if (expiry <= now) throw Exception("La fecha de caducidad del código debe ser futura.")
-            if (expiry > now + MAX_INVITE_VALIDITY_MS) throw Exception("La caducidad del código no puede superar un año.")
+            if (expiresAtMs != null && expiresAtMs <= now) {
+                throw Exception("La fecha de caducidad del código debe ser futura.")
+            }
 
             val code = generateRandomCode()
 
@@ -976,7 +975,7 @@ class CloudSyncManager(
                 patientId = patientId,
                 label = label.ifBlank { "Invitado" },
                 createdAtMs = now,
-                expiresAtMs = expiry,
+                expiresAtMs = expiresAtMs,
                 isUsed = false,
                 active = true,
                 multiUse = multiUse,

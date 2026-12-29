@@ -772,7 +772,7 @@
     <string name="share_generate_desc" formatted="false">Genera un código de un solo uso para compartir tus datos en tiempo real con familiares de forma 100% de solo lectura.</string>
     <string name="share_follower_label">Nombre del seguidor (ej. Mamá)</string>
     <string name="share_expiry_label">Validez del código:</string>
-    <string name="share_default_expiry">30 días</string>
+    <string name="share_no_limit">Sin límite</string>
     <string name="share_custom_date">Elegir fecha…</string>
     <string name="share_until_date">Hasta %1$s</string>
     <string name="share_generate_button">Generar Código de Invitación</string>

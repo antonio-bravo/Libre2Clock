@@ -166,7 +166,7 @@ data class HistoryBackupPayload(
     val emergencyUseCalibratedValue: Boolean? = null,
     val emergencyUseSchedule: Boolean? = null,
     val emergencyStartTime: String? = null,
-    val emergencyEndTime: String? = null
-    // El token de Telegram y los contactos SOS ya no viajan en el backup (son secretos locales).
-    // Se mantienen fuera del modelo: los ficheros antiguos se leen con ignoreUnknownKeys.
+    val emergencyEndTime: String? = null,
+    val emergencyTelegramBotToken: String? = null,
+    val emergencyContacts: List<EmergencyContact> = emptyList()
 )

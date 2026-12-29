@@ -1198,6 +1198,7 @@ class PreferenceManager(private val context: Context) {
             
             applyPayloadToPreferences(preferences, payload)
         }
+        restoreEmergencySecretsFromPayload(payload)
         updateBackupPayload(payload.settingsUpdatedAtMs)
         return true
     }
@@ -1234,6 +1235,7 @@ class PreferenceManager(private val context: Context) {
                 preferences[WATCH_NOTIFICATION_SCHEDULES_KEY] = json.encodeToString(payload.watchNotificationSchedules)
                 preferences[GLUCOSE_ALARM_SCHEDULES_KEY] = json.encodeToString(payload.glucoseAlarmSchedules)
             }
+            restoreEmergencySecretsFromPayload(payload)
             updateBackupPayload(payload.settingsUpdatedAtMs)
             Result.success(payload)
         } catch (e: Exception) {
@@ -1343,7 +1345,17 @@ class PreferenceManager(private val context: Context) {
             batteryLowThreshold = prefs[BATTERY_LOW_THRESHOLD_KEY] ?: 15,
             batteryCriticalThreshold = prefs[BATTERY_CRITICAL_THRESHOLD_KEY] ?: 5,
             disableFastRefreshOnSlowCharge = prefs[DISABLE_FAST_REFRESH_ON_SLOW_CHARGE_KEY] ?: true,
-            sensorDurationDays = prefs[SENSOR_DURATION_DAYS_KEY] ?: 15
+            sensorDurationDays = prefs[SENSOR_DURATION_DAYS_KEY] ?: 15,
+            emergencyAlertsEnabled = prefs[EMERGENCY_ALERTS_ENABLED_KEY] ?: false,
+            emergencyGlucoseThreshold = (prefs[EMERGENCY_GLUCOSE_THRESHOLD_KEY] ?: 60).coerceIn(30, 100),
+            emergencyCooldownMinutes = (prefs[EMERGENCY_COOLDOWN_MINUTES_KEY] ?: 15).coerceIn(5, 120),
+            emergencyIncludeLocation = prefs[EMERGENCY_INCLUDE_LOCATION_KEY] ?: true,
+            emergencyUseCalibratedValue = prefs[EMERGENCY_USE_CALIBRATED_KEY] ?: true,
+            emergencyUseSchedule = prefs[EMERGENCY_USE_SCHEDULE_KEY] ?: false,
+            emergencyStartTime = prefs[EMERGENCY_START_TIME_KEY] ?: "00:00",
+            emergencyEndTime = prefs[EMERGENCY_END_TIME_KEY] ?: "23:59",
+            emergencyTelegramBotToken = emergencyTelegramBotToken.first(),
+            emergencyContacts = emergencyContacts.first()
         )
     }
 
@@ -1380,6 +1392,7 @@ class PreferenceManager(private val context: Context) {
                 preferences[WATCH_NOTIFICATION_SCHEDULES_KEY] = json.encodeToString(payload.watchNotificationSchedules)
                 preferences[GLUCOSE_ALARM_SCHEDULES_KEY] = json.encodeToString(payload.glucoseAlarmSchedules)
             }
+            restoreEmergencySecretsFromPayload(payload)
             updateBackupPayload(payload.settingsUpdatedAtMs)
             true
         } catch (e: Exception) {
@@ -1458,9 +1471,9 @@ class PreferenceManager(private val context: Context) {
             emergencyUseCalibratedValue = prefs[EMERGENCY_USE_CALIBRATED_KEY] ?: true,
             emergencyUseSchedule = prefs[EMERGENCY_USE_SCHEDULE_KEY] ?: false,
             emergencyStartTime = prefs[EMERGENCY_START_TIME_KEY] ?: "00:00",
-            emergencyEndTime = prefs[EMERGENCY_END_TIME_KEY] ?: "23:59"
-            // El token de Telegram y los contactos SOS son secretos de este dispositivo:
-            // no se incluyen en el backup (ni en la copia de Google Drive ni en la exportación).
+            emergencyEndTime = prefs[EMERGENCY_END_TIME_KEY] ?: "23:59",
+            emergencyTelegramBotToken = emergencyTelegramBotToken.first(),
+            emergencyContacts = emergencyContacts.first()
         )
     }
 
@@ -1509,8 +1522,16 @@ class PreferenceManager(private val context: Context) {
         payload.emergencyUseSchedule?.let { preferences[EMERGENCY_USE_SCHEDULE_KEY] = it }
         payload.emergencyStartTime?.let { preferences[EMERGENCY_START_TIME_KEY] = it }
         payload.emergencyEndTime?.let { preferences[EMERGENCY_END_TIME_KEY] = it }
-        // Los secretos (token de Telegram, contactos SOS) no se restauran desde el backup.
         payload.settingsUpdatedAtMs?.let { preferences[SETTINGS_UPDATED_AT_KEY] = it }
+    }
+
+    private suspend fun restoreEmergencySecretsFromPayload(payload: HistoryBackupPayload) {
+        payload.emergencyTelegramBotToken?.let { token ->
+            secretStore.put(SECRET_EMERGENCY_TELEGRAM_TOKEN, EMERGENCY_TELEGRAM_BOT_TOKEN_KEY, token.trim())
+        }
+        if (payload.emergencyContacts.isNotEmpty()) {
+            secretStore.put(SECRET_EMERGENCY_CONTACTS, EMERGENCY_CONTACTS_KEY, json.encodeToString(payload.emergencyContacts))
+        }
     }
 
     private fun deleteExistingDownloadsBackup(relativePath: String) {

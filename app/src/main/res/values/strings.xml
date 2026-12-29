@@ -765,7 +765,7 @@
     <string name="share_generate_desc" formatted="false">Generate a one-time code to share your real-time glucose, insulin, and report data read-only with caregivers.</string>
     <string name="share_follower_label">Follower Name / Label (e.g., Mom)</string>
     <string name="share_expiry_label">Code Validity:</string>
-    <string name="share_default_expiry">30 days</string>
+    <string name="share_no_limit">No limit</string>
     <string name="share_custom_date">Custom Date…</string>
     <string name="share_until_date">Until %1$s</string>
     <string name="share_generate_button">Generate Invite Code</string>

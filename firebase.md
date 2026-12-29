@@ -37,7 +37,7 @@ firebase deploy --only firestore:rules
 | :--- | :--- | :--- |
 | `get` (un código concreto) | Cualquier sesión autenticada | El código es de 12 caracteres (32¹² combinaciones): no se puede adivinar |
 | `list` | Solo el propietario | `resource.data.ownerUid == request.auth.uid` |
-| `create` | Solo el paciente | A su nombre, `active == true`, caducidad obligatoria (futura y ≤ 1 año), `usedBy == []` |
+| `create` | Solo el paciente | A su nombre, `active == true`, caducidad opcional (si se indica, debe ser futura; sin límite máximo), `usedBy == []` |
 | `update` (canjear) | Seguidor autenticado | Solo puede añadir **su propio uid** a `usedBy`; no puede cambiar propietario, paciente, caducidad ni estado; un código de un solo uso no se puede canjear dos veces |
 | `delete` | Solo el propietario | — |
 

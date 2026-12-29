@@ -1,6 +1,6 @@
 rules_version = '2';
 service cloud.firestore {
-  match /databases/(default)/documents {
+  match /databases/{database}/documents {
 
     function isSignedIn() {
       return request.auth != null;
@@ -20,12 +20,17 @@ service cloud.firestore {
 
     // El seguidor solo puede darse de alta si el propietario del código ya le ha
     // registrado en usedBy (el canje añade el uid en la misma transacción).
+    function inviteNotExpired(invite) {
+      return !('expiresAtMs' in invite)
+        || invite.expiresAtMs == null
+        || (invite.expiresAtMs is int && invite.expiresAtMs > request.time.toMillis());
+    }
+
     function inviteValidFor(code, patientUid) {
       let invite = getAfter(invitePath(code)).data;
       return invite.ownerUid == patientUid
         && invite.active == true
-        && invite.expiresAtMs is int
-        && invite.expiresAtMs > request.time.toMillis()
+        && inviteNotExpired(invite)
         && invite.usedBy is list
         && request.auth.uid in invite.usedBy;
     }
@@ -35,7 +40,7 @@ service cloud.firestore {
         && get(followerPath(patientUid, followerUid)).data.active == true;
     }
 
-    // 1. Invitaciones (códigos de un solo uso o multiuso, siempre con caducidad)
+    // 1. Invitaciones (códigos de un solo uso o multiuso, caducidad opcional)
     match /share_invites/{inviteCode} {
       // Leer un código concreto para poder canjearlo. Los códigos son de 12 caracteres
       // (32^12 combinaciones), así que no se pueden adivinar.
@@ -44,14 +49,12 @@ service cloud.firestore {
       // Listar solo las invitaciones propias.
       allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
 
-      // Crear: solo el paciente, a su nombre, con caducidad obligatoria (máx. 1 año).
+      // Crear: solo el paciente, a su nombre, con caducidad opcional (sin límite máximo).
       allow create: if isSignedIn()
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.code == inviteCode
         && request.resource.data.active == true
-        && request.resource.data.expiresAtMs is int
-        && request.resource.data.expiresAtMs > request.time.toMillis()
-        && request.resource.data.expiresAtMs <= request.time.toMillis() + 366 * 24 * 60 * 60 * 1000
+        && inviteNotExpired(request.resource.data)
         && request.resource.data.usedBy is list
         && request.resource.data.usedBy.size() == 0;
 
@@ -60,14 +63,13 @@ service cloud.firestore {
       allow update: if isSignedIn()
         && resource.data.ownerUid != request.auth.uid
         && resource.data.active == true
-        && resource.data.expiresAtMs is int
-        && resource.data.expiresAtMs > request.time.toMillis()
+        && inviteNotExpired(resource.data)
         && (resource.data.multiUse == true || (resource.data.isUsed == false && request.resource.data.isUsed == true))
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['usedBy', 'isUsed', 'usedByUid', 'usedAtMs'])
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.patientId == resource.data.patientId
-        && request.resource.data.expiresAtMs == resource.data.expiresAtMs
+        && request.resource.data.get('expiresAtMs', null) == resource.data.get('expiresAtMs', null)
         && request.resource.data.active == resource.data.active
         && request.resource.data.multiUse == resource.data.multiUse
         && resource.data.usedBy is list
