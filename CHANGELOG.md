@@ -1,5 +1,31 @@
 # Changelog
 
+## f5691cb (Dec 30, 2026 22:00:25)
+Update dependency lucide-react to v1.97.0 (#131)
+
+Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
+[detail](#f5691cb-details)
+
+<details id='f5691cb-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## caacdd4 (Dec 29, 2026 12:18:47)
+Update changelog — github-actions[bot]
+[detail](#caacdd4-details)
+
+<details id='caacdd4-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## ba964cd (Dec 29, 2026 13:18:25)
 remove limit and fix firestore.rules — antonio-bravo
 [detail](#ba964cd-details)
@@ -696,43 +722,6 @@ mg/dL mmol/L — antonio-bravo
 - app/src/main/res/values/strings.xml [Modified]
 - docker/frontend/src/App.tsx [Modified]
 - docker/frontend/src/components/SettingsScreen.tsx [Modified]
-</details>
-
-
----
-## fbda812 (Dec 23, 2026 15:07:06)
-Update changelog — github-actions[bot]
-[detail](#fbda812-details)
-
-<details id='fbda812-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 06bdea5 (Dec 23, 2026 16:06:38)
-docker web mg/dl and mmol — antonio-bravo
-[detail](#06bdea5-details)
-
-<details id='06bdea5-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/src/App.tsx [Modified]
-- docker/frontend/src/components/AgpReportScreen.tsx [Modified]
-- docker/frontend/src/components/CapillaryScreen.tsx [Modified]
-- docker/frontend/src/components/Dashboard.tsx [Modified]
-- docker/frontend/src/components/InsulinHub.tsx [Modified]
-- docker/frontend/src/components/SensorLogsScreen.tsx [Modified]
-- docker/frontend/src/components/SettingsScreen.tsx [Modified]
-- docker/frontend/src/hooks/useCloudSync.ts [Modified]
-- docker/frontend/src/lib/__tests__/clinicalLogic.test.ts [Modified]
-- docker/frontend/src/lib/dateFormat.ts [Modified]
-- docker/frontend/src/lib/i18n.tsx [Deleted]
-- docker/frontend/src/lib/unitConverter.ts [Modified]
-- docker/frontend/src/main.tsx [Modified]
-- docker/frontend/tsconfig.tsbuildinfo [Modified]
 </details>
 
 
