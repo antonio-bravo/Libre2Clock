@@ -1,5 +1,31 @@
 # Changelog
 
+## 15731fd (Dec 31, 2026 16:37:56)
+Update dependency lucide-react to v1.98.0 (#132)
+
+Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> — renovate[bot]
+[detail](#15731fd-details)
+
+<details id='15731fd-details'>
+<summary>Changed files</summary>
+
+- docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## ebb5492 (Dec 30, 2026 22:00:44)
+Update changelog — github-actions[bot]
+[detail](#ebb5492-details)
+
+<details id='ebb5492-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## f5691cb (Dec 30, 2026 22:00:25)
 Update dependency lucide-react to v1.97.0 (#131)
 
@@ -680,48 +706,6 @@ Update dependency lucide-react to v1.96.0 — antonio-bravo
 <summary>Changed files</summary>
 
 - docker/frontend/package-lock.json [Modified]
-</details>
-
-
----
-## ba56c93 (Dec 23, 2026 16:00:54)
-Update changelog — github-actions[bot]
-[detail](#ba56c93-details)
-
-<details id='ba56c93-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## f9849eb (Dec 23, 2026 17:00:34)
-mg/dL mmol/L — antonio-bravo
-[detail](#f9849eb-details)
-
-<details id='f9849eb-details'>
-<summary>Changed files</summary>
-
-- app/src/main/java/com/tonio/libre2clock/ui/capillary/CapillaryScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/dashboard/DashboardViewModel.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/dashboard/TrendGraph.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/icons/CustomIcons.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/insulin/InsulinScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/report/AgpChartComponent.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/report/ReportScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/report/ReportViewModel.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsAlertsScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsCalibrationScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsComponents.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsEmergencyScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/ui/settings/SettingsScreen.kt [Modified]
-- app/src/main/java/com/tonio/libre2clock/util/GlucoseUnitConverter.kt [Modified]
-- app/src/main/res/values-es/strings.xml [Modified]
-- app/src/main/res/values/strings.xml [Modified]
-- docker/frontend/src/App.tsx [Modified]
-- docker/frontend/src/components/SettingsScreen.tsx [Modified]
 </details>
 
 
