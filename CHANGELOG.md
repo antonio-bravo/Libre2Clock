@@ -1,5 +1,45 @@
 # Changelog
 
+## 6e25790 (Jan 01, 2027 20:34:08)
+Merge pull request #129 from antonio-bravo/renovate/express-rate-limit-8.x
+
+Update dependency express-rate-limit to v8 — antonio-bravo
+[detail](#6e25790-details)
+
+<details id='6e25790-details'>
+<summary>Changed files</summary>
+
+- docker/backend/package-lock.json [Modified]
+- docker/backend/package.json [Modified]
+</details>
+
+
+---
+## db980f2 (Jan 01, 2027 19:33:54)
+Update dependency express-rate-limit to v8 — renovate[bot]
+[detail](#db980f2-details)
+
+<details id='db980f2-details'>
+<summary>Changed files</summary>
+
+- docker/backend/package-lock.json [Modified]
+- docker/backend/package.json [Modified]
+</details>
+
+
+---
+## 63e6910 (Jan 01, 2027 19:32:43)
+Update changelog — github-actions[bot]
+[detail](#63e6910-details)
+
+<details id='63e6910-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 968b621 (Jan 01, 2027 20:32:32)
 Merge pull request #130 from antonio-bravo/renovate/jose-6.x
 
@@ -670,42 +710,6 @@ Update changelog — github-actions[bot]
 <summary>Changed files</summary>
 
 - CHANGELOG.md [Modified]
-</details>
-
-
----
-## 2ac2598 (Dec 23, 2026 19:44:57)
-add badge — antonio-bravo
-[detail](#2ac2598-details)
-
-<details id='2ac2598-details'>
-<summary>Changed files</summary>
-
-- README.md [Modified]
-</details>
-
-
----
-## 9f82537 (Dec 23, 2026 17:45:08)
-Update changelog — github-actions[bot]
-[detail](#9f82537-details)
-
-<details id='9f82537-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 00c2d37 (Dec 23, 2026 18:44:30)
-fix -Xbackend-threads=0 — antonio-bravo
-[detail](#00c2d37-details)
-
-<details id='00c2d37-details'>
-<summary>Changed files</summary>
-
-- app/build.gradle.kts [Modified]
 </details>
 
 
