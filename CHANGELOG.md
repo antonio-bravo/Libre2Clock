@@ -1,5 +1,32 @@
 # Changelog
 
+## 968b621 (Jan 01, 2027 20:32:32)
+Merge pull request #130 from antonio-bravo/renovate/jose-6.x
+
+Update dependency jose to v6 — antonio-bravo
+[detail](#968b621-details)
+
+<details id='968b621-details'>
+<summary>Changed files</summary>
+
+- docker/backend/package-lock.json [Modified]
+- docker/backend/package.json [Modified]
+</details>
+
+
+---
+## c07dcf1 (Dec 31, 2026 16:38:20)
+Update changelog — github-actions[bot]
+[detail](#c07dcf1-details)
+
+<details id='c07dcf1-details'>
+<summary>Changed files</summary>
+
+- CHANGELOG.md [Modified]
+</details>
+
+
+---
 ## 15731fd (Dec 31, 2026 16:37:56)
 Update dependency lucide-react to v1.98.0 (#132)
 
@@ -36,6 +63,19 @@ Co-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com> 
 <summary>Changed files</summary>
 
 - docker/frontend/package-lock.json [Modified]
+</details>
+
+
+---
+## d58ac8a (Dec 29, 2026 12:20:19)
+Update dependency jose to v6 — renovate[bot]
+[detail](#d58ac8a-details)
+
+<details id='d58ac8a-details'>
+<summary>Changed files</summary>
+
+- docker/backend/package-lock.json [Modified]
+- docker/backend/package.json [Modified]
 </details>
 
 
@@ -666,46 +706,6 @@ fix -Xbackend-threads=0 — antonio-bravo
 <summary>Changed files</summary>
 
 - app/build.gradle.kts [Modified]
-</details>
-
-
----
-## a2c929a (Dec 23, 2026 17:26:59)
-Update changelog — github-actions[bot]
-[detail](#a2c929a-details)
-
-<details id='a2c929a-details'>
-<summary>Changed files</summary>
-
-- CHANGELOG.md [Modified]
-</details>
-
-
----
-## 16a3710 (Dec 23, 2026 18:26:37)
-Merge pull request #126 from antonio-bravo/renovate/vitejs-plugin-react-6.x-lockfile
-
-Update dependency @vitejs/plugin-react to v6.4.0 — antonio-bravo
-[detail](#16a3710-details)
-
-<details id='16a3710-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
-</details>
-
-
----
-## 2cccfc1 (Dec 23, 2026 18:26:28)
-Merge pull request #127 from antonio-bravo/renovate/lucide-monorepo
-
-Update dependency lucide-react to v1.96.0 — antonio-bravo
-[detail](#2cccfc1-details)
-
-<details id='2cccfc1-details'>
-<summary>Changed files</summary>
-
-- docker/frontend/package-lock.json [Modified]
 </details>
 
 
